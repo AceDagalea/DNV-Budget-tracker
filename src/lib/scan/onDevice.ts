@@ -46,19 +46,70 @@ export async function readPhotoText(uri: string): Promise<OcrLine[]> {
   }
 }
 
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/** Base64 to bytes, without relying on atob being there. */
+export function fromBase64(text: string): Uint8Array {
+  const clean = text.replace(/[^A-Za-z0-9+/]/g, '');
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let o = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const n =
+      (B64.indexOf(clean[i]) << 18) |
+      (B64.indexOf(clean[i + 1]) << 12) |
+      ((i + 2 < clean.length ? B64.indexOf(clean[i + 2]) : 0) << 6) |
+      (i + 3 < clean.length ? B64.indexOf(clean[i + 3]) : 0);
+    out[o++] = (n >> 16) & 255;
+    if (i + 2 < clean.length) out[o++] = (n >> 8) & 255;
+    if (i + 3 < clean.length) out[o++] = n & 255;
+  }
+  return out.subarray(0, o);
+}
+
+/**
+ * The file's bytes. Android hands back picked files in different shapes (file:// in the cache,
+ * sometimes content://, names with spaces or accents), and not every reader copes with all of
+ * them, so this tries the readers one after another.
+ */
+async function readBytes(uri: string): Promise<Uint8Array> {
+  const errors: string[] = [];
+  const attempts: [string, () => Promise<Uint8Array>][] = [
+    ['File.bytes', async () => new Uint8Array(await new File(uri).bytes())],
+    ['File.base64', async () => fromBase64(await new File(uri).base64())],
+    [
+      'legacy',
+      async () => {
+        const legacy = await import('expo-file-system/legacy');
+        return fromBase64(await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 }));
+      },
+    ],
+    ['fetch', async () => new Uint8Array(await (await fetch(uri)).arrayBuffer())],
+  ];
+  for (const [name, read] of attempts) {
+    try {
+      const bytes = await read();
+      if (bytes.length > 0) return bytes;
+      errors.push(`${name}: empty`);
+    } catch (e) {
+      errors.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  const detail = __DEV__ ? `\n\nDetails for the maker: ${errors.join(' | ').slice(0, 400)}` : '';
+  throw new ScanError(`The PDF couldn't be opened. Try again.${detail}`, 'unreadable');
+}
+
 /** The text of a PDF, line by line in reading order, plus any form field values. */
 export async function readPdfText(uri: string): Promise<{ lines: string[]; fields: { name: string; value: string }[] }> {
-  let bytes: Uint8Array;
-  try {
-    bytes = await new File(uri).bytes();
-  } catch {
-    throw new ScanError("The PDF couldn't be opened. Try again.", 'unreadable');
-  }
+  const bytes = await readBytes(uri);
   try {
     const text = extractPdfText(bytes);
     return { lines: linesOf(text.runs).map((l) => l.text), fields: text.fields };
   } catch (e) {
     if (e instanceof ScanError) throw e;
-    throw new ScanError("This PDF couldn't be read. If it's password protected, download it again without a password.", 'unreadable');
+    const detail = __DEV__ ? `\n\nDetails for the maker: ${e instanceof Error ? e.message : String(e)}` : '';
+    throw new ScanError(
+      `This PDF couldn't be read. If it's password protected, download it again without a password.${detail}`,
+      'unreadable',
+    );
   }
 }

@@ -26,6 +26,31 @@ describe('modelo130FromLines', () => {
     expect(r.problems).toEqual([]);
   });
 
+  it('reads the Tax Agency layout: dotted leaders, empty boxes and box numbers in the labels', () => {
+    const r = modelo130FromLines([
+      'NIF',
+      'X0000000X (2) Ejercicio ... 2026 Período ... 1T',
+      'Ingresos computables correspondientes al conjunto de las actividades ejercidas ........... 01 9.000,00',
+      'Gastos ﬁscalmente deducibles correspondientes al conjunto de las actividades ejercidas ..... 02 1.000,00',
+      'Rendimiento neto ( 01 – 02 ). Si se obtiene una cantidad negativa, consígnela con signo menos (–) .... 03 8.000,00',
+      '20 por 100 del importe de la casilla 03 , si dicho importe es positivo. (Si la casilla 03 fuese negativa, consigne el número cero) .... 04 1.600,00',
+      'De los trimestres anteriores: suma de los importes positivos de la casilla 07 menos la suma de los importes de la casilla 16 .... 05',
+      'al período comprendido entre el primer día del año y el último día del trimestre .... 06',
+      'Pago fraccionado previo del trimestre ( 04 – 05 – 06 ). Si se obtiene una cantidad negativa .... 07 1.600,00',
+      'Suma de pagos fraccionados previos del trimestre ( 07 + 11 ) ... 12 1.600,00',
+      'Diferencia ( 12 – 13 ) .... 14 1.600,00',
+      'El 2 por 100 de 03 (máximo: 660,14 euros por trimestre) o el 2 por 100 de 08 (máximo: 660,14 euros anuales) .... 16',
+      'Total ( 14 – 15 – 16 ) .... 17 1.600,00',
+      'Resultado de la autoliquidación ( 17 – 18 ) .... 19 1.600,00',
+      '(4) Importe del ingreso (casilla 19 ) ..........I 1.600,00 A deducir',
+    ]);
+    expect(r.year).toBe(2026);
+    expect(r.quarter).toBe(1);
+    expect(r.complementaria).toBe(false);
+    expect(r.boxes).toMatchObject({ '01': 900000, '02': 100000, '03': 800000, '05': 0, '06': 0, '16': 0, '19': 160000 });
+    expect(r.problems).toEqual([]);
+  });
+
   it('explains when a PDF has no text', () => {
     expect(() => requireModelo130([''])).toThrow(/no text/);
   });
