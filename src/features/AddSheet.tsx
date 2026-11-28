@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LineItem, ListKind, monthKey, newId, parsePercent, recentItems } from '../lib/budget';
+import { LineItem, ListKind, monthKey, monthLabel, newId, parsePercent, recentItems, shiftMonth } from '../lib/budget';
 import { CATEGORIES, SUGGESTIONS, guessCategory } from '../lib/categories';
 import { formatEuro, parseAmount } from '../lib/money';
 import { useBudget } from '../state/BudgetContext';
@@ -50,8 +50,10 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { data, currentMonth, saveItem, deleteItem, replaceData, tax, prefs } = useBudget();
-  const month = args.month ?? currentMonth;
+  const { data, currentMonth, saveItem, deleteItem, addMonth, replaceData, tax, prefs } = useBudget();
+  // The month the item lives in now; `month` is where it will be saved, which can be changed in the sheet.
+  const sourceMonth = args.month ?? currentMonth;
+  const [month, setMonth] = useState(sourceMonth);
   const editing = args.item;
   const originalKind: ListKind = args.kind ?? 'oneOffs';
 
@@ -118,19 +120,22 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     if (kind !== 'incomes') {
       if (paidFrom && people.includes(paidFrom)) item.paidFrom = paidFrom;
       if (pct) item.deductiblePercent = pct;
-      if (kind === 'oneOffs') item.date = editing?.date ?? (month === currentMonth ? new Date().toISOString().slice(0, 10) : `${month}-01`);
+      if (kind === 'oneOffs') item.date = dateIn(month, editing?.date, currentMonth);
     }
     const before = data;
-    if (editing && kind !== originalKind) deleteItem(month, originalKind, editing.id);
+    if (editing && (kind !== originalKind || month !== sourceMonth)) deleteItem(sourceMonth, originalKind, editing.id);
+    // A month with no data yet starts like the Budget tab does: with the nearest month's incomes and bills.
+    if (!data.months[month]) addMonth(month, kind === 'incomes' ? 'empty' : 'copy');
     saveItem(month, kind, item);
     onClose();
-    toast(`${editing ? 'Saved' : 'Added'} ${finalName} · ${formatEuro(cents)}`, () => replaceData(before));
+    const where = month !== currentMonth ? ` to ${monthLabel(month)}` : '';
+    toast(`${editing ? 'Saved' : 'Added'} ${finalName} · ${formatEuro(cents)}${where}`, () => replaceData(before));
   };
 
   const remove = () => {
     if (!editing) return;
     const before = data;
-    deleteItem(month, originalKind, editing.id);
+    deleteItem(sourceMonth, originalKind, editing.id);
     onClose();
     toast(`Deleted ${editing.name}`, () => replaceData(before));
   };
@@ -381,6 +386,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
               {shake}
             </T>
           )}
+          <MonthPicker month={month} currentMonth={currentMonth} onChange={setMonth} />
           <PrimaryButton label="Save" onPress={save} />
           {editing ? (
             <Pressable onPress={remove} style={{ padding: 10, alignItems: 'center' }} accessibilityRole="button">
@@ -395,6 +401,54 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
       </View>
     </KeyboardAvoidingView>
   );
+}
+
+/** Pick which month the item goes into: arrows for a month at a time, or jump back to this month. */
+function MonthPicker({ month, currentMonth, onChange }: { month: string; currentMonth: string; onChange: (m: string) => void }) {
+  const { c } = useTheme();
+  const atNow = month >= currentMonth;
+  return (
+    <View style={{ gap: 8 }}>
+      <T v="label">Month</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 14 }, cardShadow(c)]}>
+          <Pressable
+            onPress={() => onChange(shiftMonth(month, -1))}
+            hitSlop={6}
+            style={{ padding: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Previous month"
+          >
+            <Icon name="chevronLeft" color={c.ink} size={18} />
+          </Pressable>
+          <T v="bold" style={{ flex: 1, textAlign: 'center' }} accessibilityLabel={`Month: ${monthLabel(month)}`}>
+            {monthLabel(month)}
+          </T>
+          <Pressable
+            onPress={() => onChange(shiftMonth(month, 1))}
+            disabled={atNow}
+            hitSlop={6}
+            style={{ padding: 12, opacity: atNow ? 0.3 : 1 }}
+            accessibilityRole="button"
+            accessibilityLabel="Next month"
+          >
+            <Icon name="chevronRight" color={c.ink} size={18} />
+          </Pressable>
+        </View>
+        {month !== currentMonth && <Pill label="This month" onPress={() => onChange(currentMonth)} />}
+      </View>
+    </View>
+  );
+}
+
+/** Date for spending saved in `month`: keep its own date if it's already in that month, today for this month, else the 1st. */
+export function dateIn(month: string, existing: string | undefined, currentMonth: string, today = new Date()): string {
+  if (existing?.startsWith(month)) return existing;
+  if (month === currentMonth) {
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}`;
+  }
+  return `${month}-01`;
 }
 
 export const todayKey = () => monthKey(new Date());
