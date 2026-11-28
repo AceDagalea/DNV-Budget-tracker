@@ -317,3 +317,24 @@ describe('redesign helpers', () => {
     expect(parseStored(raw).prefs).toEqual({ appearance: 'system', split: 'equal', onboarded: false });
   });
 });
+
+describe('partnerOn', () => {
+  const { partnerOn, defaultPrefs, emptyMonth } = require('../budget') as typeof import('../budget');
+  const two = {
+    ...emptyMonth('2026-11'),
+    incomes: [
+      { id: 'a', name: 'Ian', amount: 1 },
+      { id: 'b', name: 'Ana', amount: 1 },
+    ],
+  };
+  const one = { ...emptyMonth('2026-11'), incomes: [{ id: 'a', name: 'Ian', amount: 1 }] };
+  it('follows the data when not set', () => {
+    expect(partnerOn(defaultPrefs(), two)).toBe(true);
+    expect(partnerOn(defaultPrefs(), one)).toBe(false);
+    expect(partnerOn(defaultPrefs(), undefined)).toBe(false);
+  });
+  it('uses the setting when set', () => {
+    expect(partnerOn({ ...defaultPrefs(), partner: false }, two)).toBe(false);
+    expect(partnerOn({ ...defaultPrefs(), partner: true }, one)).toBe(true);
+  });
+});

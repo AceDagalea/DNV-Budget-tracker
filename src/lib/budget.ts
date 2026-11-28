@@ -71,7 +71,17 @@ export type Prefs = {
   premium?: boolean;
   /** Development builds only: false turns the maker unlock off to see the free app. See ./premium. */
   makerUnlock?: boolean;
+  /** Colour scheme id (see ui/theme SCHEMES). Absent = the default, Mediterráneo. */
+  theme?: string;
+  /** Budget shared with a partner: shows both people and splits shared costs. Absent = decide from the data. */
+  partner?: boolean;
 };
+
+/** Whether the budget is shared with a partner: the setting if set, otherwise true once there are two incomes. */
+export function partnerOn(prefs: Prefs, record: MonthRecord | undefined): boolean {
+  if (prefs.partner !== undefined) return prefs.partner;
+  return new Set((record?.incomes ?? []).map((i) => i.name)).size >= 2;
+}
 
 export const defaultPrefs = (): Prefs => ({ appearance: 'system', split: 'income', onboarded: false });
 

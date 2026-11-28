@@ -1,4 +1,4 @@
-# DNV Budget
+# Autónomo+
 
 A budgeting app for couples with a combined income, built with Expo (React Native) for iPhone and Android.
 
