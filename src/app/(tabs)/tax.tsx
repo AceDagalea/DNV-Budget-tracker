@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { AmountField, Card, Choice, Field, SwitchRow } from '../../components/Controls';
-import { colors } from '../../components/theme';
 import { monthLabel } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
 import { FiledQuarter, Quarter, SUPPORTED_YEAR, filingWindow } from '../../lib/tax/modelo130';
 import { TaxSettings, YesNoUnsure, blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
+import { AmountField, Choice, Field } from '../../ui/fields';
+import { Card, Chip, Hero, SectionHead, Screen, T, ToggleRow, softBox } from '../../ui/kit';
+import { fonts, useTheme } from '../../ui/theme';
 
 const yesNo = [
   { value: 'no' as const, label: 'No' },
@@ -16,6 +17,7 @@ const yesNo = [
 ];
 
 export default function TaxTab() {
+  const { c } = useTheme();
   const { data, tax, setTax, ready } = useBudget();
   const today = new Date();
   const initial = defaultPeriod(today);
@@ -35,108 +37,172 @@ export default function TaxTab() {
   const canCompute = blocked.length === 0 || blocked.every((b) => b.title.startsWith('You probably'));
   const track = canCompute ? trackQuarter(data, tax, year, quarter, today) : null;
   const running = track && track.months[track.months.length - 1] < `${year}-${String(quarter * 3).padStart(2, '0')}`;
+  const due = filingWindow(year, quarter).split('–')[1];
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.kicker}>Modelo 130 · estimación directa · {year}</Text>
-      <Choice
-        label="Quarter"
-        options={([1, 2, 3, 4] as Quarter[]).map((q) => ({ value: String(q), label: `Q${q}` }))}
-        value={String(quarter)}
-        onChange={(v) => setQuarter(Number(v) as Quarter)}
-      />
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T v="title">Tax</T>
+        <Chip label={`${year} · Modelo 130`} />
+      </View>
+
+      <Hero>
+        <T v="label" color={c.onPineMuted}>
+          Q{quarter} estimate{running ? ' so far' : ''} · due {due}
+        </T>
+        <T v="big" color="#fff" adjustsFontSizeToFit numberOfLines={1}>
+          {track ? formatEuro(track.result.toPay) : '—'}
+        </T>
+        <T v="sub" color={c.onPineMuted}>
+          {track
+            ? `Based on ${tax.autonomoIncome}'s income and business expenses, January–${monthLabel(track.months[track.months.length - 1]).split(' ')[0]}`
+            : 'Finish the setup below to see your estimate'}
+        </T>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
+          {([1, 2, 3, 4] as Quarter[]).map((q) => {
+            const on = q === quarter;
+            const filed = q < 4 && !!tax.filed[q as 1 | 2 | 3];
+            return (
+              <Pressable
+                key={q}
+                onPress={() => setQuarter(q)}
+                style={{
+                  flex: 1,
+                  borderRadius: 12,
+                  paddingVertical: 7,
+                  alignItems: 'center',
+                  backgroundColor: on ? c.accent : 'rgba(255,255,255,0.1)',
+                }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`Quarter ${q}`}
+              >
+                <T v="bold" color="#fff" style={{ fontSize: 13 }}>
+                  Q{q}
+                </T>
+                <T color={on ? '#fff' : c.onPineMuted} style={{ fontFamily: fonts.bodySemi, fontSize: 10.5 }}>
+                  {filed ? 'Filed' : q === initial.quarter && year === initial.year ? 'Now' : q < initial.quarter ? 'Past' : 'Later'}
+                </T>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Hero>
 
       {blocked.length > 0 && (
-        <View style={styles.blockers}>
+        <View style={[softBox(c, c.taxSoft), { gap: 10 }]}>
           {blocked.map((b) => (
             <View key={b.title}>
-              <Text style={styles.blockerTitle}>{b.title}</Text>
-              <Text style={styles.blockerText}>{b.detail}</Text>
+              <T v="bold" color={c.tax}>
+                {b.title}
+              </T>
+              <T v="sub">{b.detail}</T>
             </View>
           ))}
         </View>
       )}
 
       {track && (
-        <View style={{ height: 16 }} />
-      )}
-      {track && (
-        <Card>
-          <View>
-            <Text style={styles.resultLabel}>
-              Estimated to pay for Q{quarter} {year} {running ? 'so far' : ''}
-            </Text>
-            <Text style={styles.big}>{formatEuro(track.result.toPay)}</Text>
-            {track.result.toDeductLater > 0 && (
-              <Text style={styles.note}>
-                Negative result: {formatEuro(track.result.toDeductLater)} can be deducted in a later quarter.
-              </Text>
-            )}
-            {quarter === 4 && track.result.box19 < 0 && (
-              <Text style={styles.note}>A negative Q4 result is settled in the annual tax return (Renta).</Text>
-            )}
-            <Text style={styles.meta}>
-              Based on your data for January–{monthLabel(track.months[track.months.length - 1])}.
-              {running ? ' Updates as you add income and expenses.' : ''} File between {filingWindow(year, quarter)}.
-            </Text>
-          </View>
-
-          <View style={styles.lines}>
-            <Line label="Autónomo income this year" value={track.income} />
-            <Line label="Deductible expenses" value={-track.expenses} />
-            <Line label="Hard-to-justify allowance" value={-track.result.allowance} />
-            <Line label={`Net profit × ${Math.round(track.result.rate * 100)}%`} value={track.result.box04} strong />
-            <Line label="Paid in earlier quarters" value={-track.result.box05} />
-            {track.result.box06 > 0 && <Line label="Retenciones" value={-track.result.box06} />}
-            {track.result.box13 > 0 && <Line label="Low-income reduction" value={-track.result.box13} />}
-            {track.result.box15 > 0 && <Line label="Earlier negative results" value={-track.result.box15} />}
-          </View>
-
-          {(track.missingMonths.length > 0 || track.prevYearUnsure || track.previousSources.includes('estimated')) && (
-            <View style={styles.warnings}>
-              {track.missingMonths.length > 0 && (
-                <Text style={styles.warning}>
-                  No data for {track.missingMonths.map((m) => monthLabel(m).split(' ')[0]).join(', ')}. Add those months
-                  in History, or they count as zero.
-                </Text>
-              )}
-              {track.previousSources.includes('estimated') && (
-                <Text style={styles.warning}>
-                  Earlier quarters are estimated from your data. Enter what you actually filed below for an exact result.
-                </Text>
-              )}
-              {track.prevYearUnsure && (
-                <Text style={styles.warning}>
-                  Last year&apos;s profit isn&apos;t set, so no low-income reduction is applied.
-                </Text>
-              )}
-            </View>
+        <Card style={{ gap: 6 }}>
+          <T v="label" style={{ marginBottom: 4 }}>
+            How it&apos;s worked out
+          </T>
+          <Line label="Autónomo income this year" value={track.income} />
+          <Line label="Business expenses" value={-track.expenses} />
+          <Line label="Hard-to-justify allowance" value={-track.result.allowance} />
+          <Line label={`${Math.round(track.result.rate * 100)}% of profit`} value={track.result.box04} />
+          <Line label="Paid in earlier quarters" value={-track.result.box05} />
+          {track.result.box06 > 0 && <Line label="Retenciones" value={-track.result.box06} />}
+          {track.result.box13 > 0 && <Line label="Low-income reduction" value={-track.result.box13} />}
+          {track.result.box15 > 0 && <Line label="Earlier negative results" value={-track.result.box15} />}
+          <Line label="To pay (box 19)" value={track.result.toPay} strong />
+          {track.result.toDeductLater > 0 && (
+            <T v="sub" color={c.save}>
+              Negative result: {formatEuro(track.result.toDeductLater)} can be deducted in a later quarter.
+            </T>
           )}
-
-          <Pressable onPress={() => setShowBoxes(!showBoxes)} accessibilityRole="button">
-            <Text style={styles.link}>{showBoxes ? 'Hide' : 'Show'} the form, box by box</Text>
+          {quarter === 4 && track.result.box19 < 0 && (
+            <T v="sub" color={c.save}>
+              A negative Q4 result is settled in the annual tax return (Renta).
+            </T>
+          )}
+          <T v="sub">
+            File between {filingWindow(year, quarter)}.{running ? ' Updates as you add income and expenses.' : ''}
+          </T>
+          <Pressable onPress={() => setShowBoxes(!showBoxes)} accessibilityRole="button" style={{ paddingTop: 6 }}>
+            <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
+              {showBoxes ? 'Hide' : 'Show'} the form, box by box
+            </T>
           </Pressable>
           {showBoxes && <Boxes r={track.result} />}
         </Card>
       )}
 
-      {!track && <View style={{ height: 16 }} />}
-      <Settings tax={tax} setTax={setTax} incomeNames={incomeNames} />
-      {quarter > 1 && <FiledQuarters tax={tax} setTax={setTax} upTo={quarter} />}
+      {track && running && track.result.toPay > 0 && (
+        <View style={softBox(c, c.accentSoft)}>
+          <T v="bold">Set aside about {formatEuro(Math.ceil(track.result.toPay / 3 / 100) * 100)} a month</T>
+          <T v="sub">So the Q{quarter} payment isn&apos;t a surprise.</T>
+        </View>
+      )}
 
-      <Text style={styles.disclaimer}>
-        Estimate only, not tax advice. Based on the Tax Agency&apos;s Modelo 130 instructions and Real Decreto-ley
-        43/2026 (10% / €3,000 allowance in Q4 2026). Amounts should exclude IVA. Check with your gestor before filing.
-      </Text>
-    </ScrollView>
+      {track && (track.missingMonths.length > 0 || track.prevYearUnsure || track.previousSources.includes('estimated')) && (
+        <View style={[softBox(c, c.card), { gap: 6 }]}>
+          {track.missingMonths.length > 0 && (
+            <T v="sub" color={c.ink}>
+              No data for {track.missingMonths.map((m) => monthLabel(m).split(' ')[0]).join(', ')}. Add those months on the Budget tab, or
+              they count as zero.
+            </T>
+          )}
+          {track.previousSources.includes('estimated') && (
+            <T v="sub" color={c.ink}>
+              Earlier quarters are estimated from your data. Enter what you actually filed below for an exact result.
+            </T>
+          )}
+          {track.prevYearUnsure && (
+            <T v="sub" color={c.ink}>
+              Last year&apos;s profit isn&apos;t set, so no low-income reduction is applied.
+            </T>
+          )}
+        </View>
+      )}
+
+      <SectionHead title="Tax setup" />
+      <Settings tax={tax} setTax={setTax} incomeNames={incomeNames} />
+      {quarter > 1 && (
+        <>
+          <SectionHead title="Already filed this year" />
+          <FiledQuarters tax={tax} setTax={setTax} upTo={quarter} />
+        </>
+      )}
+
+      <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
+        Estimate only, not tax advice. Based on the Tax Agency&apos;s Modelo 130 instructions and Real Decreto-ley 43/2026 (10% / €3,000
+        allowance in Q4 2026). Amounts should exclude IVA. Check with your gestor before filing.
+      </T>
+    </Screen>
   );
 }
 
 function Line({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  const { c } = useTheme();
   return (
-    <View style={styles.line}>
-      <Text style={[styles.lineLabel, strong && styles.strong]}>{label}</Text>
-      <Text style={[styles.lineValue, strong && styles.strong]}>{formatEuro(value)}</Text>
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 8,
+        paddingTop: strong ? 8 : 0,
+        borderTopWidth: strong ? 1 : 0,
+        borderTopColor: c.line,
+      }}
+    >
+      <T v={strong ? 'bold' : 'sub'} style={{ flexShrink: 1, fontSize: 14 }} color={strong ? c.ink : c.muted}>
+        {label}
+      </T>
+      <T v="amount" style={{ fontSize: 14 }} color={strong ? c.tax : c.ink}>
+        {formatEuro(value)}
+      </T>
     </View>
   );
 }
@@ -160,37 +226,32 @@ function Boxes({ r }: { r: ReturnType<typeof trackQuarter>['result'] }) {
     ['19', 'Resultado de la autoliquidación', r.box19],
   ];
   return (
-    <View style={styles.boxes}>
-      <Text style={styles.help}>{r.allowanceRule}. Box 02 includes it.</Text>
+    <View style={{ gap: 6, marginTop: 4 }}>
+      <T v="sub">{r.allowanceRule}. Box 02 includes it.</T>
       {rows.map(([n, label, v]) => (
-        <View key={n} style={styles.boxRow}>
-          <Text style={styles.boxNum}>{n}</Text>
-          <Text style={styles.boxLabel}>{label}</Text>
-          <Text style={styles.boxValue}>{formatEuro(v)}</Text>
+        <View key={n} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+          <T v="sub" style={{ width: 24, fontVariant: ['tabular-nums'] }}>
+            {n}
+          </T>
+          <T style={{ flex: 1, fontSize: 13 }}>{label}</T>
+          <T v="amount" style={{ fontSize: 13 }}>
+            {formatEuro(v)}
+          </T>
         </View>
       ))}
     </View>
   );
 }
 
-function Settings({
-  tax,
-  setTax,
-  incomeNames,
-}: {
-  tax: TaxSettings;
-  setTax: (u: Partial<TaxSettings>) => void;
-  incomeNames: string[];
-}) {
+function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: Partial<TaxSettings>) => void; incomeNames: string[] }) {
   const prevKind = tax.prevYear.kind;
   return (
-    <Card title="Tax setup">
+    <Card style={{ gap: 18 }}>
       <Field label="Which income is your autónomo income?" help="Only this income counts toward Modelo 130.">
         {incomeNames.length === 0 ? (
-          <Text style={styles.help}>Add your income on the Budget tab first.</Text>
+          <T v="sub">Add your income on the Budget tab first.</T>
         ) : (
           <Choice
-            label="Autónomo income"
             options={incomeNames.map((n) => ({ value: n, label: n }))}
             value={tax.autonomoIncome}
             onChange={(v) => setTax({ autonomoIncome: v })}
@@ -200,7 +261,6 @@ function Settings({
 
       <Field label="Method" help="Most autónomos use estimación directa simplificada.">
         <Choice
-          label="Method"
           options={[
             { value: 'simplificada', label: 'Simplificada' },
             { value: 'normal', label: 'Normal' },
@@ -216,7 +276,6 @@ function Settings({
         help="Your 2025 rendimiento neto from the activity. €12,000 or less lowers each payment by €25–€100."
       >
         <Choice
-          label="Last year"
           options={[
             { value: 'amount', label: 'Enter amount' },
             { value: 'none', label: 'No activity last year' },
@@ -225,10 +284,7 @@ function Settings({
           value={prevKind}
           onChange={(v) =>
             setTax({
-              prevYear:
-                v === 'amount'
-                  ? { kind: 'amount', amount: tax.prevYear.kind === 'amount' ? tax.prevYear.amount : 0 }
-                  : { kind: v },
+              prevYear: v === 'amount' ? { kind: 'amount', amount: tax.prevYear.kind === 'amount' ? tax.prevYear.amount : 0 } : { kind: v },
             })
           }
         />
@@ -241,22 +297,19 @@ function Settings({
         )}
       </Field>
 
-      <Field
-        label="Retenciones so far this year"
-        help="Tax your clients withheld on your invoices. Usually €0 for foreign clients."
-      >
+      <Field label="Retenciones so far this year" help="Tax your clients withheld on your invoices. Usually €0 for foreign clients.">
         <AmountField label="Retenciones" value={tax.retenciones} onChange={(v) => setTax({ retenciones: v ?? 0 })} />
       </Field>
 
-      <SwitchRow
-        label="I chose the art. 26 reduction instead of the hard-to-justify allowance"
+      <ToggleRow
+        title="I chose the art. 26 reduction"
+        sub="Instead of the hard-to-justify allowance"
         value={tax.art26Reduction}
         onChange={(v) => setTax({ art26Reduction: v })}
       />
 
       <Field label="Reduced 8% rate" help="Only for activity in Ceuta or Melilla, or La Palma in Q3–Q4 2026.">
         <Choice
-          label="Reduced rate"
           options={[
             { value: 'none', label: 'No' },
             { value: 'ceutaMelilla', label: 'Ceuta / Melilla' },
@@ -267,7 +320,7 @@ function Settings({
         />
       </Field>
 
-      <Text style={styles.subhead}>Can the app calculate your case?</Text>
+      <T v="h3">Can the app calculate your case?</T>
       <Question
         label="Is your activity agricultural, livestock, forestry or fishing?"
         value={tax.agricultural}
@@ -301,20 +354,13 @@ function Question({
 }) {
   return (
     <Field label={label} help={help}>
-      <Choice label={label} options={yesNo} value={value} onChange={onChange} />
+      <Choice options={yesNo} value={value} onChange={onChange} />
     </Field>
   );
 }
 
-function FiledQuarters({
-  tax,
-  setTax,
-  upTo,
-}: {
-  tax: TaxSettings;
-  setTax: (u: Partial<TaxSettings>) => void;
-  upTo: Quarter;
-}) {
+function FiledQuarters({ tax, setTax, upTo }: { tax: TaxSettings; setTax: (u: Partial<TaxSettings>) => void; upTo: Quarter }) {
+  const { c } = useTheme();
   const quarters = ([1, 2, 3] as const).filter((q) => q < upTo);
   const update = (q: 1 | 2 | 3, patch: Partial<FiledQuarter> | null) => {
     const filed = { ...tax.filed };
@@ -323,25 +369,27 @@ function FiledQuarters({
     setTax({ filed });
   };
   return (
-    <Card title="Already filed this year">
-      <Text style={styles.help}>
-        Copy boxes 07, 15 and 19 from the Modelo 130 forms you filed. Leave a quarter empty to estimate it from your data.
-      </Text>
+    <Card style={{ gap: 12 }}>
+      <T v="sub">Copy boxes 07, 15 and 19 from the Modelo 130 forms you filed. Leave a quarter empty to estimate it from your data.</T>
       {quarters.map((q) => {
         const f = tax.filed[q];
         return (
-          <View key={q} style={styles.filedQuarter}>
-            <View style={styles.line}>
-              <Text style={styles.label}>Q{q}</Text>
+          <View key={q} style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.line }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <T v="h3">Q{q}</T>
               {f && (
                 <Pressable onPress={() => update(q, null)} accessibilityRole="button">
-                  <Text style={styles.link}>Clear</Text>
+                  <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
+                    Clear
+                  </T>
                 </Pressable>
               )}
             </View>
             {(['box07', 'box15', 'box19'] as const).map((box) => (
-              <View key={box} style={styles.filedRow}>
-                <Text style={styles.filedLabel}>Box {box.slice(3)}</Text>
+              <View key={box} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <T v="sub" style={{ width: 56, fontSize: 14 }}>
+                  Box {box.slice(3)}
+                </T>
                 <View style={{ flex: 1 }}>
                   <SignedAmount
                     label={`Q${q} box ${box.slice(3)}`}
@@ -359,25 +407,29 @@ function FiledQuarters({
 }
 
 /** Amount field that also accepts a leading minus (boxes 07 and 19 can be negative). */
-function SignedAmount({
-  value,
-  onChange,
-  label,
-}: {
-  value: number | null;
-  onChange: (v: number | null) => void;
-  label: string;
-}) {
+function SignedAmount({ value, onChange, label }: { value: number | null; onChange: (v: number | null) => void; label: string }) {
+  const { c } = useTheme();
   const negative = value !== null && value < 0;
   return (
-    <View style={styles.signedRow}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Pressable
         onPress={() => value !== null && onChange(-value)}
-        style={[styles.signButton, negative && styles.signActive]}
+        style={{
+          width: 40,
+          height: 46,
+          borderRadius: 14,
+          borderWidth: 1.5,
+          borderColor: negative ? c.danger : c.line,
+          backgroundColor: negative ? c.danger : c.page,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
         accessibilityRole="button"
         accessibilityLabel={`${label}: switch sign`}
       >
-        <Text style={[styles.signText, negative && { color: '#fff' }]}>{negative ? '−' : '+'}</Text>
+        <T v="bold" color={negative ? '#fff' : c.ink} style={{ fontSize: 18 }}>
+          {negative ? '−' : '+'}
+        </T>
       </Pressable>
       <View style={{ flex: 1 }}>
         <AmountField
@@ -389,55 +441,3 @@ function SignedAmount({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40, gap: 0 },
-  kicker: { fontSize: 14, color: colors.muted, marginBottom: 8 },
-  blockers: {
-    backgroundColor: '#FEF3C7',
-    borderRadius: 14,
-    padding: 16,
-    marginTop: 16,
-    gap: 10,
-    borderWidth: 1,
-    borderColor: '#FCD34D',
-  },
-  blockerTitle: { fontSize: 15, fontWeight: '600', color: '#78350F' },
-  blockerText: { fontSize: 14, color: '#78350F' },
-  resultLabel: { fontSize: 15, color: colors.muted, marginTop: 0 },
-  big: { fontSize: 36, fontWeight: '700', color: colors.text, marginVertical: 4, fontVariant: ['tabular-nums'] },
-  note: { fontSize: 14, color: colors.positive },
-  meta: { fontSize: 13, color: colors.muted, marginTop: 4 },
-  lines: { gap: 4 },
-  line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  lineLabel: { fontSize: 14, color: colors.muted, flexShrink: 1, marginRight: 8 },
-  lineValue: { fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
-  strong: { color: colors.text, fontWeight: '600' },
-  warnings: { gap: 6, backgroundColor: colors.bg, borderRadius: 10, padding: 10 },
-  warning: { fontSize: 13, color: colors.text },
-  link: { fontSize: 15, color: colors.primary, fontWeight: '500' },
-  boxes: { gap: 6 },
-  boxRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  boxNum: { width: 24, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },
-  boxLabel: { flex: 1, fontSize: 13, color: colors.text },
-  boxValue: { fontSize: 13, color: colors.text, fontVariant: ['tabular-nums'] },
-  help: { fontSize: 13, color: colors.muted },
-  label: { fontSize: 16, color: colors.text, fontWeight: '500' },
-  subhead: { fontSize: 15, fontWeight: '600', color: colors.text, marginTop: 4 },
-  filedQuarter: { gap: 8, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  filedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  filedLabel: { width: 56, fontSize: 14, color: colors.muted },
-  signedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  signButton: {
-    width: 36,
-    height: 40,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  signActive: { backgroundColor: colors.negative, borderColor: colors.negative },
-  signText: { fontSize: 18, color: colors.text },
-  disclaimer: { fontSize: 12, color: colors.muted, textAlign: 'center', marginTop: 4 },
-});

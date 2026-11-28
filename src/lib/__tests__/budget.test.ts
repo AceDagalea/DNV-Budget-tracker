@@ -11,6 +11,9 @@ import {
   parsePercent,
   parseStored,
   perPerson,
+  recentItems,
+  savingsTrend,
+  shiftMonth,
   removeItem,
   summarize,
   upsertItem,
@@ -276,5 +279,41 @@ describe('paid from', () => {
   it('carries the payer into the next month', () => {
     const d = ensureMonth(month(), '2026-12');
     expect(d.months['2026-12'].expenses.find((e) => e.name === 'Cuota')?.paidFrom).toBe('Ian');
+  });
+});
+
+describe('redesign helpers', () => {
+  it('splits shared costs equally when asked', () => {
+    let d = upsertItem(emptyData(), '2026-11', 'incomes', { id: 'i', name: 'Ian', amount: 300000 });
+    d = upsertItem(d, '2026-11', 'incomes', { id: 'w', name: 'Ana', amount: 100000 });
+    d = upsertItem(d, '2026-11', 'expenses', { id: 'r', name: 'Rent', amount: 120000 });
+    const { people } = perPerson(d.months['2026-11'], 'equal');
+    expect(people.map((p) => p.sharedPart)).toEqual([60000, 60000]);
+  });
+
+  it('shifts months across years', () => {
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonth('2026-11', 2)).toBe('2027-01');
+  });
+
+  it('builds a savings trend with gaps', () => {
+    let d = upsertItem(emptyData(), '2026-09', 'incomes', salary);
+    d = upsertItem(d, '2026-11', 'incomes', { ...salary, amount: 100 });
+    const t = savingsTrend(d, '2026-11', 3);
+    expect(t.map((x) => x.month)).toEqual(['2026-09', '2026-10', '2026-11']);
+    expect(t[1].saved).toBeNull();
+    expect(t[0].saved).toBe(350000);
+  });
+
+  it('lists recent item names, newest first and unique', () => {
+    let d = upsertItem(emptyData(), '2026-10', 'oneOffs', { id: 'a', name: 'Mercadona', amount: 100, category: 'food' });
+    d = upsertItem(d, '2026-11', 'oneOffs', { id: 'b', name: 'Fuel', amount: 100 });
+    d = upsertItem(d, '2026-11', 'oneOffs', { id: 'c', name: 'mercadona', amount: 200 });
+    expect(recentItems(d, 'oneOffs').map((i) => i.name)).toEqual(['mercadona', 'Fuel']);
+  });
+
+  it('keeps preferences when loading', () => {
+    const raw = JSON.stringify({ version: 1, months: {}, prefs: { split: 'equal' } });
+    expect(parseStored(raw).prefs).toEqual({ appearance: 'system', split: 'equal', onboarded: false });
   });
 });

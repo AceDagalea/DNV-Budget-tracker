@@ -1,0 +1,192 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Pressable, Share, View } from 'react-native';
+
+import { Prefs, emptyMonth } from '../../lib/budget';
+import { useBudget } from '../../state/BudgetContext';
+import { Icon } from '../../ui/Icon';
+import { Choice } from '../../ui/fields';
+import { Avatar, Card, Hero, PillLight, Screen, T } from '../../ui/kit';
+import { useToast } from '../../ui/Toast';
+import { personColor, useTheme } from '../../ui/theme';
+
+const VERSION = '1.0.0';
+
+export default function Settings() {
+  const { c } = useTheme();
+  const toast = useToast();
+  const { data, currentMonth, prefs, setPrefs, tax, setTax, resetAll, replaceData } = useBudget();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const record = data.months[currentMonth] ?? emptyMonth(currentMonth);
+
+  const names = useMemo(() => {
+    const out: string[] = [];
+    record.incomes.forEach((i) => !out.includes(i.name) && out.push(i.name));
+    return out;
+  }, [record]);
+
+  const exportData = () => {
+    Share.share({ title: 'DNV Budget backup', message: JSON.stringify(data, null, 2) }).catch(() => {});
+  };
+  const reset = () => {
+    if (!confirmReset) return setConfirmReset(true);
+    const before = data;
+    resetAll();
+    setConfirmReset(false);
+    toast('All data deleted', () => replaceData(before));
+  };
+
+  return (
+    <Screen>
+      <T v="title">Settings</T>
+
+      <Hero style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
+        <View style={{ flexDirection: 'row' }}>
+          {(names.length ? names : ['?']).slice(0, 3).map((n, i) => (
+            <View key={n + i} style={{ marginLeft: i ? -10 : 0 }}>
+              <Avatar name={n} color={personColor(c, i).solid} size={38} />
+            </View>
+          ))}
+        </View>
+        <View style={{ flex: 1 }}>
+          <T v="bold" color="#fff">
+            {names.length ? names.join(' & ') : 'Your household'}
+          </T>
+          <T v="sub" color={c.onPineMuted}>
+            Household · {names.length} {names.length === 1 ? 'person' : 'people'} · Spain
+          </T>
+        </View>
+        <PillLight onPress={() => router.navigate('/budget')}>Edit</PillLight>
+      </Hero>
+
+      <Group title="Household">
+        <Row
+          icon="people"
+          color={c.ian}
+          title="People and incomes"
+          value={names.join(', ') || 'None yet'}
+          onPress={() => router.navigate('/budget')}
+        />
+        {names.length > 0 && (
+          <Row icon="people" color={c.ana} title="Which one is you?" sub="New spending is paid by you unless you change it.">
+            <Choice options={names.map((n) => ({ value: n, label: n }))} value={prefs.me} onChange={(me) => setPrefs({ me })} />
+          </Row>
+        )}
+        <Row icon="work" color="#4C9A8F" title="Who is autónomo" sub="Turns on the Tax tab estimate and business expenses.">
+          <Choice
+            options={[...names.map((n) => ({ value: n, label: n })), { value: '', label: 'Nobody' }]}
+            value={tax.autonomoIncome ?? ''}
+            onChange={(v) => setTax({ autonomoIncome: v || undefined })}
+          />
+        </Row>
+        <Row icon="split" color="#3D8EF0" title="Shared costs split" sub="How bills without a payer are shared.">
+          <Choice<Prefs['split']>
+            options={[
+              { value: 'income', label: 'By income' },
+              { value: 'equal', label: '50 / 50' },
+            ]}
+            value={prefs.split}
+            onChange={(split) => setPrefs({ split })}
+          />
+        </Row>
+      </Group>
+
+      <Group title="App">
+        <Row icon="moon" color="#7A5CF0" title="Appearance">
+          <Choice<Prefs['appearance']>
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+            value={prefs.appearance}
+            onChange={(appearance) => setPrefs({ appearance })}
+          />
+        </Row>
+        <Row icon="restart" color="#E08A00" title="Run the setup again" onPress={() => setPrefs({ onboarded: false })} />
+      </Group>
+
+      <Group title="Your data">
+        <Row icon="sync" color="#3D8EF0" title="Sync with partner" value="Coming later" />
+        <Row icon="shield" color="#0F9BB5" title="Export a backup" sub="Share all your data as a text file." onPress={exportData} />
+        <Row
+          icon="trash"
+          color={c.danger}
+          title={confirmReset ? 'Tap again to delete everything' : 'Delete all data'}
+          danger={confirmReset}
+          onPress={reset}
+        />
+      </Group>
+
+      <Group title="About">
+        <Row icon="info" color="#7D8D8A" title="Version" value={VERSION} />
+      </Group>
+      <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
+        Your data stays on this phone. Tax figures are estimates, not tax advice.
+      </T>
+    </Screen>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 8, marginTop: 4 }}>
+      <T v="label" style={{ marginHorizontal: 4 }}>
+        {title}
+      </T>
+      <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>{children}</Card>
+    </View>
+  );
+}
+
+function Row({
+  icon,
+  color,
+  title,
+  sub,
+  value,
+  onPress,
+  danger,
+  children,
+}: {
+  icon: string;
+  color: string;
+  title: string;
+  sub?: string;
+  value?: string;
+  onPress?: () => void;
+  danger?: boolean;
+  children?: ReactNode;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={{ paddingVertical: 12, gap: 10, borderBottomWidth: 1, borderBottomColor: c.line }}
+      accessibilityRole={onPress ? 'button' : undefined}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View
+          style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: color + '1F', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name={icon} color={color} size={18} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T v="bold" style={{ fontSize: 14 }} color={danger ? c.danger : c.ink}>
+            {title}
+          </T>
+          {sub && <T v="sub">{sub}</T>}
+        </View>
+        {value ? (
+          <T v="sub" numberOfLines={1} style={{ maxWidth: 140 }}>
+            {value}
+          </T>
+        ) : null}
+        {onPress && <Icon name="chevronRight" color={c.muted} size={16} />}
+      </View>
+      {children && <View style={{ paddingLeft: 46 }}>{children}</View>}
+    </Pressable>
+  );
+}

@@ -3,12 +3,13 @@
 A budgeting app for couples with a combined income, built with Expo (React Native) for iPhone and Android.
 
 ## What it does now
-- **Budget tab:** each person's monthly income and the fixed monthly expenses. The top card shows what's left to save, and what's left for each person.
-- **Spending tab:** one-off expenses for this month only. They count toward this month and never carry over.
-- **History tab:** every month with income, spending and what was saved, plus the total saved. Add a past month to fill in older data, and open any month to view, correct or delete it.
-- Each expense can be marked **tax deductible** with a percentage, and set as **paid from** one person's income or shared. Shared costs are split in proportion to income.
-- A new month starts with the previous month's income and fixed expenses. Editing one month never changes another.
-- Data is saved on the phone. Syncing between two phones is planned next.
+- **First run:** a short setup asks for names, monthly incomes, whether you're autónomo, and your regular bills.
+- **Home:** what's left to save this month, a ring of bills, spending and savings, what each person has left, the next Modelo 130 payment, recent spending and savings per month.
+- **+ button:** one sheet to add spending (this month only), a monthly bill (carries over) or an income, with a keypad, suggestions, categories, who paid, and a business share for tax. Every save and delete can be undone.
+- **Budget:** Spending, Bills and Income for any month. Tap the month for History: every month, what was saved, the total, and delete. Go back with ‹ to fill in past months.
+- **Tax:** live Modelo 130 estimate for each quarter of 2026, how it's worked out, the form box by box, and the tax setup.
+- **Settings:** which person you are, who is autónomo, split shared costs by income or 50/50, light/dark/system appearance, export a backup, delete all data.
+- Data is saved on the phone. Syncing between two phones is planned.
 
 ## Try it on your phone
 1. Install **Expo Go** from the App Store or Google Play.
@@ -22,8 +23,9 @@ npm run typecheck  # TypeScript
 ```
 
 Code layout:
-- `src/app/` screens (Expo Router): `(tabs)/` for Budget, Spending and History; `month/[month]` for any single month
-- `src/components/` UI pieces
+- `src/app/` screens (Expo Router): `(tabs)/` for Home, Budget, Tax and Settings; `onboarding` for first run
+- `src/features/` the Add sheet and list rows
+- `src/ui/` theme (light and dark), icons, and shared UI pieces
 - `src/lib/` pure logic (amounts in cents, month records, history), covered by tests
 - `src/state/` app state and on-device storage
 

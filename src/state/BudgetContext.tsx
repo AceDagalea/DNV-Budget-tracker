@@ -6,7 +6,9 @@ import {
   BudgetData,
   LineItem,
   ListKind,
+  Prefs,
   addMonth,
+  defaultPrefs,
   deleteMonth,
   emptyData,
   ensureMonth,
@@ -31,6 +33,12 @@ type BudgetContextValue = {
   deleteMonth: (month: string) => void;
   tax: TaxSettings;
   setTax: (update: Partial<TaxSettings>) => void;
+  prefs: Prefs;
+  setPrefs: (update: Partial<Prefs>) => void;
+  /** Replace all data at once, e.g. to undo a change or finish onboarding. */
+  replaceData: (next: BudgetData | ((d: BudgetData) => BudgetData)) => void;
+  /** Delete everything and start again. */
+  resetAll: () => void;
 };
 
 const BudgetContext = createContext<BudgetContextValue | null>(null);
@@ -43,7 +51,13 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => setData(ensureMonth(parseStored(raw), currentMonth)))
+      .then((raw) => {
+        const parsed = parseStored(raw);
+        // People who used the app before onboarding existed already have data: don't onboard them again.
+        const hasData = Object.values(parsed.months).some((m) => m.incomes.length || m.expenses.length || m.oneOffs.length);
+        const prefs = parsed.prefs ?? { ...defaultPrefs(), onboarded: hasData };
+        setData(ensureMonth({ ...parsed, prefs }, currentMonth));
+      })
       .catch(() => setData(ensureMonth(emptyData(), currentMonth)))
       .finally(() => {
         loaded.current = true;
@@ -85,6 +99,17 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const prefs = useMemo<Prefs>(() => ({ ...defaultPrefs(), ...(data.prefs ?? {}) }), [data.prefs]);
+  const setPrefs = useCallback(
+    (update: Partial<Prefs>) => setData((d) => ({ ...d, prefs: { ...defaultPrefs(), ...(d.prefs ?? {}), ...update } })),
+    [],
+  );
+  const replaceData = useCallback(
+    (next: BudgetData | ((d: BudgetData) => BudgetData)) => setData((d) => (typeof next === 'function' ? next(d) : next)),
+    [],
+  );
+  const resetAll = useCallback(() => setData(ensureMonth(emptyData(), currentMonth)), [currentMonth]);
+
   const value = useMemo(
     () => ({
       ready,
@@ -96,8 +121,12 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       deleteMonth: deleteMonthCb,
       tax,
       setTax,
+      prefs,
+      setPrefs,
+      replaceData,
+      resetAll,
     }),
-    [ready, data, currentMonth, saveItem, deleteItem, addMonthCb, deleteMonthCb, tax, setTax],
+    [ready, data, currentMonth, saveItem, deleteItem, addMonthCb, deleteMonthCb, tax, setTax, prefs, setPrefs, replaceData, resetAll],
   );
   return <BudgetContext.Provider value={value}>{children}</BudgetContext.Provider>;
 }

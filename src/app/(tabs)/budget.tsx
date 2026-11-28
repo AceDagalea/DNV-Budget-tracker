@@ -1,0 +1,289 @@
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useAddSheet } from '../../features/AddSheet';
+import { ItemRow, shortDate } from '../../features/ItemRow';
+import { ListKind, history, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
+import { formatEuro } from '../../lib/money';
+import { useBudget } from '../../state/BudgetContext';
+import { Icon } from '../../ui/Icon';
+import { Avatar, Card, OutlineButton, PrimaryButton, Ring, Screen, Seg, T } from '../../ui/kit';
+import { useToast } from '../../ui/Toast';
+import { cardShadow, fonts, personColor, useTheme } from '../../ui/theme';
+
+const TABS: { key: ListKind; label: string }[] = [
+  { key: 'oneOffs', label: 'Spending' },
+  { key: 'expenses', label: 'Bills' },
+  { key: 'incomes', label: 'Income' },
+];
+const HINT: Record<ListKind, string> = {
+  oneOffs: 'Spending is for this month only.',
+  expenses: 'Bills repeat every month and carry over automatically.',
+  incomes: 'Monthly income after tax, per person.',
+};
+const ADD_LABEL: Record<ListKind, string> = { oneOffs: '+ Add spending', expenses: '+ Add a bill', incomes: '+ Add income' };
+
+export default function Budget() {
+  const { c } = useTheme();
+  const { data, currentMonth, addMonth } = useBudget();
+  const openSheet = useAddSheet();
+  const [month, setMonth] = useState(currentMonth);
+  const [tab, setTab] = useState<ListKind>('oneOffs');
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const record = data.months[month];
+  const today = new Date();
+  const future = month > currentMonth;
+
+  const people: string[] = [];
+  record?.incomes.forEach((i) => !people.includes(i.name) && people.push(i.name));
+  const list = record ? [...record[tab]] : [];
+  if (tab === 'oneOffs') list.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  const s = record ? summarize(record) : null;
+
+  return (
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T v="title">Budget</T>
+        <View style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 99 }, cardShadow(c)]}>
+          <Pressable onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={6} style={{ padding: 8 }} accessibilityLabel="Previous month">
+            <Icon name="chevronLeft" color={c.ink} size={16} />
+          </Pressable>
+          <Pressable
+            onPress={() => setHistoryOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`${monthLabel(month)}, show all months`}
+          >
+            <T v="bold" style={{ fontSize: 13 }}>
+              {monthLabel(month)}
+            </T>
+          </Pressable>
+          <Pressable
+            onPress={() => setMonth(shiftMonth(month, 1))}
+            disabled={month >= currentMonth}
+            hitSlop={6}
+            style={{ padding: 8, opacity: month >= currentMonth ? 0.3 : 1 }}
+            accessibilityLabel="Next month"
+          >
+            <Icon name="chevronRight" color={c.ink} size={16} />
+          </Pressable>
+        </View>
+      </View>
+
+      {!record ? (
+        <Card style={{ gap: 10, alignItems: 'stretch' }}>
+          <T v="h3">Nothing for {monthLabel(month)} yet</T>
+          <T v="sub">
+            {future ? 'This month hasn’t started.' : 'Start it with the same incomes and bills as the nearest month, or from scratch.'}
+          </T>
+          {!future && (
+            <>
+              <PrimaryButton label="Copy incomes and bills" onPress={() => addMonth(month, 'copy')} />
+              <PrimaryButton ghost label="Start empty" onPress={() => addMonth(month, 'empty')} />
+            </>
+          )}
+        </Card>
+      ) : (
+        <>
+          <Seg options={TABS} value={tab} onChange={setTab} />
+          <View
+            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4, marginHorizontal: 2 }}
+          >
+            <T v="label">Total</T>
+            <T v="amount" style={{ fontSize: 20 }}>
+              {formatEuro(sum(record[tab]))}
+            </T>
+          </View>
+          <T v="sub" style={{ marginHorizontal: 2 }}>
+            {HINT[tab]}
+          </T>
+          {list.length > 0 && (
+            <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
+              {list.map((item, i) =>
+                tab === 'incomes' ? (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => openSheet({ kind: tab, month, item })}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 11,
+                      paddingVertical: 12,
+                      borderTopWidth: i ? 1 : 0,
+                      borderTopColor: c.line,
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.name}, ${formatEuro(item.amount)}, edit`}
+                  >
+                    <Avatar name={item.name} color={personColor(c, Math.max(0, people.indexOf(item.name))).solid} size={34} />
+                    <T v="bold" style={{ flex: 1, fontSize: 14 }} numberOfLines={1}>
+                      {item.name}
+                    </T>
+                    <T v="amount">{formatEuro(item.amount)}</T>
+                  </Pressable>
+                ) : (
+                  <ItemRow
+                    key={item.id}
+                    item={item}
+                    people={people}
+                    first={i === 0}
+                    sub={tab === 'oneOffs' && item.date ? shortDate(item.date, today) : undefined}
+                    onPress={() => openSheet({ kind: tab, month, item })}
+                  />
+                ),
+              )}
+            </Card>
+          )}
+          {list.length > 0 && (
+            <T v="sub" style={{ textAlign: 'center' }}>
+              Tap an item to edit or delete it
+            </T>
+          )}
+          <OutlineButton label={ADD_LABEL[tab]} onPress={() => openSheet({ kind: tab, month })} />
+          {s && (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 2, marginTop: 4 }}>
+              <T v="sub">Left to save in {monthLabel(month).split(' ')[0]}</T>
+              <T v="bold" color={s.leftover < 0 ? c.danger : c.save}>
+                {formatEuro(s.leftover)}
+              </T>
+            </View>
+          )}
+        </>
+      )}
+
+      <HistorySheet
+        visible={historyOpen}
+        selected={month}
+        onPick={(m) => {
+          setMonth(m);
+          setHistoryOpen(false);
+        }}
+        onClose={() => setHistoryOpen(false)}
+      />
+    </Screen>
+  );
+}
+
+/** Every month with what was saved, plus the running total. Pick one, or delete it. */
+function HistorySheet({
+  visible,
+  selected,
+  onPick,
+  onClose,
+}: {
+  visible: boolean;
+  selected: string;
+  onPick: (m: string) => void;
+  onClose: () => void;
+}) {
+  const { c } = useTheme();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const { data, currentMonth, deleteMonth, replaceData } = useBudget();
+  const rows = history(data);
+  const total = rows.length ? rows[0].cumulativeSavings : 0;
+  const best = Math.max(1, ...rows.map((r) => Math.abs(r.leftover)));
+  const earliest = rows.length ? rows[rows.length - 1].month : currentMonth;
+
+  const remove = (m: string) => {
+    const before = data;
+    deleteMonth(m);
+    toast(m === currentMonth ? `${monthLabel(m)} cleared` : `${monthLabel(m)} deleted`, () => replaceData(before));
+    if (m === selected) onPick(currentMonth);
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+      <View
+        style={{
+          maxHeight: '82%',
+          backgroundColor: c.page,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          paddingTop: 10,
+          paddingBottom: insets.bottom + 16,
+        }}
+      >
+        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginBottom: 10 }} />
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <T v="title" style={{ fontSize: 24 }}>
+              History
+            </T>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+              <Icon name="close" color={c.muted} size={22} />
+            </Pressable>
+          </View>
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ flex: 1 }}>
+              <T v="label">Saved in total</T>
+              <T style={{ fontFamily: fonts.display, fontSize: 26, letterSpacing: -0.6 }} color={total < 0 ? c.danger : c.save}>
+                {formatEuro(total)}
+              </T>
+              <T v="sub">
+                Over {rows.length} month{rows.length === 1 ? '' : 's'}
+              </T>
+            </View>
+            <Ring size={56} track={c.line} parts={[[Math.max(total, 0), c.save]]} />
+          </Card>
+          <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
+            {rows.map((r, i) => {
+              const on = r.month === selected;
+              return (
+                <View
+                  key={r.month}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 11,
+                    borderTopWidth: i ? 1 : 0,
+                    borderTopColor: c.line,
+                  }}
+                >
+                  <Pressable onPress={() => onPick(r.month)} style={{ flex: 1, gap: 6 }} accessibilityRole="button">
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <T v="bold" style={{ fontSize: 14 }} color={on ? c.accent : c.ink}>
+                        {monthLabel(r.month)}
+                      </T>
+                      <T v="amount" style={{ fontSize: 14 }} color={r.leftover < 0 ? c.danger : c.ink}>
+                        {formatEuro(r.leftover)}
+                      </T>
+                    </View>
+                    <View style={{ height: 6, borderRadius: 9, backgroundColor: c.line, overflow: 'hidden' }}>
+                      <View
+                        style={{
+                          width: `${(Math.abs(r.leftover) / best) * 100}%`,
+                          height: '100%',
+                          borderRadius: 9,
+                          backgroundColor: r.leftover < 0 ? c.danger : c.save,
+                        }}
+                      />
+                    </View>
+                    <T v="sub" style={{ fontSize: 12 }}>
+                      In {formatEuro(r.income)} · bills {formatEuro(r.expenses)} · spending {formatEuro(r.oneOff)}
+                    </T>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => remove(r.month)}
+                    hitSlop={8}
+                    style={{ padding: 6 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete ${monthLabel(r.month)}`}
+                  >
+                    <Icon name="trash" color={c.muted} size={18} />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </Card>
+          <OutlineButton label={`+ Add ${monthLabel(shiftMonth(earliest, -1))}`} onPress={() => onPick(shiftMonth(earliest, -1))} />
+          <T v="sub" style={{ textAlign: 'center' }}>
+            Use ‹ on the month to go back further.
+          </T>
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
