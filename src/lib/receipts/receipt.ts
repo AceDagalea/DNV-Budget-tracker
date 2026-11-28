@@ -1,13 +1,9 @@
 /**
- * Reading a receipt photo with Claude. This file is shared by the app (maker test mode) and the
- * scanning server in /server/receipt-scanner, so both send exactly the same request.
- * Keep it free of React Native imports.
+ * Reading a receipt photo with Claude. Shared by the app and the scanning server
+ * (/server/receipt-scanner), so both send exactly the same request. No React Native imports.
  */
-import type Anthropic from '@anthropic-ai/sdk';
-
 import type { Cents } from '../money';
-
-export const RECEIPT_MODEL = 'claude-opus-5-5';
+import { ScanError, ScanFile, ScanMessage, extractionRequest, messageJson, toCents } from '../scan/common';
 
 export type ScannedReceipt = {
   shop: string;
@@ -52,47 +48,11 @@ export const RECEIPT_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-export type ReceiptImage = { base64: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' };
-
 /** The Messages API request for one receipt photo. */
-export function receiptRequest(image: ReceiptImage): Anthropic.Beta.MessageCreateParamsNonStreaming {
-  return {
-    model: RECEIPT_MODEL,
-    max_tokens: 16000,
-    // Reading a receipt is a simple extraction, so low effort keeps the cost per scan down.
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: RECEIPT_SCHEMA } },
-    // If a request is ever declined by a safety check, the API retries it on another model.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    system: SYSTEM,
-    messages: [
-      {
-        role: 'user',
-        content: [
-          { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.base64 } },
-          { type: 'text', text: 'Read this receipt.' },
-        ],
-      },
-    ],
-  };
-}
+export const receiptRequest = (file: ScanFile) => extractionRequest(file, SYSTEM, RECEIPT_SCHEMA, 'Read this receipt.');
 
-export class ReceiptError extends Error {
-  constructor(
-    message: string,
-    readonly kind: 'not-a-receipt' | 'unreadable' | 'auth' | 'network' | 'limit' | 'server',
-  ) {
-    super(message);
-  }
-}
-
-/** Pull the receipt out of a Messages API response. Throws ReceiptError with a message fit for the user. */
-export function receiptFromMessage(message: Pick<Anthropic.Beta.BetaMessage, 'content' | 'stop_reason'>): ScannedReceipt {
-  if (message.stop_reason === 'refusal') throw new ReceiptError("This photo couldn't be read. Try another one.", 'unreadable');
-  if (message.stop_reason === 'max_tokens') throw new ReceiptError('This receipt is too long to read in one go.', 'unreadable');
-  const text = message.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-  return parseReceiptJson(text);
-}
+/** Pull the receipt out of a Messages API response. Throws ScanError with a message fit for the user. */
+export const receiptFromMessage = (message: ScanMessage): ScannedReceipt => receiptFromJson(messageJson(message));
 
 /** Validate the model's JSON and turn it into app data. */
 export function parseReceiptJson(text: string): ScannedReceipt {
@@ -100,18 +60,22 @@ export function parseReceiptJson(text: string): ScannedReceipt {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new ReceiptError("The receipt couldn't be read. Try a sharper photo.", 'unreadable');
+    throw new ScanError("The receipt couldn't be read. Try a sharper photo.", 'unreadable');
   }
-  const r = raw as Record<string, unknown>;
-  if (!r || typeof r !== 'object') throw new ReceiptError("The receipt couldn't be read.", 'unreadable');
-  if (r.is_receipt === false) throw new ReceiptError("That doesn't look like a receipt. Try again with the whole receipt in view.", 'not-a-receipt');
+  return receiptFromJson(raw);
+}
 
-  const cents = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : 0);
+function receiptFromJson(raw: unknown): ScannedReceipt {
+  const r = raw as Record<string, unknown>;
+  if (!r || typeof r !== 'object') throw new ScanError("The receipt couldn't be read.", 'unreadable');
+  if (r.is_receipt === false) throw new ScanError("That doesn't look like a receipt. Try again with the whole receipt in view.", 'not-a-match');
+
+  const cents = toCents;
   const lines = (Array.isArray(r.items) ? r.items : [])
     .map((i) => ({ name: String((i as Record<string, unknown>)?.name ?? '').trim(), amount: cents((i as Record<string, unknown>)?.amount_cents) }))
     .filter((l) => l.name && l.amount !== 0);
   const total = cents(r.total_cents) || linesTotal(lines);
-  if (total <= 0 && lines.length === 0) throw new ReceiptError("No prices could be read. Try a sharper photo.", 'unreadable');
+  if (total <= 0 && lines.length === 0) throw new ScanError("No prices could be read. Try a sharper photo.", 'unreadable');
 
   const date = typeof r.date === 'string' && validDate(r.date) ? r.date : undefined;
   return { shop: typeof r.shop === 'string' ? r.shop.trim() : '', date, total, lines };

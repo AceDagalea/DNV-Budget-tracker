@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { RECEIPT_MODEL } from '../lib/receipts/receipt';
-import { COST_PER_SCAN, ScannerConfig, ScannerMode, loadScannerConfig, saveScannerConfig } from '../lib/receipts/scanner';
+import { SCAN_MODEL } from '../lib/scan/common';
+import { COST_PER_SCAN, ScannerConfig, ScannerMode, loadScannerConfig, saveScannerConfig } from '../lib/scan/scanner';
 import { Choice, Field, TextField } from '../ui/fields';
 import { Card, IconButton, PrimaryButton, Screen, T, softBox } from '../ui/kit';
 import { useToast } from '../ui/Toast';
@@ -16,15 +16,15 @@ const MODES: { value: ScannerMode; label: string }[] = [
 ];
 
 const HELP: Record<ScannerMode, string> = {
-  sample: 'Every scan shows a sample receipt, so you can try the screens for free. Nothing is sent anywhere.',
+  sample: 'Every scan shows a sample receipt or a sample Modelo 130, so you can try the screens for free. Nothing is sent anywhere.',
   key:
-    'For testing on your own phone. The photo goes straight from this phone to Anthropic. The key is kept in the phone’s secure keychain, never in the app or in backups. Don’t use this in a version you give to other people.',
+    'For testing on your own phone. Photos and PDFs go straight from this phone to Anthropic. The key is kept in the phone’s secure keychain, never in the app or in backups. Don’t use this in a version you give to other people.',
   server:
-    'For the public app. The phone sends the photo to your own small server, which holds the API key. Set up the server from server/receipt-scanner in the code.',
+    'For the public app. The phone sends photos and PDFs to your own small server, which holds the API key. Set up the server from server/receipt-scanner in the code.',
 };
 
-/** Where scanned receipt photos are sent to be read. */
-export default function ReceiptSetup() {
+/** Where scanned receipts and Modelo 130 forms are sent to be read. */
+export default function ScanSetup() {
   const { c } = useTheme();
   const toast = useToast();
   const [config, setConfig] = useState<ScannerConfig | null>(null);
@@ -37,7 +37,7 @@ export default function ReceiptSetup() {
   const set = (update: Partial<ScannerConfig>) => setConfig({ ...config, ...update });
   const save = async () => {
     await saveScannerConfig(config);
-    toast('Receipt scanning saved');
+    toast('Scanning saved');
     router.back();
   };
 
@@ -45,11 +45,11 @@ export default function ReceiptSetup() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <IconButton icon="chevronLeft" label="Back" onPress={() => router.back()} />
-        <T v="title">Receipt scanning</T>
+        <T v="title">Scanning</T>
       </View>
 
       <Card style={{ gap: 12 }}>
-        <Field label="Read receipts with">
+        <Field label="Read receipts and forms with">
           <Choice options={MODES} value={config.mode} onChange={(mode) => set({ mode })} />
         </Field>
         <T v="sub">{HELP[config.mode]}</T>
@@ -79,9 +79,9 @@ export default function ReceiptSetup() {
 
       {config.mode !== 'sample' && (
         <View style={softBox(c, c.taxSoft)}>
-          <T v="bold">Cost: {COST_PER_SCAN} per receipt</T>
+          <T v="bold">Cost: {COST_PER_SCAN} per scan</T>
           <T v="sub">
-            Billed by Anthropic to the account that owns the key ({RECEIPT_MODEL}). 100 receipts a month is roughly 2 to 4 US dollars. Set a monthly
+            Billed by Anthropic to the account that owns the key ({SCAN_MODEL}). 100 scans a month is roughly 2 to 4 US dollars. Set a monthly
             spend limit in the Anthropic console to be safe.
           </T>
         </View>

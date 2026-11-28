@@ -1,12 +1,15 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { monthLabel } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
+import { isPremium } from '../../lib/premium';
 import { FiledQuarter, Quarter, SUPPORTED_YEAR, filingWindow } from '../../lib/tax/modelo130';
-import { TaxSettings, YesNoUnsure, blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
+import { TaxSettings, TrackerResult, YesNoUnsure, blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
 import { AmountField, Choice, Field } from '../../ui/fields';
+import { Icon } from '../../ui/Icon';
 import { Card, Chip, Hero, SectionHead, Screen, T, ToggleRow, softBox } from '../../ui/kit';
 import { fonts, useTheme } from '../../ui/theme';
 
@@ -18,7 +21,8 @@ const yesNo = [
 
 export default function TaxTab() {
   const { c } = useTheme();
-  const { data, tax, setTax, ready } = useBudget();
+  const { data, tax, setTax, ready, prefs } = useBudget();
+  const premium = isPremium(prefs);
   const today = new Date();
   const initial = defaultPeriod(today);
   const [quarter, setQuarter] = useState<Quarter>(initial.year === SUPPORTED_YEAR ? initial.quarter : 4);
@@ -54,9 +58,7 @@ export default function TaxTab() {
           {track ? formatEuro(track.result.toPay) : '—'}
         </T>
         <T v="sub" color={c.onPineMuted}>
-          {track
-            ? `Based on ${tax.autonomoIncome}'s income and business expenses, January–${monthLabel(track.months[track.months.length - 1]).split(' ')[0]}`
-            : 'Finish the setup below to see your estimate'}
+          {track ? basedOn(track, tax.autonomoIncome ?? '') : 'Finish the setup below to see your estimate'}
         </T>
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
           {([1, 2, 3, 4] as Quarter[]).map((q) => {
@@ -151,7 +153,15 @@ export default function TaxTab() {
             <T v="sub" color={c.ink}>
               No data for {track.missingMonths.map((m) => monthLabel(m).split(' ')[0]).join(', ')}. Add those months on the Budget tab, or
               they count as zero.
+              {quarter > 1 && ' If you already filed earlier quarters, import those forms instead.'}
             </T>
+          )}
+          {track.missingMonths.length > 0 && quarter > 1 && (
+            <Pressable onPress={() => router.push('/modelo130-import')} accessibilityRole="button" style={{ paddingTop: 2 }}>
+              <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
+                Import a filed Modelo 130{premium ? '' : ' (Premium)'}
+              </T>
+            </Pressable>
           )}
           {track.previousSources.includes('estimated') && (
             <T v="sub" color={c.ink}>
@@ -171,7 +181,7 @@ export default function TaxTab() {
       {quarter > 1 && (
         <>
           <SectionHead title="Already filed this year" />
-          <FiledQuarters tax={tax} setTax={setTax} upTo={quarter} />
+          <FiledQuarters tax={tax} setTax={setTax} upTo={quarter} premium={premium} />
         </>
       )}
 
@@ -359,7 +369,28 @@ function Question({
   );
 }
 
-function FiledQuarters({ tax, setTax, upTo }: { tax: TaxSettings; setTax: (u: Partial<TaxSettings>) => void; upTo: Quarter }) {
+/** "Based on Ian's income and business expenses, January–November", or where an imported form covers the start of the year. */
+function basedOn(track: TrackerResult, who: string): string {
+  const month = (key: string) => monthLabel(key).split(' ')[0];
+  const last = track.months[track.months.length - 1];
+  if (!track.seededFrom) return `Based on ${who}'s income and business expenses, January–${month(last)}`;
+  const { quarter, throughMonth } = track.seededFrom;
+  if (throughMonth >= last) return `Based on ${who}'s filed Q${quarter} Modelo 130, January–${month(throughMonth)}`;
+  const next = track.months[track.months.indexOf(throughMonth) + 1];
+  return `January–${month(throughMonth)} from the filed Q${quarter} form, ${month(next)}${next === last ? '' : `–${month(last)}`} from your budget`;
+}
+
+function FiledQuarters({
+  tax,
+  setTax,
+  upTo,
+  premium,
+}: {
+  tax: TaxSettings;
+  setTax: (u: Partial<TaxSettings>) => void;
+  upTo: Quarter;
+  premium: boolean;
+}) {
   const { c } = useTheme();
   const quarters = ([1, 2, 3] as const).filter((q) => q < upTo);
   const update = (q: 1 | 2 | 3, patch: Partial<FiledQuarter> | null) => {
@@ -370,13 +401,36 @@ function FiledQuarters({ tax, setTax, upTo }: { tax: TaxSettings; setTax: (u: Pa
   };
   return (
     <Card style={{ gap: 12 }}>
-      <T v="sub">Copy boxes 07, 15 and 19 from the Modelo 130 forms you filed. Leave a quarter empty to estimate it from your data.</T>
+      <Pressable
+        onPress={() => router.push('/modelo130-import')}
+        style={[softBox(c, c.accentSoft), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
+        accessibilityRole="button"
+      >
+        <Icon name="camera" color={c.accent} size={20} />
+        <View style={{ flex: 1 }}>
+          <T v="bold" style={{ fontSize: 14 }}>
+            Import a filed form
+          </T>
+          <T v="sub" style={{ fontSize: 12 }}>
+            PDF or photo. Fills in every box, including income and expenses so far this year.
+          </T>
+        </View>
+        {!premium && <Chip label="Premium" color={c.tax} bg={c.taxSoft} />}
+      </Pressable>
+      <T v="sub">Or copy boxes 07, 15 and 19 from the Modelo 130 forms you filed. Leave a quarter empty to estimate it from your data.</T>
       {quarters.map((q) => {
         const f = tax.filed[q];
         return (
           <View key={q} style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.line }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <T v="h3">Q{q}</T>
+              <View>
+                <T v="h3">Q{q}</T>
+                {f?.box01 !== undefined && (
+                  <T v="sub" style={{ fontSize: 12 }}>
+                    Imported · income {formatEuro(f.box01)} to date
+                  </T>
+                )}
+              </View>
               {f && (
                 <Pressable onPress={() => update(q, null)} accessibilityRole="button">
                   <T v="bold" color={c.accent} style={{ fontSize: 14 }}>

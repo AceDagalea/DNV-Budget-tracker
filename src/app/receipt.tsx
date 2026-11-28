@@ -5,10 +5,11 @@ import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-nati
 
 import { LineItem, monthKey, newId } from '../lib/budget';
 import { CATEGORIES } from '../lib/categories';
-import { formatEuro, parseAmount } from '../lib/money';
+import { formatEuro, parseSignedAmount } from '../lib/money';
 import { PREMIUM_FEATURES, isPremium } from '../lib/premium';
-import { ReceiptError, ScannedReceipt, linesTotal } from '../lib/receipts/receipt';
-import { ScannerConfig, loadScannerConfig, prepareImage, scanReceipt } from '../lib/receipts/scanner';
+import { ScannedReceipt, linesTotal } from '../lib/receipts/receipt';
+import { ScanError } from '../lib/scan/common';
+import { ScannerConfig, loadScannerConfig, prepareImage, scanReceipt } from '../lib/scan/scanner';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { AmountField, Field, TextField } from '../ui/fields';
@@ -28,12 +29,7 @@ const toInput = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** A receipt line price as typed: "4,35", or "-1,50" for a discount. */
-function lineCents(input: string): number | null {
-  const t = input.trim();
-  const neg = t.startsWith('-');
-  const v = parseAmount(neg ? t.slice(1) : t);
-  return v === null ? null : neg ? -v : v;
-}
+const lineCents = parseSignedAmount;
 
 /** Scan a grocery receipt: take or pick a photo, check what was read, save it as spending. */
 export default function ReceiptScreen() {
@@ -104,7 +100,7 @@ export default function ReceiptScreen() {
       fill(receipt);
       setStep({ at: 'review', uri });
     } catch (e) {
-      const message = e instanceof ReceiptError ? e.message : 'Something went wrong reading the receipt. Try again.';
+      const message = e instanceof ScanError ? e.message : 'Something went wrong reading the receipt. Try again.';
       setStep({ at: 'error', message, uri });
     }
   };
@@ -200,7 +196,7 @@ export default function ReceiptScreen() {
             )}
 
             {config?.mode === 'sample' && (
-              <Pressable onPress={() => router.push('/receipt-setup')} style={softBox(c, c.taxSoft)} accessibilityRole="button">
+              <Pressable onPress={() => router.push('/scan-setup')} style={softBox(c, c.taxSoft)} accessibilityRole="button">
                 <T v="bold">Practice mode</T>
                 <T v="sub">
                   The scanner isn't connected yet, so any photo shows a sample Mercadona receipt. Tap to set it up.

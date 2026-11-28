@@ -95,18 +95,59 @@ export type TrackerResult = {
   /** Where each earlier quarter's figures came from. */
   previousSources: QuarterSource[];
   prevYearUnsure: boolean;
+  /** Set when income and expenses up to an earlier quarter come from that quarter's filed form. */
+  seededFrom?: { quarter: 1 | 2 | 3; throughMonth: string };
 };
 
-/** Cumulative autónomo income and deductible expenses from January up to and including `lastMonth`. */
-export function totalsUpTo(data: BudgetData, s: TaxSettings, year: number, lastMonth: string) {
-  let income = 0;
-  let expenses = 0;
+/** Year-to-date totals taken from a filed form: income and expenses up to the end of its quarter. */
+export type Seed = { quarter: 1 | 2 | 3; throughMonth: string; income: Cents; expenses: Cents };
+
+/**
+ * Deductible expenses behind a filed box 02. In estimación directa simplificada, box 02 also holds
+ * the hard-to-justify allowance (Q1 to Q3: 5% of income minus expenses, at most €2,000), so it is
+ * taken back out. Normal method or the art. 26 reduction: box 02 is the expenses as they are.
+ */
+export function expensesFromBox02(box01: Cents, box02: Cents, s: Pick<TaxSettings, 'method' | 'art26Reduction'>): Cents {
+  if (s.method !== 'simplificada' || s.art26Reduction) return box02;
+  // Allowance at its €2,000 cap?
+  const capped = box02 - 200000;
+  if (Math.round((box01 - capped) * 0.05) >= 200000) return capped;
+  // Otherwise box02 = E + 5% × (box01 − E), so E = (box02 − 5% × box01) / 0.95.
+  const uncapped = Math.round((box02 - 0.05 * box01) / 0.95);
+  if (box01 - uncapped > 0) return uncapped;
+  return box02; // no profit, so no allowance
+}
+
+/** The latest filed quarter before `quarter` whose cumulative boxes 01 and 02 are known. */
+export function seedBefore(s: TaxSettings, year: number, quarter: Quarter): Seed | undefined {
+  for (let q = Math.min(quarter - 1, 3); q >= 1; q--) {
+    const f = s.filed[q as 1 | 2 | 3];
+    if (f && f.box01 !== undefined && f.box02 !== undefined)
+      return {
+        quarter: q as 1 | 2 | 3,
+        throughMonth: `${year}-${String(q * 3).padStart(2, '0')}`,
+        income: f.box01,
+        expenses: expensesFromBox02(f.box01, f.box02, s),
+      };
+  }
+  return undefined;
+}
+
+/**
+ * Cumulative autónomo income and deductible expenses from January up to and including `lastMonth`.
+ * With a seed, the months up to the seed's quarter come from the filed form instead of the app's data.
+ */
+export function totalsUpTo(data: BudgetData, s: TaxSettings, year: number, lastMonth: string, seed?: Seed) {
+  const useSeed = seed && seed.throughMonth <= lastMonth ? seed : undefined;
+  let income = useSeed?.income ?? 0;
+  let expenses = useSeed?.expenses ?? 0;
   const months: string[] = [];
   const missing: string[] = [];
   for (let m = 1; m <= 12; m++) {
     const key = `${year}-${String(m).padStart(2, '0')}`;
     if (key > lastMonth) break;
     months.push(key);
+    if (useSeed && key <= useSeed.throughMonth) continue;
     const rec = data.months[key];
     if (!rec) {
       missing.push(key);
@@ -149,7 +190,7 @@ export function trackQuarter(
       previousSources.push('filed');
       continue;
     }
-    const t = totalsUpTo(data, s, year, `${year}-${String(q * 3).padStart(2, '0')}`);
+    const t = totalsUpTo(data, s, year, `${year}-${String(q * 3).padStart(2, '0')}`, seedBefore(s, year, q));
     const r = computeModelo130({
       ...common,
       quarter: q,
@@ -165,7 +206,8 @@ export function trackQuarter(
 
   const quarterEnd = `${year}-${String(quarter * 3).padStart(2, '0')}`;
   const lastMonth = currentMonth < quarterEnd ? currentMonth : quarterEnd;
-  const t = totalsUpTo(data, s, year, lastMonth);
+  const seed = seedBefore(s, year, quarter);
+  const t = totalsUpTo(data, s, year, lastMonth, seed);
   const result = computeModelo130({
     ...common,
     quarter,
@@ -185,5 +227,6 @@ export function trackQuarter(
     missingMonths: t.missing,
     previousSources,
     prevYearUnsure: s.prevYear.kind === 'unsure',
+    seededFrom: seed && seed.throughMonth <= lastMonth ? { quarter: seed.quarter, throughMonth: seed.throughMonth } : undefined,
   };
 }

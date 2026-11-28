@@ -4,12 +4,17 @@ import type { Prefs } from './budget';
  * Paid features. Each one is checked with `hasFeature`, so a paywall can be added later
  * in one place without touching the screens that use them.
  */
-export type PremiumFeature = 'receiptScan';
+export type PremiumFeature = 'receiptScan' | 'modelo130Import';
 
 export const PREMIUM_FEATURES: Record<PremiumFeature, { title: string; blurb: string }> = {
   receiptScan: {
     title: 'Scan receipts',
     blurb: 'Take a photo of a grocery receipt and it fills in the shop, date, total and every line.',
+  },
+  modelo130Import: {
+    title: 'Import filed Modelo 130',
+    blurb:
+      'Start budgeting today and still get the right tax for the year: upload the Modelo 130 forms you already filed instead of backdating months of income and expenses.',
   },
 };
 

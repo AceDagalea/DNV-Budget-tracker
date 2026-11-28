@@ -1,10 +1,10 @@
-# Receipt scanning server
+# Scanning server
 
-A tiny Cloudflare Worker that reads receipt photos for the app. It keeps the Anthropic
+A tiny Cloudflare Worker that reads receipt photos and filed Modelo 130 forms for the app. It keeps the Anthropic
 API key on the server, so the key is never inside the app you publish.
 
 You only need this before giving the app to other people. For testing on your own phone,
-use **Settings › Scan receipts › My API key** instead.
+use **Settings › Premium › Scanning › My API key** instead.
 
 ## Set up (Windows PowerShell)
 
@@ -18,7 +18,7 @@ npx.cmd wrangler deploy
 ```
 
 `wrangler deploy` prints the address, like `https://dnv-receipt-scanner.<you>.workers.dev`.
-In the app, open **Settings › Scan receipts**, choose **Scanning server**, and enter that
+In the app, open **Settings › Premium › Scanning**, choose **Scanning server**, and enter that
 address and the same APP_TOKEN.
 
 ## Cost

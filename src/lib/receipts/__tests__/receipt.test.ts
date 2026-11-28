@@ -1,4 +1,5 @@
-import { RECEIPT_MODEL, ReceiptError, linesTotal, parseReceiptJson, receiptFromMessage, receiptRequest } from '../receipt';
+import { SCAN_MODEL, ScanError } from '../../scan/common';
+import { linesTotal, parseReceiptJson, receiptFromMessage, receiptRequest } from '../receipt';
 
 const good = {
   is_receipt: true,
@@ -36,12 +37,12 @@ describe('parseReceiptJson', () => {
   });
 
   it('says so when the photo is not a receipt', () => {
-    expect(() => parseReceiptJson(JSON.stringify({ ...good, is_receipt: false }))).toThrow(ReceiptError);
+    expect(() => parseReceiptJson(JSON.stringify({ ...good, is_receipt: false }))).toThrow(ScanError);
   });
 
   it('rejects broken JSON and empty results', () => {
-    expect(() => parseReceiptJson('not json')).toThrow(ReceiptError);
-    expect(() => parseReceiptJson(JSON.stringify({ ...good, total_cents: 0, items: [] }))).toThrow(ReceiptError);
+    expect(() => parseReceiptJson('not json')).toThrow(ScanError);
+    expect(() => parseReceiptJson(JSON.stringify({ ...good, total_cents: 0, items: [] }))).toThrow(ScanError);
   });
 });
 
@@ -51,13 +52,13 @@ describe('receiptFromMessage', () => {
     expect(r.shop).toBe('Mercadona');
   });
   it('treats a refusal as unreadable', () => {
-    expect(() => receiptFromMessage({ stop_reason: 'refusal', content: [] })).toThrow(ReceiptError);
+    expect(() => receiptFromMessage({ stop_reason: 'refusal', content: [] })).toThrow(ScanError);
   });
 });
 
 it('builds one image request with structured output', () => {
   const req = receiptRequest({ base64: 'abc', mediaType: 'image/jpeg' });
-  expect(req.model).toBe(RECEIPT_MODEL);
+  expect(req.model).toBe(SCAN_MODEL);
   expect(req.output_config?.format?.type).toBe('json_schema');
   const content = req.messages[0].content as { type: string }[];
   expect(content[0].type).toBe('image');

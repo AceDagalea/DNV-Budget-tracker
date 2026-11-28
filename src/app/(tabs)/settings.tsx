@@ -5,7 +5,7 @@ import { Pressable, Share, View } from 'react-native';
 
 import { Prefs, emptyMonth } from '../../lib/budget';
 import { isPremium } from '../../lib/premium';
-import { ScannerMode, loadScannerConfig } from '../../lib/receipts/scanner';
+import { ScannerMode, loadScannerConfig } from '../../lib/scan/scanner';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
 import { Choice } from '../../ui/fields';
@@ -123,9 +123,25 @@ export default function Settings() {
           color={c.tax}
           title="Scan receipts"
           sub={premium ? 'Add groceries from a photo of the receipt.' : 'Premium feature, coming soon.'}
-          value={premium && scanner ? SCANNER_LABEL[scanner] : undefined}
-          onPress={() => router.push(premium ? '/receipt-setup' : '/receipt')}
+          onPress={() => router.push('/receipt')}
         />
+        <Row
+          icon="tabTax"
+          color={c.tax}
+          title="Import filed Modelo 130"
+          sub={premium ? 'Catch up on tax without backdating months.' : 'Premium feature, coming soon.'}
+          onPress={() => router.push('/modelo130-import')}
+        />
+        {premium && (
+          <Row
+            icon="sparkle"
+            color={c.tax}
+            title="Scanning"
+            sub="Where photos and PDFs are read."
+            value={scanner ? SCANNER_LABEL[scanner] : undefined}
+            onPress={() => router.push('/scan-setup')}
+          />
+        )}
         {__DEV__ && (
           <View style={{ paddingVertical: 10 }}>
             <ToggleRow
