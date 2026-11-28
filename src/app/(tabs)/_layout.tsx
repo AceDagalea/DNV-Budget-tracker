@@ -35,7 +35,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
         backgroundColor: c.bar,
         flexDirection: 'row',
         alignItems: 'center',
-        shadowColor: '#081412',
+        shadowColor: c.shadow,
         shadowOpacity: 0.35,
         shadowRadius: 18,
         shadowOffset: { width: 0, height: 10 },

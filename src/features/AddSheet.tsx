@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, parsePercent, recentItems, shiftMonth } from '../lib/budget';
+import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, partnerOn, parsePercent, recentItems, shiftMonth } from '../lib/budget';
 import { CATEGORIES, SUGGESTIONS, guessCategory } from '../lib/categories';
 import { formatEuro, parseAmount } from '../lib/money';
 import { useBudget } from '../state/BudgetContext';
@@ -355,7 +355,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                 </ScrollView>
               </View>
 
-              {people.length > 0 && (
+              {people.length > 0 && partnerOn(prefs, record) && (
                 <View style={{ gap: 6 }}>
                   <T v="label">Paid by</T>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

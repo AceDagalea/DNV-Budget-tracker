@@ -3,11 +3,12 @@ import { useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
-import { Prefs, emptyMonth } from '../../lib/budget';
+import { Prefs, emptyMonth, partnerOn } from '../../lib/budget';
 import { isPremium } from '../../lib/premium';
 import { ScannerMode, loadScannerConfig } from '../../lib/scan/scanner';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
+import { SchemePicker } from '../../ui/SchemePicker';
 import { Choice } from '../../ui/fields';
 import { Avatar, Card, Hero, PillLight, Screen, T, ToggleRow } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
@@ -35,9 +36,12 @@ export default function Settings() {
     record.incomes.forEach((i) => !out.includes(i.name) && out.push(i.name));
     return out;
   }, [record]);
+  const partner = partnerOn(prefs, record);
+  // Without a partner budget, only show the person using the phone.
+  const shown = partner ? names : names.filter((n) => n === (prefs.me ?? names[0])).slice(0, 1);
 
   const exportData = () => {
-    Share.share({ title: 'DNV Budget backup', message: JSON.stringify(data, null, 2) }).catch(() => {});
+    Share.share({ title: 'Autónomo+ backup', message: JSON.stringify(data, null, 2) }).catch(() => {});
   };
   const reset = () => {
     if (!confirmReset) return setConfirmReset(true);
@@ -53,7 +57,7 @@ export default function Settings() {
 
       <Hero style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
         <View style={{ flexDirection: 'row' }}>
-          {(names.length ? names : ['?']).slice(0, 3).map((n, i) => (
+          {(shown.length ? shown : ['?']).slice(0, 3).map((n, i) => (
             <View key={n + i} style={{ marginLeft: i ? -10 : 0 }}>
               <Avatar name={n} color={personColor(c, i).solid} size={38} />
             </View>
@@ -61,10 +65,10 @@ export default function Settings() {
         </View>
         <View style={{ flex: 1 }}>
           <T v="bold" color="#fff">
-            {names.length ? names.join(' & ') : 'Your household'}
+            {shown.length ? shown.join(' & ') : 'You'}
           </T>
           <T v="sub" color={c.onPineMuted}>
-            Household · {names.length} {names.length === 1 ? 'person' : 'people'} · Spain
+            {partner ? `Shared budget · ${shown.length} people` : 'Personal budget'} · Spain
           </T>
         </View>
         <PillLight onPress={() => router.navigate('/budget')}>Edit</PillLight>
@@ -90,19 +94,34 @@ export default function Settings() {
             onChange={(v) => setTax({ autonomoIncome: v || undefined })}
           />
         </Row>
-        <Row icon="split" color="#3D8EF0" title="Shared costs split" sub="How bills without a payer are shared.">
-          <Choice<Prefs['split']>
+        <Row icon="people" color={c.ana} title="Partner budget" sub="Share the budget with a partner: both incomes, who paid, fair split.">
+          <Choice
             options={[
-              { value: 'income', label: 'By income' },
-              { value: 'equal', label: '50 / 50' },
+              { value: 'on', label: 'Shared' },
+              { value: 'off', label: 'Just me' },
             ]}
-            value={prefs.split}
-            onChange={(split) => setPrefs({ split })}
+            value={partner ? 'on' : 'off'}
+            onChange={(v) => setPrefs({ partner: v === 'on' })}
           />
         </Row>
+        {partner && (
+          <Row icon="split" color="#3D8EF0" title="Shared costs split" sub="How bills without a payer are shared.">
+            <Choice<Prefs['split']>
+              options={[
+                { value: 'income', label: 'By income' },
+                { value: 'equal', label: '50 / 50' },
+              ]}
+              value={prefs.split}
+              onChange={(split) => setPrefs({ split })}
+            />
+          </Row>
+        )}
       </Group>
 
       <Group title="App">
+        <Row icon="tag" color={c.accent} title="Colours" sub="Spain-inspired schemes, each with a dark mode.">
+          <SchemePicker />
+        </Row>
         <Row icon="moon" color="#7A5CF0" title="Appearance">
           <Choice<Prefs['appearance']>
             options={[

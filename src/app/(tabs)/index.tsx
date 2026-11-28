@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
-import { emptyMonth, monthLabel, perPerson, savingsTrend, sumDeductible, summarize } from '../../lib/budget';
+import { emptyMonth, monthLabel, partnerOn, perPerson, savingsTrend, sumDeductible, summarize } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
 import { filingWindow } from '../../lib/tax/modelo130';
 import { blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
@@ -20,6 +20,7 @@ export default function Home() {
   const s = summarize(record);
   const { people } = perPerson(record, prefs.split);
   const names = record.incomes.map((i) => i.name);
+  const partner = partnerOn(prefs, record);
   const today = new Date();
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const pct = s.income > 0 ? Math.round((Math.max(s.leftover, 0) / s.income) * 100) : 0;
@@ -39,12 +40,16 @@ export default function Home() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <LogoMark size={32} a={c.ian} b={c.ana} bg={c.pine} />
-          <T style={{ fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3 }}>DNV Budget</T>
+          <LogoMark size={32} bg={c.pine} sun={c.tax} />
+          <T style={{ fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3 }}>
+            Autónomo<T style={{ fontFamily: fonts.display, fontSize: 18 }} color={c.accent}>
+              +
+            </T>
+          </T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row' }}>
-            {names.slice(0, 3).map((n, i) => (
+            {(partner ? names : []).slice(0, 3).map((n, i) => (
               <View key={n + i} style={{ marginLeft: i ? -8 : 0 }}>
                 <Avatar name={n} color={personColor(c, i).solid} />
               </View>
@@ -70,7 +75,7 @@ export default function Home() {
               {formatEuro(s.leftover)}
             </T>
             <T v="sub" color={c.onPineMuted}>
-              of {formatEuro(s.income)} combined income
+              of {formatEuro(s.income)} {partner ? 'combined income' : 'income'}
             </T>
           </View>
           <View style={{ width: 96, height: 96 }}>
@@ -101,7 +106,7 @@ export default function Home() {
           <T v="sub">Add each person&apos;s monthly income, then your regular bills.</T>
           <OutlineButton label="+ Add income" onPress={() => openSheet({ kind: 'incomes' })} />
         </Card>
-      ) : (
+      ) : !partner ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {people.map((p, i) => {
             const col = personColor(c, i);
@@ -168,6 +173,7 @@ export default function Home() {
               key={e.id}
               item={e}
               people={names}
+              showPayer={partner}
               first={i === 0}
               sub={e.date ? shortDate(e.date, today) : undefined}
               onPress={() => openSheet({ kind: 'oneOffs', item: e })}

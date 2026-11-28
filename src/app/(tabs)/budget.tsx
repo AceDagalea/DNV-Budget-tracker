@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
-import { ListKind, history, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
+import { ListKind, history, partnerOn, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
@@ -26,7 +26,7 @@ const ADD_LABEL: Record<ListKind, string> = { oneOffs: '+ Add spending', expense
 
 export default function Budget() {
   const { c } = useTheme();
-  const { data, currentMonth, addMonth } = useBudget();
+  const { data, currentMonth, addMonth, prefs } = useBudget();
   const openSheet = useAddSheet();
   const [month, setMonth] = useState(currentMonth);
   const [tab, setTab] = useState<ListKind>('oneOffs');
@@ -126,6 +126,7 @@ export default function Budget() {
                     key={item.id}
                     item={item}
                     people={people}
+                    showPayer={partnerOn(prefs, record)}
                     first={i === 0}
                     sub={tab === 'oneOffs' && item.date ? shortDate(item.date, today) : undefined}
                     onPress={() => openSheet({ kind: tab, month, item })}

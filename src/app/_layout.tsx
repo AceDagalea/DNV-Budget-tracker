@@ -9,13 +9,14 @@ import { useColorScheme, View } from 'react-native';
 import { AddSheetProvider } from '../features/AddSheet';
 import { BudgetProvider, useBudget } from '../state/BudgetContext';
 import { ToastProvider } from '../ui/Toast';
-import { ThemeContext, dark, light } from '../ui/theme';
+import { SchemeId, ThemeContext, palette } from '../ui/theme';
 
 function Themed() {
   const { prefs, ready } = useBudget();
   const system = useColorScheme();
   const isDark = prefs.appearance === 'dark' || (prefs.appearance === 'system' && system === 'dark');
-  const theme = useMemo(() => ({ c: isDark ? dark : light, dark: isDark }), [isDark]);
+  const scheme = prefs.theme as SchemeId | undefined;
+  const theme = useMemo(() => ({ c: palette(scheme, isDark), dark: isDark }), [scheme, isDark]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: theme.c.page }} />;
   return (
     <ThemeContext.Provider value={theme}>

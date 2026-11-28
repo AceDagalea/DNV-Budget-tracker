@@ -8,6 +8,7 @@ import { centsToInput, formatEuro, parseAmount } from '../lib/money';
 import { applyOnboarding } from '../lib/onboarding';
 import { useBudget } from '../state/BudgetContext';
 import { Icon, LogoMark } from '../ui/Icon';
+import { SchemePicker } from '../ui/SchemePicker';
 import { Field, TextField } from '../ui/fields';
 import { Hero, PrimaryButton, Ring, T, ToggleRow } from '../ui/kit';
 import { cardShadow, useTheme } from '../ui/theme';
@@ -37,6 +38,7 @@ export default function Onboarding() {
   const partnerItem = record.incomes.find((i) => i.name !== me);
   const [myIncome, setMyIncome] = useState(meIncome ? centsToInput(meIncome.amount) : '');
   const [autonomo, setAutonomo] = useState(!!tax.autonomoIncome || !record.incomes.length);
+  const [withPartner, setWithPartner] = useState(prefs.partner ?? !!partnerItem);
   const [partner, setPartner] = useState(partnerItem?.name ?? '');
   const [partnerIncome, setPartnerIncome] = useState(partnerItem ? centsToInput(partnerItem.amount) : '');
   const [bills, setBills] = useState<Record<string, string>>(() => {
@@ -50,7 +52,7 @@ export default function Onboarding() {
 
   const people = [
     { name: me.trim(), amount: parseAmount(myIncome) ?? 0 },
-    { name: partner.trim(), amount: parseAmount(partnerIncome) ?? 0 },
+    ...(withPartner ? [{ name: partner.trim(), amount: parseAmount(partnerIncome) ?? 0 }] : []),
   ].filter((p) => p.name);
   const billList = Object.entries(bills)
     .map(([name, v]) => ({ name, amount: parseAmount(v) ?? 0 }))
@@ -61,6 +63,7 @@ export default function Onboarding() {
   const finish = (then?: '/modelo130-import') => {
     replaceData((d) => applyOnboarding(d, currentMonth, { people, bills: billList }));
     if (me.trim()) setPrefs({ me: me.trim() });
+    setPrefs({ partner: withPartner && !!partner.trim() });
     if (autonomo && me.trim()) setTax({ autonomoIncome: me.trim() });
     else if (!autonomo && tax.autonomoIncome === me.trim()) setTax({ autonomoIncome: undefined });
     setPrefs({ onboarded: true });
@@ -112,20 +115,20 @@ export default function Onboarding() {
         {step === 0 && (
           <>
             <View style={{ alignItems: 'center', marginVertical: 14 }}>
-              <LogoMark size={72} a={c.ian} b={c.ana} bg={c.pine} />
+              <LogoMark size={72} bg={c.pine} sun={c.tax} />
             </View>
             <Hero>
               <T v="label" color={c.onPineMuted}>
-                Welcome to DNV Budget
+                Bienvenido a Autónomo+
               </T>
               <T v="big" color="#fff" style={{ fontSize: 34 }}>
-                Your money, together.
+                Your money and taxes, sorted.
               </T>
               <T color={c.onPine} style={{ marginTop: 8 }}>
-                See what you both have left each month, split shared costs fairly, and keep your autónomo taxes in check.
+                See what&apos;s left each month, log business expenses as you spend, and always know what your next Modelo 130 will be.
               </T>
             </Hero>
-            {['Two incomes, one budget', 'Fair split of shared bills', 'Modelo 130 estimates'].map((t) => (
+            {['Quarterly Modelo 130 estimates', 'Business expenses tracked as you go', 'Optional: share a budget with your partner'].map((t) => (
               <View
                 key={t}
                 style={[
@@ -148,12 +151,16 @@ export default function Onboarding() {
                 <T v="bold">{t}</T>
               </View>
             ))}
+            <T v="label" style={{ marginTop: 6 }}>
+              Pick your colours
+            </T>
+            <SchemePicker />
           </>
         )}
 
         {step === 1 && (
           <>
-            <T v="title">Who&apos;s in the household?</T>
+            <T v="title">About you</T>
             <T v="sub">Monthly income after tax. You can change this any time.</T>
             <Field label="Your name">
               <TextField value={me} onChangeText={setMe} placeholder="e.g. Ian" label="Your name" />
@@ -168,10 +175,18 @@ export default function Onboarding() {
               />
             </Field>
             <ToggleRow title="I'm autónomo" sub="Turns on the Tax tab and business expenses" value={autonomo} onChange={setAutonomo} />
-            <Field label="Partner's name (optional)">
-              <TextField value={partner} onChangeText={setPartner} placeholder="e.g. Ana" label="Partner's name" />
-            </Field>
-            {!!partner.trim() && (
+            <ToggleRow
+              title="Share a budget with a partner"
+              sub="Optional. Adds their income and splits shared bills fairly"
+              value={withPartner}
+              onChange={setWithPartner}
+            />
+            {withPartner && (
+              <Field label="Partner's name">
+                <TextField value={partner} onChangeText={setPartner} placeholder="e.g. Ana" label="Partner's name" />
+              </Field>
+            )}
+            {withPartner && !!partner.trim() && (
               <Field label="Partner's monthly income">
                 <TextField
                   value={partnerIncome}

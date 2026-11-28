@@ -47,8 +47,8 @@ export function Icon({ name, size = 20, color, strokeWidth = 2 }: { name: IconNa
   return <SvgXml xml={xml} width={size} height={size} />;
 }
 
-/** The logo: two overlapping circles, one per partner, on pine. */
-export function LogoMark({ size = 30, a, b, bg }: { size?: number; a: string; b: string; bg: string }) {
-  const xml = `<svg viewBox="0 0 40 40"><defs><clipPath id="c"><circle cx="15" cy="20" r="11"/></clipPath></defs><rect width="40" height="40" rx="12" fill="${bg}"/><circle cx="15" cy="20" r="11" fill="${a}"/><circle cx="25" cy="20" r="11" fill="${b}"/><circle cx="25" cy="20" r="11" fill="#FFFFFF" clip-path="url(#c)"/></svg>`;
+/** The Autónomo+ logo: a white A on the scheme's deep colour, with a sun-coloured plus. */
+export function LogoMark({ size = 30, bg, sun }: { size?: number; bg: string; sun: string }) {
+  const xml = `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="${bg}"/><path d="M9 31 17.5 9h5L31 31h-5.6l-1.8-5h-7.2l-1.8 5zM18 21.4h4.4L20.2 15z" fill="#FFFFFF"/><circle cx="31" cy="10" r="7" fill="${sun}"/><path d="M31 6.5v7M27.5 10h7" stroke="${bg}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
   return <SvgXml xml={xml} width={size} height={size} />;
 }

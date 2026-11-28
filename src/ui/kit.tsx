@@ -54,7 +54,7 @@ export function Hero({ children, style }: { children: ReactNode; style?: StylePr
   const { c } = useTheme();
   const xml = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs>
     <radialGradient id="a" cx="100%" cy="0%" r="90%"><stop offset="0" stop-color="${c.pine2}"/><stop offset="0.6" stop-color="${c.pine2}" stop-opacity="0"/></radialGradient>
-    <radialGradient id="b" cx="0%" cy="100%" r="70%"><stop offset="0" stop-color="#FF6A45" stop-opacity="0.22"/><stop offset="0.6" stop-color="#FF6A45" stop-opacity="0"/></radialGradient>
+    <radialGradient id="b" cx="0%" cy="100%" r="70%"><stop offset="0" stop-color="${c.accent}" stop-opacity="0.3"/><stop offset="0.6" stop-color="${c.accent}" stop-opacity="0"/></radialGradient>
     </defs><rect width="100" height="100" fill="${c.pine}"/><rect width="100" height="100" fill="url(#a)"/><rect width="100" height="100" fill="url(#b)"/></svg>`;
   return (
     <View style={[{ borderRadius: 26, overflow: 'hidden', padding: 18 }, style]}>

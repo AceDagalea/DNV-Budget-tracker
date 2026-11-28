@@ -28,7 +28,7 @@ export type Palette = {
   shadow: string;
 };
 
-export const light: Palette = {
+const pinoLight: Palette = {
   bg: '#EDF2F0',
   page: '#F6F8F7',
   card: '#FFFFFF',
@@ -56,7 +56,7 @@ export const light: Palette = {
   shadow: '#0D2220',
 };
 
-export const dark: Palette = {
+const pinoDark: Palette = {
   bg: '#08110F',
   page: '#0D1816',
   card: '#15221F',
@@ -84,6 +84,194 @@ export const dark: Palette = {
   shadow: '#000000',
 };
 
+export type SchemeId = 'mediterraneo' | 'bandera' | 'azulejo' | 'pino';
+
+/** Spain-inspired colour schemes, each with a light and a dark palette. Pino is the original green look. */
+export const SCHEMES: Record<SchemeId, { label: string; hint: string; light: Palette; dark: Palette }> = {
+  mediterraneo: {
+    label: 'Mediterráneo',
+    hint: 'Terracotta, saffron and sea blue',
+    light: {
+      bg: '#F4EDE3',
+      page: '#FAF6F0',
+      card: '#FFFFFF',
+      ink: '#1D2433',
+      muted: '#6E6A63',
+      line: '#E9E0D3',
+      pine: '#0E3B5C',
+      pine2: '#1B5E8C',
+      onPine: '#EEF5FB',
+      onPineMuted: '#A9C3D8',
+      accent: '#D35F3A',
+      accentSoft: '#FBE4DA',
+      save: '#5E8C3A',
+      saveSoft: '#E6EFDB',
+      tax: '#E0A100',
+      taxSoft: '#FCEFCB',
+      ana: '#2E86C1',
+      anaSoft: '#DFEDF8',
+      ian: '#D35F3A',
+      ianSoft: '#FBE4DA',
+      bar: '#0E3B5C',
+      onBar: '#F4F8FB',
+      onBarMuted: '#8EAAC0',
+      danger: '#C8321F',
+      shadow: '#1D2433',
+    },
+    dark: {
+      bg: '#0D1419',
+      page: '#111A21',
+      card: '#18232C',
+      ink: '#EEF1F4',
+      muted: '#9AA7B2',
+      line: '#26333E',
+      pine: '#12456B',
+      pine2: '#1F6596',
+      onPine: '#EEF5FB',
+      onPineMuted: '#A9C3D8',
+      accent: '#EC7A54',
+      accentSoft: '#3A2219',
+      save: '#8DBB63',
+      saveSoft: '#1E2C16',
+      tax: '#F2B92E',
+      taxSoft: '#33290F',
+      ana: '#5AA7DE',
+      anaSoft: '#132C40',
+      ian: '#EC7A54',
+      ianSoft: '#3A2219',
+      bar: '#1A2C3B',
+      onBar: '#F4F8FB',
+      onBarMuted: '#8EAAC0',
+      danger: '#FF6B5E',
+      shadow: '#000000',
+    },
+  },
+  bandera: {
+    label: 'Bandera',
+    hint: 'Deep red and gold',
+    light: {
+      bg: '#F6F3EE',
+      page: '#FBF9F6',
+      card: '#FFFFFF',
+      ink: '#23262B',
+      muted: '#6B6A68',
+      line: '#E8E2DA',
+      pine: '#8E1B1B',
+      pine2: '#B5291F',
+      onPine: '#FFF4EC',
+      onPineMuted: '#F0B9A6',
+      accent: '#C42A1F',
+      accentSoft: '#FBE1DC',
+      save: '#2F855A',
+      saveSoft: '#DDF0E5',
+      tax: '#D9A21B',
+      taxSoft: '#FAEFCF',
+      ana: '#3F4C5C',
+      anaSoft: '#E4E8EE',
+      ian: '#C42A1F',
+      ianSoft: '#FBE1DC',
+      bar: '#23262B',
+      onBar: '#F7F5F2',
+      onBarMuted: '#9A9894',
+      danger: '#C8321F',
+      shadow: '#23262B',
+    },
+    dark: {
+      bg: '#121013',
+      page: '#171518',
+      card: '#201D21',
+      ink: '#F2EEEA',
+      muted: '#A39C98',
+      line: '#322D30',
+      pine: '#7E1A1A',
+      pine2: '#A8281F',
+      onPine: '#FFF4EC',
+      onPineMuted: '#F0B9A6',
+      accent: '#E8503F',
+      accentSoft: '#3B1A16',
+      save: '#4CB57F',
+      saveSoft: '#16301F',
+      tax: '#EBBA3E',
+      taxSoft: '#33290F',
+      ana: '#9AA9BC',
+      anaSoft: '#262C35',
+      ian: '#E8503F',
+      ianSoft: '#3B1A16',
+      bar: '#2A2629',
+      onBar: '#F7F5F2',
+      onBarMuted: '#9A9894',
+      danger: '#FF6B5E',
+      shadow: '#000000',
+    },
+  },
+  azulejo: {
+    label: 'Azulejo',
+    hint: 'Cobalt tiles with orange',
+    light: {
+      bg: '#EEF3FB',
+      page: '#F7FAFE',
+      card: '#FFFFFF',
+      ink: '#13203D',
+      muted: '#5C6782',
+      line: '#DCE5F3',
+      pine: '#1C3D9C',
+      pine2: '#2F5FD6',
+      onPine: '#EEF3FF',
+      onPineMuted: '#A9BCEB',
+      accent: '#EE7A1E',
+      accentSoft: '#FDE8D6',
+      save: '#14967A',
+      saveSoft: '#D9F2EB',
+      tax: '#E0A100',
+      taxSoft: '#FBEFCB',
+      ana: '#2F5FD6',
+      anaSoft: '#DFE7FB',
+      ian: '#EE7A1E',
+      ianSoft: '#FDE8D6',
+      bar: '#132B6E',
+      onBar: '#F2F5FF',
+      onBarMuted: '#8FA3D6',
+      danger: '#C8321F',
+      shadow: '#13203D',
+    },
+    dark: {
+      bg: '#0B1020',
+      page: '#0F1528',
+      card: '#161E36',
+      ink: '#EAF0FF',
+      muted: '#97A3C2',
+      line: '#26304D',
+      pine: '#1E3F9E',
+      pine2: '#3563DC',
+      onPine: '#EEF3FF',
+      onPineMuted: '#A9BCEB',
+      accent: '#FF9440',
+      accentSoft: '#3A2513',
+      save: '#35C29F',
+      saveSoft: '#11302A',
+      tax: '#F2B92E',
+      taxSoft: '#33290F',
+      ana: '#6E92F2',
+      anaSoft: '#18254A',
+      ian: '#FF9440',
+      ianSoft: '#3A2513',
+      bar: '#1A2650',
+      onBar: '#F2F5FF',
+      onBarMuted: '#8FA3D6',
+      danger: '#FF6B5E',
+      shadow: '#000000',
+    },
+  },
+  pino: { label: 'Pino', hint: 'The original green', light: pinoLight, dark: pinoDark },
+};
+
+export const DEFAULT_SCHEME: SchemeId = 'mediterraneo';
+
+export function palette(scheme: SchemeId | undefined, isDark: boolean): Palette {
+  const s = SCHEMES[scheme ?? DEFAULT_SCHEME] ?? SCHEMES[DEFAULT_SCHEME];
+  return isDark ? s.dark : s.light;
+}
+
 export const fonts = {
   display: 'BricolageGrotesque_800ExtraBold',
   displayBold: 'BricolageGrotesque_700Bold',
@@ -95,10 +283,10 @@ export const fonts = {
 
 export type Theme = { c: Palette; dark: boolean };
 
-export const ThemeContext = createContext<Theme>({ c: light, dark: false });
+export const ThemeContext = createContext<Theme>({ c: palette(DEFAULT_SCHEME, false), dark: false });
 export const useTheme = () => useContext(ThemeContext);
 
-/** Each person's colour, by the order of the incomes: first coral, second sky blue, then others. */
+/** Each person's colour, by the order of the incomes: first the scheme's warm colour, second its cool colour, then others. */
 export function personColor(c: Palette, index: number): { solid: string; soft: string } {
   if (index === 0) return { solid: c.ian, soft: c.ianSoft };
   if (index === 1) return { solid: c.ana, soft: c.anaSoft };
