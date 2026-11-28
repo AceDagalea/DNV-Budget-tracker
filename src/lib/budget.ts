@@ -15,6 +15,14 @@ export type LineItem = {
   category?: string;
   /** One-offs: day it happened, "YYYY-MM-DD". */
   date?: string;
+  /** Set when the item was filled in from a scanned receipt: the shop and each line on it. */
+  receipt?: ReceiptDetails;
+};
+
+export type ReceiptDetails = {
+  shop?: string;
+  /** Lines as printed; discounts are negative. */
+  lines: { name: string; amount: Cents }[];
 };
 
 /** The tax-deductible part of an item, in cents (rounded half up). */
@@ -59,6 +67,10 @@ export type Prefs = {
   onboarded: boolean;
   /** Name of the person using this phone, for smart defaults. */
   me?: string;
+  /** Bought premium. Set by the paywall once it exists. */
+  premium?: boolean;
+  /** Development builds only: false turns the maker unlock off to see the free app. See ./premium. */
+  makerUnlock?: boolean;
 };
 
 export const defaultPrefs = (): Prefs => ({ appearance: 'system', split: 'income', onboarded: false });

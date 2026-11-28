@@ -45,6 +45,8 @@ export function TextField({
   onBlur,
   keyboardType,
   error,
+  secure,
+  plain,
 }: {
   value: string;
   onChangeText: (t: string) => void;
@@ -53,10 +55,17 @@ export function TextField({
   onBlur?: () => void;
   keyboardType?: 'decimal-pad' | 'default';
   error?: boolean;
+  /** Hide what's typed, for keys and passwords. */
+  secure?: boolean;
+  /** No auto-capitalising or autocorrect, for codes, addresses and keys. */
+  plain?: boolean;
 }) {
   const { c } = useTheme();
   return (
     <TextInput
+      secureTextEntry={secure}
+      autoCapitalize={plain || secure ? 'none' : undefined}
+      autoCorrect={plain || secure ? false : undefined}
       value={value}
       onChangeText={onChangeText}
       onBlur={onBlur}
