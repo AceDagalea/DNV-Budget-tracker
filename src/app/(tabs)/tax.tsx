@@ -105,6 +105,23 @@ export default function TaxTab() {
         </View>
       )}
 
+      {!filedHere && quarter < filedUpTo && (
+        <Pressable
+          onPress={() => router.push('/modelo130-import')}
+          style={[softBox(c, c.accentSoft), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
+          accessibilityRole="button"
+        >
+          <Icon name="tabTax" color={c.accent} size={22} />
+          <View style={{ flex: 1 }}>
+            <T v="bold">Already filed Q{quarter}? Upload your Modelo 130</T>
+            <T v="sub" style={{ fontSize: 12 }}>
+              PDF or photo. Replaces the estimate with what you filed, no need to add those months.
+            </T>
+          </View>
+          {premium ? <Icon name="chevronRight" color={c.muted} size={16} /> : <Chip label="Premium" color={c.tax} bg={c.taxSoft} />}
+        </Pressable>
+      )}
+
       {blocked.length > 0 && (
         <View style={[softBox(c, c.taxSoft), { gap: 10 }]}>
           {blocked.map((b) => (
