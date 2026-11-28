@@ -19,7 +19,7 @@ export function MonthEditor({ month }: { month: string }) {
   }
 
   const record = data.months[month] ?? { month, incomes: [], expenses: [] };
-  const { income, expenses, leftover } = summarize(record);
+  const { income, expenses, leftover, deductible } = summarize(record);
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -33,6 +33,9 @@ export function MonthEditor({ month }: { month: string }) {
         <Text style={styles.summaryDetail}>
           {formatEuro(income)} income − {formatEuro(expenses)} expenses
         </Text>
+        {deductible > 0 && (
+          <Text style={styles.summaryDeductible}>Tax-deductible expenses: {formatEuro(deductible)}</Text>
+        )}
       </View>
 
       <ItemList
@@ -50,6 +53,7 @@ export function MonthEditor({ month }: { month: string }) {
         namePlaceholder="Expense, e.g. Rent"
         onSave={(item) => saveItem(month, 'expenses', item)}
         onDelete={(id) => deleteItem(month, 'expenses', id)}
+        withDeductible
       />
       <Text style={styles.hint}>Tap any line to edit or delete it. A new month starts with last month's items.</Text>
     </ScrollView>
@@ -71,5 +75,6 @@ const styles = StyleSheet.create({
   summaryLabel: { fontSize: 15, color: colors.muted },
   leftover: { fontSize: 34, fontWeight: '700', marginVertical: 4, fontVariant: ['tabular-nums'] },
   summaryDetail: { fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] },
+  summaryDeductible: { fontSize: 14, color: colors.positive, marginTop: 6, fontVariant: ['tabular-nums'] },
   hint: { fontSize: 13, color: colors.muted, textAlign: 'center' },
 });

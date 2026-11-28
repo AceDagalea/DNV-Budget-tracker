@@ -1,9 +1,11 @@
 import {
+  deductibleAmount,
   emptyData,
   ensureMonth,
   history,
   monthKey,
   monthLabel,
+  parsePercent,
   parseStored,
   removeItem,
   summarize,
@@ -71,6 +73,7 @@ describe('summaries', () => {
       income: 500000,
       expenses: 120000,
       leftover: 380000,
+      deductible: 0,
     });
 
     const over = upsertItem(emptyData(), '2026-11', 'expenses', rent);
@@ -102,5 +105,44 @@ describe('parseStored', () => {
   it('reads valid data', () => {
     const d = upsertItem(emptyData(), '2026-11', 'expenses', rent);
     expect(parseStored(JSON.stringify(d))).toEqual(d);
+  });
+});
+
+describe('tax-deductible expenses', () => {
+  it('computes the deductible share, rounded to the cent', () => {
+    expect(deductibleAmount({ id: 'a', name: 'Internet', amount: 6590 })).toBe(0);
+    expect(deductibleAmount({ id: 'a', name: 'Internet', amount: 6590, deductiblePercent: 100 })).toBe(6590);
+    expect(deductibleAmount({ id: 'a', name: 'Internet', amount: 6590, deductiblePercent: 50 })).toBe(3295);
+    // 30% of €65.90 = €19.77
+    expect(deductibleAmount({ id: 'a', name: 'Internet', amount: 6590, deductiblePercent: 30 })).toBe(1977);
+    // 33.33% of €100.01 = 3333.33 cents -> €33.33
+    expect(deductibleAmount({ id: 'a', name: 'x', amount: 10001, deductiblePercent: 33.33 })).toBe(3333);
+  });
+
+  it('adds deductible amounts to the month summary', () => {
+    let d = upsertItem(emptyData(), '2026-11', 'expenses', { ...rent, deductiblePercent: 30 });
+    d = upsertItem(d, '2026-11', 'expenses', { id: 'c', name: 'Cuota', amount: 23000, deductiblePercent: 100 });
+    d = upsertItem(d, '2026-11', 'expenses', { id: 'g', name: 'Groceries', amount: 40000 });
+    expect(summarize(d.months['2026-11']).deductible).toBe(36000 + 23000);
+  });
+
+  it('carries the deductible setting into the next month', () => {
+    let d = upsertItem(emptyData(), '2026-11', 'expenses', { ...rent, deductiblePercent: 30 });
+    d = ensureMonth(d, '2026-12');
+    expect(d.months['2026-12'].expenses[0].deductiblePercent).toBe(30);
+  });
+
+  it.each([
+    ['100', 100],
+    ['30', 30],
+    ['33.5', 33.5],
+    ['33,5', 33.5],
+    ['25 %', 25],
+  ])('parses %p as %p percent', (input, value) => {
+    expect(parsePercent(input)).toBe(value);
+  });
+
+  it.each(['', '0', '101', '-5', 'abc', '12.345'])('rejects %p', (input) => {
+    expect(parsePercent(input)).toBeNull();
   });
 });

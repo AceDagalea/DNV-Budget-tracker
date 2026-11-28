@@ -4,7 +4,25 @@ export type LineItem = {
   id: string;
   name: string;
   amount: Cents;
+  /** Expenses only: share of the amount that is tax deductible, 0 < percent <= 100. Absent = not deductible. */
+  deductiblePercent?: number;
 };
+
+/** The tax-deductible part of an item, in cents (rounded half up). */
+export function deductibleAmount(item: LineItem): Cents {
+  if (!item.deductiblePercent) return 0;
+  return Math.round((item.amount * item.deductiblePercent) / 100);
+}
+
+export const sumDeductible = (items: LineItem[]): Cents => items.reduce((t, i) => t + deductibleAmount(i), 0);
+
+/** Parse a percentage like "30", "33.5" or "33,5". Returns null unless 0 < value <= 100 with at most 2 decimals. */
+export function parsePercent(input: string): number | null {
+  const s = input.replace(/[%\s]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const n = Number(s);
+  return n > 0 && n <= 100 ? n : null;
+}
 
 /** One month of budget data. Each month keeps its own copy so editing now never rewrites history. */
 export type MonthRecord = {
@@ -44,12 +62,14 @@ export type MonthSummary = {
   expenses: Cents;
   /** Income minus fixed expenses: what's left to save or spend. */
   leftover: Cents;
+  /** Tax-deductible part of the fixed expenses. */
+  deductible: Cents;
 };
 
 export function summarize(record: MonthRecord): MonthSummary {
   const income = sum(record.incomes);
   const expenses = sum(record.expenses);
-  return { month: record.month, income, expenses, leftover: income - expenses };
+  return { month: record.month, income, expenses, leftover: income - expenses, deductible: sumDeductible(record.expenses) };
 }
 
 let counter = 0;
