@@ -43,6 +43,8 @@ export type MonthRecord = {
 export type BudgetData = {
   version: 1;
   months: Record<string, MonthRecord>;
+  /** Tax tracker settings (shape defined in ./tax/tracker). Stored as-is. */
+  tax?: unknown;
 };
 
 export const emptyData = (): BudgetData => ({ version: 1, months: {} });
@@ -247,7 +249,7 @@ export function parseStored(raw: string | null): BudgetData {
       for (const [key, m] of Object.entries(parsed.months as Record<string, Partial<MonthRecord>>)) {
         months[key] = { ...emptyMonth(key), ...m, month: key } as MonthRecord;
       }
-      return { version: 1, months };
+      return parsed.tax ? { version: 1, months, tax: parsed.tax } : { version: 1, months };
     }
   } catch {
     // fall through
