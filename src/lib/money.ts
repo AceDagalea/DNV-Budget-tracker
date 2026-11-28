@@ -1,0 +1,45 @@
+// Amounts are stored as whole cents to avoid floating point errors.
+
+export type Cents = number;
+
+/** Parse user input like "1.234,56", "1234.56", "€ 45" or "45,5" into cents. Returns null if invalid. */
+export function parseAmount(input: string): Cents | null {
+  let s = input.replace(/[€\s]/g, '');
+  if (s === '') return null;
+  if (s.startsWith('-')) return null;
+
+  const lastComma = s.lastIndexOf(',');
+  const lastDot = s.lastIndexOf('.');
+  if (lastComma > -1 && lastDot > -1) {
+    // Whichever comes last is the decimal separator; the other groups thousands.
+    if (lastComma > lastDot) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(/,/g, '');
+  } else if (lastComma > -1 || lastDot > -1) {
+    // Only one kind of separator. Several of them, or exactly three digits after it
+    // ("1,234" / "1.234"), means it groups thousands. Otherwise it's the decimal point ("45,50").
+    const sep = lastComma > -1 ? ',' : '.';
+    const count = s.split(sep).length - 1;
+    const decimals = s.length - s.lastIndexOf(sep) - 1;
+    s = count > 1 || decimals === 3 ? s.split(sep).join('') : s.replace(sep, '.');
+  }
+
+  if (!/^\d+(\.\d{0,2})?$/.test(s)) return null;
+  const [whole, frac = ''] = s.split('.');
+  return Number(whole) * 100 + Number((frac + '00').slice(0, 2));
+}
+
+/** Format cents as euros, e.g. 123456 -> "€1,234.56", -500 -> "-€5.00". */
+export function formatEuro(cents: Cents): string {
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(cents));
+  const whole = Math.floor(abs / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const frac = (abs % 100).toString().padStart(2, '0');
+  return `${sign}€${whole}.${frac}`;
+}
+
+/** Cents to a plain editable string, e.g. 4550 -> "45.50". */
+export function centsToInput(cents: Cents): string {
+  return (cents / 100).toFixed(2);
+}
