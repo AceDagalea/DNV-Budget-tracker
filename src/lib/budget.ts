@@ -11,6 +11,10 @@ export type LineItem = {
    * the month-to-month copy. Absent (or a name that no longer exists) = shared, split by income.
    */
   paidFrom?: string;
+  /** Category id (see ./categories). */
+  category?: string;
+  /** One-offs: day it happened, "YYYY-MM-DD". */
+  date?: string;
 };
 
 /** The tax-deductible part of an item, in cents (rounded half up). */
@@ -45,7 +49,19 @@ export type BudgetData = {
   months: Record<string, MonthRecord>;
   /** Tax tracker settings (shape defined in ./tax/tracker). Stored as-is. */
   tax?: unknown;
+  prefs?: Prefs;
 };
+
+export type Prefs = {
+  appearance: 'system' | 'light' | 'dark';
+  /** How shared costs are split between incomes. */
+  split: 'income' | 'equal';
+  onboarded: boolean;
+  /** Name of the person using this phone, for smart defaults. */
+  me?: string;
+};
+
+export const defaultPrefs = (): Prefs => ({ appearance: 'system', split: 'income', onboarded: false });
 
 export const emptyData = (): BudgetData => ({ version: 1, months: {} });
 
@@ -108,7 +124,10 @@ export type PersonBreakdown = {
  * Shared expenses are split in proportion to income (equally if there's no income),
  * and the parts always add up exactly to the shared total.
  */
-export function perPerson(record: MonthRecord): { people: PersonBreakdown[]; shared: Cents } {
+export function perPerson(
+  record: MonthRecord,
+  split: 'income' | 'equal' = 'income',
+): { people: PersonBreakdown[]; shared: Cents } {
   const names = record.incomes.map((i) => i.name);
   const all = [...record.expenses, ...record.oneOffs];
   const isOwn = (e: LineItem) => e.paidFrom !== undefined && names.includes(e.paidFrom);
@@ -117,7 +136,9 @@ export function perPerson(record: MonthRecord): { people: PersonBreakdown[]; sha
   const n = record.incomes.length;
 
   // Largest-remainder split so the cents add up exactly.
-  const raw = record.incomes.map((i) => (totalIncome > 0 ? (shared * i.amount) / totalIncome : n ? shared / n : 0));
+  const raw = record.incomes.map((i) =>
+    split === 'income' && totalIncome > 0 ? (shared * i.amount) / totalIncome : n ? shared / n : 0,
+  );
   const parts = raw.map(Math.floor);
   let remainder = shared - parts.reduce((a, b) => a + b, 0);
   const order = raw.map((r, idx) => [r - Math.floor(r), idx] as const).sort((a, b) => b[0] - a[0]);
@@ -249,10 +270,47 @@ export function parseStored(raw: string | null): BudgetData {
       for (const [key, m] of Object.entries(parsed.months as Record<string, Partial<MonthRecord>>)) {
         months[key] = { ...emptyMonth(key), ...m, month: key } as MonthRecord;
       }
-      return parsed.tax ? { version: 1, months, tax: parsed.tax } : { version: 1, months };
+      const out: BudgetData = { version: 1, months };
+      if (parsed.tax) out.tax = parsed.tax;
+      if (parsed.prefs) out.prefs = { ...defaultPrefs(), ...parsed.prefs };
+      return out;
     }
   } catch {
     // fall through
   }
   return emptyData();
+}
+
+/** "YYYY-MM" key shifted by a number of months. */
+export function shiftMonth(key: string, by: number): string {
+  const [y, m] = key.split('-').map(Number);
+  return monthKey(new Date(y, m - 1 + by, 1));
+}
+
+/** Leftover per month for the last `count` months up to and including `month` (missing months are null). */
+export function savingsTrend(data: BudgetData, month: string, count: number): { month: string; saved: Cents | null }[] {
+  const out: { month: string; saved: Cents | null }[] = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const key = shiftMonth(month, -i);
+    const rec = data.months[key];
+    out.push({ month: key, saved: rec ? summarize(rec).leftover : null });
+  }
+  return out;
+}
+
+/** Most recently used names for a list, newest month first, each with its last-used settings. */
+export function recentItems(data: BudgetData, kind: ListKind, limit = 6): LineItem[] {
+  const seen = new Set<string>();
+  const out: LineItem[] = [];
+  for (const key of Object.keys(data.months).sort().reverse()) {
+    const list = [...data.months[key][kind]].reverse();
+    for (const item of list) {
+      const k = item.name.trim().toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(item);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
 }
