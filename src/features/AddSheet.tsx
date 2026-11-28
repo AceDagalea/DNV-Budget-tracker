@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { router } from 'expo-router';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LineItem, ListKind, monthKey, monthLabel, newId, parsePercent, recentItems, shiftMonth } from '../lib/budget';
+import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, parsePercent, recentItems, shiftMonth } from '../lib/budget';
 import { CATEGORIES, SUGGESTIONS, guessCategory } from '../lib/categories';
 import { formatEuro, parseAmount } from '../lib/money';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
-import { CategoryIcon, Pill, PrimaryButton, Seg, T, ToggleRow } from '../ui/kit';
+import { CategoryIcon, Chip, Pill, PrimaryButton, Seg, T, ToggleRow } from '../ui/kit';
 import { useToast } from '../ui/Toast';
 import { cardShadow, fonts, personColor, useTheme } from '../ui/theme';
 
@@ -171,6 +172,41 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
             {KIND_HINT[kind]}
             {month !== currentMonth ? ` · ${month}` : ''}
           </T>
+
+          {kind === 'oneOffs' && !editing && (
+            <Pressable
+              onPress={() => {
+                onClose();
+                router.push('/receipt');
+              }}
+              style={({ pressed }) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: 12,
+                  borderRadius: 16,
+                  backgroundColor: pressed ? c.accentSoft : c.card,
+                },
+                cardShadow(c),
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Scan a receipt"
+            >
+              <Icon name="camera" color={c.accent} size={20} />
+              <View style={{ flex: 1 }}>
+                <T v="bold" style={{ fontSize: 14 }}>
+                  Scan a receipt
+                </T>
+                <T v="sub" style={{ fontSize: 12 }}>
+                  Fills in the shop, date, total and every line
+                </T>
+              </View>
+              <Icon name="chevronRight" color={c.muted} size={16} />
+            </Pressable>
+          )}
+
+          {editing?.receipt && editing.receipt.lines.length > 0 && <ReceiptLines receipt={editing.receipt} />}
 
           <T
             style={{
@@ -400,6 +436,37 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
         </ScrollView>
       </View>
     </KeyboardAvoidingView>
+  );
+}
+
+/** The lines of a scanned receipt, folded away until tapped. */
+function ReceiptLines({ receipt }: { receipt: ReceiptDetails }) {
+  const { c } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={[{ backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 12 }, cardShadow(c)]}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+      >
+        <Icon name="receipt" color={c.accent} size={18} />
+        <T v="bold" style={{ flex: 1, fontSize: 14 }}>
+          {receipt.shop ? `${receipt.shop} receipt` : 'Receipt'} · {receipt.lines.length} lines
+        </T>
+        <Icon name={open ? 'chevronDown' : 'chevronRight'} color={c.muted} size={16} />
+      </Pressable>
+      {open &&
+        receipt.lines.map((l, i) => (
+          <View key={i} style={{ flexDirection: 'row', paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.line }}>
+            <T style={{ flex: 1, fontSize: 13 }}>{l.name}</T>
+            <T v="amount" style={{ fontSize: 13 }} color={l.amount < 0 ? c.save : c.ink}>
+              {formatEuro(l.amount)}
+            </T>
+          </View>
+        ))}
+    </View>
   );
 }
 

@@ -58,14 +58,19 @@ export default function Onboarding() {
   const preview = applyOnboarding(data, currentMonth, { people, bills: billList }).months[currentMonth];
   const s = summarize(preview);
 
-  const finish = () => {
+  const finish = (then?: '/modelo130-import') => {
     replaceData((d) => applyOnboarding(d, currentMonth, { people, bills: billList }));
     if (me.trim()) setPrefs({ me: me.trim() });
     if (autonomo && me.trim()) setTax({ autonomoIncome: me.trim() });
     else if (!autonomo && tax.autonomoIncome === me.trim()) setTax({ autonomoIncome: undefined });
     setPrefs({ onboarded: true });
-    router.replace('/');
+    if (then) {
+      router.replace('/tax');
+      router.push(then);
+    } else router.replace('/');
   };
+  // Past the first quarter, an autónomo has probably filed Modelo 130 already this year.
+  const offerImport = autonomo && Number(currentMonth.slice(5, 7)) > 3;
   const skip = () => {
     setPrefs({ onboarded: true });
     router.replace('/');
@@ -265,6 +270,22 @@ export default function Onboarding() {
             <T v="sub" style={{ marginHorizontal: 2 }}>
               Tap the coral + at the bottom any time to add spending, a bill or an income.
             </T>
+            {offerImport && (
+              <Pressable
+                onPress={() => finish('/modelo130-import')}
+                style={[{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 4 }, cardShadow(c)]}
+                accessibilityRole="button"
+              >
+                <T v="bold">Already filed Modelo 130 this year?</T>
+                <T v="sub">
+                  Import those forms and the Tax tab is right for the whole year, without adding the earlier months. Your budget can
+                  start from this month.
+                </T>
+                <T v="bold" color={c.accent} style={{ fontSize: 14, marginTop: 4 }}>
+                  Import filed forms
+                </T>
+              </Pressable>
+            )}
           </>
         )}
 

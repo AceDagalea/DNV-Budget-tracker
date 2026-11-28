@@ -1,23 +1,33 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
 import { Prefs, emptyMonth } from '../../lib/budget';
+import { isPremium } from '../../lib/premium';
+import { ScannerMode, loadScannerConfig } from '../../lib/scan/scanner';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
 import { Choice } from '../../ui/fields';
-import { Avatar, Card, Hero, PillLight, Screen, T } from '../../ui/kit';
+import { Avatar, Card, Hero, PillLight, Screen, T, ToggleRow } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
 import { personColor, useTheme } from '../../ui/theme';
 
 const VERSION = '1.0.0';
+const SCANNER_LABEL: Record<ScannerMode, string> = { free: 'On phone', sample: 'Practice', key: 'AI · your key', server: 'AI · server' };
 
 export default function Settings() {
   const { c } = useTheme();
   const toast = useToast();
   const { data, currentMonth, prefs, setPrefs, tax, setTax, resetAll, replaceData } = useBudget();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [scanner, setScanner] = useState<ScannerMode | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      loadScannerConfig().then((cfg) => setScanner(cfg.mode));
+    }, []),
+  );
+  const premium = isPremium(prefs);
   const record = data.months[currentMonth] ?? emptyMonth(currentMonth);
 
   const names = useMemo(() => {
@@ -105,6 +115,41 @@ export default function Settings() {
           />
         </Row>
         <Row icon="restart" color="#E08A00" title="Run the setup again" onPress={() => setPrefs({ onboarded: false })} />
+      </Group>
+
+      <Group title="Scanning">
+        <Row
+          icon="receipt"
+          color={c.tax}
+          title="Scan receipts"
+          sub="Add groceries from a photo of the receipt."
+          onPress={() => router.push('/receipt')}
+        />
+        <Row
+          icon="tabTax"
+          color={c.tax}
+          title="Import filed Modelo 130"
+          sub="Catch up on tax without backdating months."
+          onPress={() => router.push('/modelo130-import')}
+        />
+        <Row
+          icon="sparkle"
+          color={c.tax}
+          title="How scans are read"
+          sub={premium ? 'Free on your phone, or AI reading.' : 'Free on your phone. AI reading is Premium.'}
+          value={scanner ? SCANNER_LABEL[premium || (scanner !== 'key' && scanner !== 'server') ? scanner : 'free'] : undefined}
+          onPress={() => router.push('/scan-setup')}
+        />
+        {__DEV__ && (
+          <View style={{ paddingVertical: 10 }}>
+            <ToggleRow
+              title="Maker unlock"
+              sub="Development builds only. Turns on Premium (AI reading) on this phone. Switch off to see the free app."
+              value={prefs.makerUnlock !== false}
+              onChange={(v) => setPrefs({ makerUnlock: v })}
+            />
+          </View>
+        )}
       </Group>
 
       <Group title="Your data">

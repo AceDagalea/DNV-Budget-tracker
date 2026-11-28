@@ -28,6 +28,14 @@ export function parseAmount(input: string): Cents | null {
   return Number(whole) * 100 + Number((frac + '00').slice(0, 2));
 }
 
+/** Like parseAmount, but a leading minus is allowed: "-1,50" is -150. */
+export function parseSignedAmount(input: string): Cents | null {
+  const t = input.trim();
+  const neg = t.startsWith('-') || t.startsWith('−');
+  const v = parseAmount(neg ? t.slice(1) : t);
+  return v === null ? null : neg ? -v : v;
+}
+
 /** Format cents as euros, e.g. 123456 -> "€1,234.56", -500 -> "-€5.00". */
 export function formatEuro(cents: Cents): string {
   const sign = cents < 0 ? '-' : '';

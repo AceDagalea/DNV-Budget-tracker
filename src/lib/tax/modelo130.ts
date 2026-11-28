@@ -19,6 +19,13 @@ export type Quarter = 1 | 2 | 3 | 4;
 
 /** What was actually filed for an earlier quarter of the same year. */
 export type FiledQuarter = {
+  /**
+   * Boxes 01, 02 and 06 are cumulative from 1 January. When they're known (for example from an
+   * imported form), they replace the app's own month-by-month totals up to that quarter.
+   */
+  box01?: Cents;
+  box02?: Cents;
+  box06?: Cents;
   box07: Cents;
   box15: Cents;
   box16: Cents;
