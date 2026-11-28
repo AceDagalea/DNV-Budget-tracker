@@ -6,6 +6,7 @@
  * - Photos: Google ML Kit text recognition. It's a native module, so it's only there in a
  *   development or store build of the app, not in Expo Go. `ocrAvailable()` tells which.
  */
+import { requireOptionalNativeModule } from 'expo';
 import { File } from 'expo-file-system';
 
 import { extractPdfText, linesOf } from '../pdf/text';
@@ -16,15 +17,14 @@ type MlKit = { recognizeText(uri: string): Promise<{ blocks: { lines: { text: st
 
 let mlkit: MlKit | null | undefined;
 
+/**
+ * The ML Kit native module, or null in Expo Go. This asks for it with
+ * requireOptionalNativeModule, which returns null when it's missing. Requiring the package
+ * itself would throw while the module loads, and Metro reports that as a crash even inside
+ * a try/catch. The package's JS is only a thin wrapper around this same call.
+ */
 function loadMlKit(): MlKit | null {
-  if (mlkit !== undefined) return mlkit;
-  try {
-    // Loading it throws in Expo Go, where the native part doesn't exist.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    mlkit = require('@infinitered/react-native-mlkit-text-recognition') as MlKit;
-  } catch {
-    mlkit = null;
-  }
+  if (mlkit === undefined) mlkit = requireOptionalNativeModule<MlKit>('RNMLKitTextRecognition');
   return mlkit;
 }
 
