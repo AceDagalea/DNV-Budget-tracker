@@ -113,3 +113,12 @@ describe('starting mid-year with imported forms', () => {
     expect(seedBefore(s, 2026, 4)).toBeUndefined();
   });
 });
+
+it('rebuilds a filed quarter from its own form when viewing it', () => {
+  // Q1: income 9,000, expenses 1,500 + 5% allowance 375 = 1,875, 20% of 7,125 = 1,425.
+  const filed = { box01: 900000, box02: 187500, box06: 0, box07: 142500, box15: 0, box16: 0, box19: 142500 };
+  const t = trackQuarter(emptyData(), { ...base, filed: { 1: filed } }, 2026, 1, new Date(2026, 10, 28));
+  expect(t.income).toBe(900000);
+  expect(t.missingMonths).toEqual([]);
+  expect(t.result.box19).toBe(142500);
+});

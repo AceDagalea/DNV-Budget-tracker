@@ -118,9 +118,12 @@ export function expensesFromBox02(box01: Cents, box02: Cents, s: Pick<TaxSetting
   return box02; // no profit, so no allowance
 }
 
-/** The latest filed quarter before `quarter` whose cumulative boxes 01 and 02 are known. */
+/**
+ * The latest filed quarter up to and including `quarter` whose cumulative boxes 01 and 02 are known.
+ * Viewing a quarter that was itself filed rebuilds it from its own form.
+ */
 export function seedBefore(s: TaxSettings, year: number, quarter: Quarter): Seed | undefined {
-  for (let q = Math.min(quarter - 1, 3); q >= 1; q--) {
+  for (let q = Math.min(quarter, 3); q >= 1; q--) {
     const f = s.filed[q as 1 | 2 | 3];
     if (f && f.box01 !== undefined && f.box02 !== undefined)
       return {

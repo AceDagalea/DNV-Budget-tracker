@@ -42,6 +42,9 @@ export default function TaxTab() {
   const track = canCompute ? trackQuarter(data, tax, year, quarter, today) : null;
   const running = track && track.months[track.months.length - 1] < `${year}-${String(quarter * 3).padStart(2, '0')}`;
   const due = filingWindow(year, quarter).split('–')[1];
+  // Quarters whose filing window has passed can have a filed form, whichever quarter is being viewed.
+  const filedUpTo: Quarter = year < initial.year ? 4 : year === initial.year ? initial.quarter : 1;
+  const filedHere = quarter < 4 ? tax.filed[quarter as 1 | 2 | 3] : undefined;
 
   return (
     <Screen>
@@ -90,6 +93,17 @@ export default function TaxTab() {
           })}
         </View>
       </Hero>
+
+      {filedHere && (
+        <View style={softBox(c, c.saveSoft)}>
+          <T v="bold">You filed Q{quarter}: box 19 was {formatEuro(filedHere.box19)}</T>
+          <T v="sub">
+            {filedHere.box01 !== undefined
+              ? 'The working below is rebuilt from that form. Later quarters use what you filed.'
+              : 'Later quarters use what you filed. Import the form to see this quarter box by box.'}
+          </T>
+        </View>
+      )}
 
       {blocked.length > 0 && (
         <View style={[softBox(c, c.taxSoft), { gap: 10 }]}>
@@ -178,10 +192,10 @@ export default function TaxTab() {
 
       <SectionHead title="Tax setup" />
       <Settings tax={tax} setTax={setTax} incomeNames={incomeNames} />
-      {quarter > 1 && (
+      {filedUpTo > 1 && (
         <>
           <SectionHead title="Already filed this year" />
-          <FiledQuarters tax={tax} setTax={setTax} upTo={quarter} premium={premium} />
+          <FiledQuarters tax={tax} setTax={setTax} upTo={filedUpTo} premium={premium} />
         </>
       )}
 
