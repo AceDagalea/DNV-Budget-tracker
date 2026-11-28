@@ -6,10 +6,11 @@ import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-nati
 import { LineItem, monthKey, newId } from '../lib/budget';
 import { CATEGORIES } from '../lib/categories';
 import { formatEuro, parseSignedAmount } from '../lib/money';
-import { PREMIUM_FEATURES, isPremium } from '../lib/premium';
+import { isPremium } from '../lib/premium';
 import { ScannedReceipt, linesTotal } from '../lib/receipts/receipt';
 import { ScanError } from '../lib/scan/common';
-import { ScannerConfig, loadScannerConfig, prepareImage, scanReceipt } from '../lib/scan/scanner';
+import { NEEDS_TEST_BUILD, ocrAvailable } from '../lib/scan/onDevice';
+import { ScannerConfig, effectiveMode, loadScannerConfig, scanReceipt } from '../lib/scan/scanner';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { AmountField, Field, TextField } from '../ui/fields';
@@ -36,8 +37,9 @@ export default function ReceiptScreen() {
   const { c } = useTheme();
   const toast = useToast();
   const { data, currentMonth, prefs, saveItem, replaceData } = useBudget();
-  const unlocked = isPremium(prefs);
   const [config, setConfig] = useState<ScannerConfig | null>(null);
+  const mode = config ? effectiveMode(config, isPremium(prefs)) : null;
+  const noOcr = mode === 'free' && !ocrAvailable();
   const [step, setStep] = useState<Step>({ at: 'start' });
 
   // Review fields
@@ -92,11 +94,10 @@ export default function ReceiptScreen() {
   };
 
   const run = async (uri: string | undefined, width = 0) => {
-    if (!config) return;
+    if (!config || !mode) return;
     setStep({ at: 'scanning', uri });
     try {
-      const image = uri && config.mode !== 'sample' ? await prepareImage(uri, width) : null;
-      const receipt = await scanReceipt(image, config);
+      const receipt = await scanReceipt(uri ? { uri, pdf: false, width } : null, mode, config);
       fill(receipt);
       setStep({ at: 'review', uri });
     } catch (e) {
@@ -139,27 +140,9 @@ export default function ReceiptScreen() {
       <T v="title" style={{ flex: 1 }}>
         Scan receipt
       </T>
-      <Chip label="Premium" color={c.tax} bg={c.taxSoft} />
+      {mode && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={c.tax} bg={c.taxSoft} />}
     </View>
   );
-
-  if (!unlocked) {
-    return (
-      <Screen>
-        {header}
-        <Card style={{ gap: 10, alignItems: 'center', paddingVertical: 26 }}>
-          <Icon name="sparkle" color={c.tax} size={34} />
-          <T v="h3">{PREMIUM_FEATURES.receiptScan.title} is a Premium feature</T>
-          <T v="sub" style={{ textAlign: 'center' }}>
-            {PREMIUM_FEATURES.receiptScan.blurb}
-          </T>
-          <T v="sub" style={{ textAlign: 'center' }}>
-            Premium is coming soon.
-          </T>
-        </Card>
-      </Screen>
-    );
-  }
 
   if (step.at === 'start' || step.at === 'scanning' || step.at === 'error') {
     return (
@@ -170,7 +153,7 @@ export default function ReceiptScreen() {
             {step.uri && <Image source={{ uri: step.uri }} style={{ width: 140, height: 200, borderRadius: 14 }} resizeMode="cover" />}
             <ActivityIndicator color={c.accent} />
             <T v="bold">Reading the receipt…</T>
-            <T v="sub">This takes about 5 to 15 seconds.</T>
+            <T v="sub">{mode === 'free' ? 'This takes a second or two.' : 'This takes about 5 to 15 seconds.'}</T>
           </Card>
         ) : (
           <>
@@ -195,18 +178,22 @@ export default function ReceiptScreen() {
               </View>
             )}
 
-            {config?.mode === 'sample' && (
+            {mode === 'sample' && (
               <Pressable onPress={() => router.push('/scan-setup')} style={softBox(c, c.taxSoft)} accessibilityRole="button">
                 <T v="bold">Practice mode</T>
-                <T v="sub">
-                  The scanner isn't connected yet, so any photo shows a sample Mercadona receipt. Tap to set it up.
-                </T>
+                <T v="sub">Any photo shows a sample Mercadona receipt. Tap to change how scans are read.</T>
+              </Pressable>
+            )}
+            {noOcr && (
+              <Pressable onPress={() => router.push('/scan-setup')} style={softBox(c, c.taxSoft)} accessibilityRole="button">
+                <T v="bold">Needs the test build</T>
+                <T v="sub">{NEEDS_TEST_BUILD}</T>
               </Pressable>
             )}
 
-            <BigButton icon="camera" label="Take a photo" onPress={() => pick('camera')} />
-            <BigButton icon="image" label="Choose from photos" onPress={() => pick('library')} />
-            {config?.mode === 'sample' && <OutlineButton label="Try the sample receipt" onPress={() => run(undefined)} />}
+            {!noOcr && <BigButton icon="camera" label="Take a photo" onPress={() => pick('camera')} />}
+            {!noOcr && <BigButton icon="image" label="Choose from photos" onPress={() => pick('library')} />}
+            {(mode === 'sample' || noOcr) && <OutlineButton label="Try the sample receipt" onPress={() => run(undefined)} />}
           </>
         )}
       </Screen>
@@ -216,7 +203,10 @@ export default function ReceiptScreen() {
   return (
     <Screen>
       {header}
-      {config?.mode === 'sample' && <Chip label="Sample receipt: not read from your photo" color={c.tax} bg={c.taxSoft} />}
+      {!step.uri && <Chip label="Sample receipt: not read from your photo" color={c.tax} bg={c.taxSoft} />}
+      {mode === 'free' && step.uri && (
+        <T v="sub">Read on your phone. Check the lines against the receipt and fix anything that came out wrong.</T>
+      )}
 
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

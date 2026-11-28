@@ -4,17 +4,13 @@ import type { Prefs } from './budget';
  * Paid features. Each one is checked with `hasFeature`, so a paywall can be added later
  * in one place without touching the screens that use them.
  */
-export type PremiumFeature = 'receiptScan' | 'modelo130Import';
+export type PremiumFeature = 'aiScan';
 
 export const PREMIUM_FEATURES: Record<PremiumFeature, { title: string; blurb: string }> = {
-  receiptScan: {
-    title: 'Scan receipts',
-    blurb: 'Take a photo of a grocery receipt and it fills in the shop, date, total and every line.',
-  },
-  modelo130Import: {
-    title: 'Import filed Modelo 130',
+  aiScan: {
+    title: 'AI reading',
     blurb:
-      'Start budgeting today and still get the right tax for the year: upload the Modelo 130 forms you already filed instead of backdating months of income and expenses.',
+      'Receipts and Modelo 130 forms are read for free on your phone. AI reading is the upgrade: it copes with crumpled receipts, odd layouts and scanned forms, and tidies up product names.',
   },
 };
 

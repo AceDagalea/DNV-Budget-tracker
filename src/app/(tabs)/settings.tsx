@@ -14,7 +14,7 @@ import { useToast } from '../../ui/Toast';
 import { personColor, useTheme } from '../../ui/theme';
 
 const VERSION = '1.0.0';
-const SCANNER_LABEL: Record<ScannerMode, string> = { sample: 'Practice', key: 'Your API key', server: 'Server' };
+const SCANNER_LABEL: Record<ScannerMode, string> = { free: 'On phone', sample: 'Practice', key: 'AI · your key', server: 'AI · server' };
 
 export default function Settings() {
   const { c } = useTheme();
@@ -117,36 +117,34 @@ export default function Settings() {
         <Row icon="restart" color="#E08A00" title="Run the setup again" onPress={() => setPrefs({ onboarded: false })} />
       </Group>
 
-      <Group title="Premium">
+      <Group title="Scanning">
         <Row
           icon="receipt"
           color={c.tax}
           title="Scan receipts"
-          sub={premium ? 'Add groceries from a photo of the receipt.' : 'Premium feature, coming soon.'}
+          sub="Add groceries from a photo of the receipt."
           onPress={() => router.push('/receipt')}
         />
         <Row
           icon="tabTax"
           color={c.tax}
           title="Import filed Modelo 130"
-          sub={premium ? 'Catch up on tax without backdating months.' : 'Premium feature, coming soon.'}
+          sub="Catch up on tax without backdating months."
           onPress={() => router.push('/modelo130-import')}
         />
-        {premium && (
-          <Row
-            icon="sparkle"
-            color={c.tax}
-            title="Scanning"
-            sub="Where photos and PDFs are read."
-            value={scanner ? SCANNER_LABEL[scanner] : undefined}
-            onPress={() => router.push('/scan-setup')}
-          />
-        )}
+        <Row
+          icon="sparkle"
+          color={c.tax}
+          title="How scans are read"
+          sub={premium ? 'Free on your phone, or AI reading.' : 'Free on your phone. AI reading is Premium.'}
+          value={scanner ? SCANNER_LABEL[premium || (scanner !== 'key' && scanner !== 'server') ? scanner : 'free'] : undefined}
+          onPress={() => router.push('/scan-setup')}
+        />
         {__DEV__ && (
           <View style={{ paddingVertical: 10 }}>
             <ToggleRow
               title="Maker unlock"
-              sub="Development builds only. Turns on every Premium feature on this phone. Switch off to see the free app."
+              sub="Development builds only. Turns on Premium (AI reading) on this phone. Switch off to see the free app."
               value={prefs.makerUnlock !== false}
               onChange={(v) => setPrefs({ makerUnlock: v })}
             />

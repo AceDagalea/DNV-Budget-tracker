@@ -11,12 +11,29 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as SecureStore from 'expo-secure-store';
 
 import { ScannedReceipt, receiptFromMessage } from '../receipts/receipt';
+import { receiptFromLines, rowsOf } from '../receipts/receiptText';
 import { SAMPLE_RECEIPT } from '../receipts/sample';
 import { SAMPLE_MODELO130, ScannedModelo130, modelo130FromMessage } from '../tax/modelo130Scan';
+import { requireModelo130 } from '../tax/modelo130Text';
 import { ScanError, ScanFile, ScanMessage } from './common';
+import { readPdfText, readPhotoText } from './onDevice';
 import { ScanKind, requestFor } from './requests';
 
-export type ScannerMode = 'sample' | 'key' | 'server';
+/**
+ * free: read on the phone, no account or cost (the default).
+ * sample: practice mode, always shows the sample receipt or form.
+ * key / server: AI reading with Claude, a Premium upgrade.
+ */
+export type ScannerMode = 'free' | 'sample' | 'key' | 'server';
+
+export const isAiMode = (mode: ScannerMode) => mode === 'key' || mode === 'server';
+
+/** The mode actually used: AI reading only counts when Premium is on. */
+export const effectiveMode = (config: ScannerConfig, premium: boolean): ScannerMode =>
+  isAiMode(config.mode) && !premium ? 'free' : config.mode;
+
+/** A photo or file the person picked. */
+export type Picked = { uri: string; pdf: boolean; width: number };
 
 export type ScannerConfig = {
   mode: ScannerMode;
@@ -32,11 +49,11 @@ const KEY = 'dnv-budget.receipt-scanner';
 export async function loadScannerConfig(): Promise<ScannerConfig> {
   try {
     const raw = await SecureStore.getItemAsync(KEY);
-    if (raw) return { mode: 'sample', ...JSON.parse(raw) };
+    if (raw) return { mode: 'free', ...JSON.parse(raw) };
   } catch {
     // fall through to the default
   }
-  return { mode: 'sample' };
+  return { mode: 'free' };
 }
 
 export async function saveScannerConfig(config: ScannerConfig): Promise<void> {
@@ -64,19 +81,30 @@ export async function preparePdf(uri: string): Promise<ScanFile> {
 
 const practice = () => new Promise((r) => setTimeout(r, 1200));
 
-export async function scanReceipt(image: ScanFile | null, config: ScannerConfig): Promise<ScannedReceipt> {
-  if (config.mode === 'sample' || !image) {
+/** Read a receipt photo. `null` (or practice mode) gives the sample receipt. */
+export async function scanReceipt(picked: Picked | null, mode: ScannerMode, config: ScannerConfig): Promise<ScannedReceipt> {
+  if (mode === 'sample' || !picked) {
     await practice();
     return SAMPLE_RECEIPT;
   }
-  return receiptFromMessage(await send('receipt', image, config));
+  if (mode === 'free') return receiptFromLines(await readPhotoText(picked.uri));
+  return receiptFromMessage(await send('receipt', await prepareImage(picked.uri, picked.width), config));
 }
 
-export async function scanModelo130(file: ScanFile | null, config: ScannerConfig): Promise<ScannedModelo130> {
-  if (config.mode === 'sample' || !file) {
+/** Read a filed Modelo 130, PDF or photo. `null` (or practice mode) gives the sample form. */
+export async function scanModelo130(picked: Picked | null, mode: ScannerMode, config: ScannerConfig): Promise<ScannedModelo130> {
+  if (mode === 'sample' || !picked) {
     await practice();
     return SAMPLE_MODELO130;
   }
+  if (mode === 'free') {
+    if (picked.pdf) {
+      const { lines, fields } = await readPdfText(picked.uri);
+      return requireModelo130(lines, fields);
+    }
+    return requireModelo130(rowsOf(await readPhotoText(picked.uri)), [], 'photo');
+  }
+  const file = picked.pdf ? await preparePdf(picked.uri) : await prepareImage(picked.uri, picked.width, 2000);
   return modelo130FromMessage(await send('modelo130', file, config));
 }
 

@@ -11,6 +11,6 @@ describe('isPremium', () => {
   });
   it('the maker can switch the unlock off to see the free app', () => {
     expect(isPremium({ makerUnlock: false }, true)).toBe(false);
-    expect(hasFeature({ makerUnlock: false }, 'receiptScan', true)).toBe(false);
+    expect(hasFeature({ makerUnlock: false }, 'aiScan', true)).toBe(false);
   });
 });

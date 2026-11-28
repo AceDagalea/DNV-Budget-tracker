@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, parsePercent, recentItems, shiftMonth } from '../lib/budget';
 import { CATEGORIES, SUGGESTIONS, guessCategory } from '../lib/categories';
 import { formatEuro, parseAmount } from '../lib/money';
-import { isPremium } from '../lib/premium';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { CategoryIcon, Chip, Pill, PrimaryButton, Seg, T, ToggleRow } from '../ui/kit';
@@ -203,7 +202,6 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                   Fills in the shop, date, total and every line
                 </T>
               </View>
-              {!isPremium(prefs) && <Chip label="Premium" color={c.tax} bg={c.taxSoft} />}
               <Icon name="chevronRight" color={c.muted} size={16} />
             </Pressable>
           )}

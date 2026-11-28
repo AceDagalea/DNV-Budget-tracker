@@ -5,9 +5,10 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { formatEuro, parseSignedAmount } from '../lib/money';
-import { PREMIUM_FEATURES, isPremium } from '../lib/premium';
-import { ScanError, ScanFile } from '../lib/scan/common';
-import { ScannerConfig, loadScannerConfig, preparePdf, prepareImage, scanModelo130 } from '../lib/scan/scanner';
+import { isPremium } from '../lib/premium';
+import { ScanError } from '../lib/scan/common';
+import { NEEDS_TEST_BUILD, ocrAvailable } from '../lib/scan/onDevice';
+import { Picked, ScannerConfig, effectiveMode, loadScannerConfig, scanModelo130 } from '../lib/scan/scanner';
 import { SUPPORTED_YEAR } from '../lib/tax/modelo130';
 import { BOX_LABELS, BoxId, MODELO130_BOXES, checkBoxes, filedFromBoxes } from '../lib/tax/modelo130Scan';
 import { useBudget } from '../state/BudgetContext';
@@ -32,8 +33,9 @@ export default function Modelo130Import() {
   const { c } = useTheme();
   const toast = useToast();
   const { prefs, tax, setTax } = useBudget();
-  const unlocked = isPremium(prefs);
   const [config, setConfig] = useState<ScannerConfig | null>(null);
+  const mode = config ? effectiveMode(config, isPremium(prefs)) : null;
+  const noOcr = mode === 'free' && !ocrAvailable();
   const [step, setStep] = useState<Step>({ at: 'start' });
 
   const [year, setYear] = useState(0);
@@ -50,9 +52,9 @@ export default function Modelo130Import() {
   const checks = step.at === 'review' ? checkBoxes(parsed) : [];
 
   /** `get` returns the file, null for the sample form, or 'cancel'. */
-  const run = async (get: () => Promise<ScanFile | null | 'cancel'>) => {
-    if (!config) return;
-    let file: ScanFile | null | 'cancel';
+  const run = async (get: () => Promise<Picked | null | 'cancel'>) => {
+    if (!config || !mode) return;
+    let file: Picked | null | 'cancel';
     try {
       file = await get();
     } catch (e) {
@@ -61,7 +63,7 @@ export default function Modelo130Import() {
     if (file === 'cancel') return;
     setStep({ at: 'scanning' });
     try {
-      const form = await scanModelo130(config.mode === 'sample' ? null : file, config);
+      const form = await scanModelo130(file, mode, config);
       setYear(form.year);
       setQuarter(form.quarter && form.quarter < 4 ? (String(form.quarter) as '1' | '2' | '3') : undefined);
       setComplementaria(form.complementaria);
@@ -78,8 +80,9 @@ export default function Modelo130Import() {
       const res = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true });
       if (res.canceled) return 'cancel' as const;
       const a = res.assets[0];
-      if (a.mimeType === 'application/pdf' || a.name.toLowerCase().endsWith('.pdf')) return preparePdf(a.uri);
-      return prepareImage(a.uri, 4000, 2000);
+      const pdf = a.mimeType === 'application/pdf' || a.name.toLowerCase().endsWith('.pdf');
+      if (!pdf && noOcr) throw new ScanError(NEEDS_TEST_BUILD, 'unreadable');
+      return { uri: a.uri, pdf, width: 4000 };
     });
   const pickPhoto = (source: 'camera' | 'library') =>
     run(async () => {
@@ -90,8 +93,7 @@ export default function Modelo130Import() {
       const opts: ImagePicker.ImagePickerOptions = { mediaTypes: 'images', quality: 0.9 };
       const res = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
       if (res.canceled) return 'cancel' as const;
-      // Forms are dense, so keep more detail than a receipt.
-      return prepareImage(res.assets[0].uri, res.assets[0].width, 2000);
+      return { uri: res.assets[0].uri, pdf: false, width: res.assets[0].width };
     });
 
   const save = () => {
@@ -114,27 +116,9 @@ export default function Modelo130Import() {
       <T v="title" style={{ flex: 1 }} numberOfLines={1} adjustsFontSizeToFit>
         Import Modelo 130
       </T>
-      <Chip label="Premium" color={c.tax} bg={c.taxSoft} />
+      {mode && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={c.tax} bg={c.taxSoft} />}
     </View>
   );
-
-  if (!unlocked) {
-    return (
-      <Screen>
-        {header}
-        <Card style={{ gap: 10, alignItems: 'center', paddingVertical: 26 }}>
-          <Icon name="sparkle" color={c.tax} size={34} />
-          <T v="h3">{PREMIUM_FEATURES.modelo130Import.title} is a Premium feature</T>
-          <T v="sub" style={{ textAlign: 'center' }}>
-            {PREMIUM_FEATURES.modelo130Import.blurb}
-          </T>
-          <T v="sub" style={{ textAlign: 'center' }}>
-            Premium is coming soon. You can still type boxes 07, 15 and 19 by hand on the Tax tab.
-          </T>
-        </Card>
-      </Screen>
-    );
-  }
 
   if (step.at !== 'review') {
     const filedQs = ([1, 2, 3] as const).filter((q) => tax.filed[q]);
@@ -145,7 +129,7 @@ export default function Modelo130Import() {
           <Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
             <ActivityIndicator color={c.accent} />
             <T v="bold">Reading the form…</T>
-            <T v="sub">This takes about 10 to 20 seconds.</T>
+            <T v="sub">{mode === 'free' ? 'This takes a second or two.' : 'This takes about 10 to 20 seconds.'}</T>
           </Card>
         ) : (
           <>
@@ -155,7 +139,10 @@ export default function Modelo130Import() {
                 Upload the Modelo 130 forms you already filed this year. The app takes your income and expenses so far from the
                 latest one, so you don&apos;t need to add the earlier months by hand. Budgeting can start from today.
               </T>
-              <T v="sub">Use the PDF the Tax Agency gave you when you filed, or a photo of the first page. Do one form per quarter.</T>
+              <T v="sub">
+                Best: the PDF the Tax Agency gave you when you filed. It&apos;s read exactly, for free, right on your phone. A photo of
+                the first page works too. Do one form per quarter.
+              </T>
               {filedQs.length > 0 && <Chip label={`Already saved: ${filedQs.map((q) => `Q${q}`).join(', ')}`} />}
             </Card>
 
@@ -170,14 +157,15 @@ export default function Modelo130Import() {
             {config?.mode === 'sample' && (
               <Pressable onPress={() => router.push('/scan-setup')} style={softBox(c, c.taxSoft)} accessibilityRole="button">
                 <T v="bold">Practice mode</T>
-                <T v="sub">The scanner isn&apos;t connected yet, so any file shows a sample Q2 form. Tap to set it up.</T>
+                <T v="sub">Any file shows a sample Q2 form. Tap to change how scans are read.</T>
               </Pressable>
             )}
 
-            <BigButton icon="tabTax" label="Choose a PDF or file" onPress={pickPdf} />
-            <BigButton icon="camera" label="Take a photo" onPress={() => pickPhoto('camera')} />
-            <BigButton icon="image" label="Choose from photos" onPress={() => pickPhoto('library')} />
-            {config?.mode === 'sample' && <OutlineButton label="Try the sample form" onPress={() => run(async () => null)} />}
+            <BigButton icon="tabTax" label="Choose the PDF" onPress={pickPdf} />
+            {!noOcr && <BigButton icon="camera" label="Take a photo" onPress={() => pickPhoto('camera')} />}
+            {!noOcr && <BigButton icon="image" label="Choose from photos" onPress={() => pickPhoto('library')} />}
+            {noOcr && <T v="sub">Photos of the form need the test build of the app or AI reading. PDFs work here.</T>}
+            {mode === 'sample' && <OutlineButton label="Try the sample form" onPress={() => run(async () => null)} />}
           </>
         )}
       </Screen>
@@ -187,7 +175,7 @@ export default function Modelo130Import() {
   return (
     <Screen>
       {header}
-      {config?.mode === 'sample' && <Chip label="Sample form: not read from your file" color={c.tax} bg={c.taxSoft} />}
+      {mode === 'sample' && <Chip label="Sample form: not read from your file" color={c.tax} bg={c.taxSoft} />}
 
       <Card style={{ gap: 12 }}>
         <View>

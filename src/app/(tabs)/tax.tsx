@@ -4,7 +4,6 @@ import { Pressable, View } from 'react-native';
 
 import { monthLabel } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
-import { isPremium } from '../../lib/premium';
 import { FiledQuarter, Quarter, SUPPORTED_YEAR, filingWindow } from '../../lib/tax/modelo130';
 import { TaxSettings, TrackerResult, YesNoUnsure, blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
@@ -22,7 +21,6 @@ const yesNo = [
 export default function TaxTab() {
   const { c } = useTheme();
   const { data, tax, setTax, ready, prefs } = useBudget();
-  const premium = isPremium(prefs);
   const today = new Date();
   const initial = defaultPeriod(today);
   const [quarter, setQuarter] = useState<Quarter>(initial.year === SUPPORTED_YEAR ? initial.quarter : 4);
@@ -118,7 +116,7 @@ export default function TaxTab() {
               PDF or photo. Replaces the estimate with what you filed, no need to add those months.
             </T>
           </View>
-          {premium ? <Icon name="chevronRight" color={c.muted} size={16} /> : <Chip label="Premium" color={c.tax} bg={c.taxSoft} />}
+          <Icon name="chevronRight" color={c.muted} size={16} />
         </Pressable>
       )}
 
@@ -190,7 +188,7 @@ export default function TaxTab() {
           {track.missingMonths.length > 0 && quarter > 1 && (
             <Pressable onPress={() => router.push('/modelo130-import')} accessibilityRole="button" style={{ paddingTop: 2 }}>
               <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
-                Import a filed Modelo 130{premium ? '' : ' (Premium)'}
+                Import a filed Modelo 130
               </T>
             </Pressable>
           )}
@@ -212,7 +210,7 @@ export default function TaxTab() {
       {filedUpTo > 1 && (
         <>
           <SectionHead title="Already filed this year" />
-          <FiledQuarters tax={tax} setTax={setTax} upTo={filedUpTo} premium={premium} />
+          <FiledQuarters tax={tax} setTax={setTax} upTo={filedUpTo} />
         </>
       )}
 
@@ -415,12 +413,10 @@ function FiledQuarters({
   tax,
   setTax,
   upTo,
-  premium,
 }: {
   tax: TaxSettings;
   setTax: (u: Partial<TaxSettings>) => void;
   upTo: Quarter;
-  premium: boolean;
 }) {
   const { c } = useTheme();
   const quarters = ([1, 2, 3] as const).filter((q) => q < upTo);
@@ -446,7 +442,6 @@ function FiledQuarters({
             PDF or photo. Fills in every box, including income and expenses so far this year.
           </T>
         </View>
-        {!premium && <Chip label="Premium" color={c.tax} bg={c.taxSoft} />}
       </Pressable>
       <T v="sub">Or copy boxes 07, 15 and 19 from the Modelo 130 forms you filed. Leave a quarter empty to estimate it from your data.</T>
       {quarters.map((q) => {

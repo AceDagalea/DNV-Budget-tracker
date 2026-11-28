@@ -2,20 +2,28 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { PREMIUM_FEATURES, isPremium } from '../lib/premium';
 import { SCAN_MODEL } from '../lib/scan/common';
-import { COST_PER_SCAN, ScannerConfig, ScannerMode, loadScannerConfig, saveScannerConfig } from '../lib/scan/scanner';
+import { ocrAvailable } from '../lib/scan/onDevice';
+import { COST_PER_SCAN, ScannerConfig, ScannerMode, effectiveMode, isAiMode, loadScannerConfig, saveScannerConfig } from '../lib/scan/scanner';
+import { useBudget } from '../state/BudgetContext';
 import { Choice, Field, TextField } from '../ui/fields';
 import { Card, IconButton, PrimaryButton, Screen, T, softBox } from '../ui/kit';
 import { useToast } from '../ui/Toast';
 import { useTheme } from '../ui/theme';
 
-const MODES: { value: ScannerMode; label: string }[] = [
+const FREE_MODES: { value: ScannerMode; label: string }[] = [
+  { value: 'free', label: 'On my phone (free)' },
   { value: 'sample', label: 'Practice' },
-  { value: 'key', label: 'My API key' },
-  { value: 'server', label: 'Scanning server' },
+];
+const AI_MODES: { value: ScannerMode; label: string }[] = [
+  { value: 'key', label: 'AI · my API key' },
+  { value: 'server', label: 'AI · scanning server' },
 ];
 
 const HELP: Record<ScannerMode, string> = {
+  free:
+    'Read right here on the phone, with no account, no internet and no cost. Modelo 130 PDFs from the Tax Agency are read exactly. Photos are read with the phone’s text recognition: check the lines before saving.',
   sample: 'Every scan shows a sample receipt or a sample Modelo 130, so you can try the screens for free. Nothing is sent anywhere.',
   key:
     'For testing on your own phone. Photos and PDFs go straight from this phone to Anthropic. The key is kept in the phone’s secure keychain, never in the app or in backups. Don’t use this in a version you give to other people.',
@@ -27,11 +35,13 @@ const HELP: Record<ScannerMode, string> = {
 export default function ScanSetup() {
   const { c } = useTheme();
   const toast = useToast();
+  const { prefs } = useBudget();
+  const premium = isPremium(prefs);
   const [config, setConfig] = useState<ScannerConfig | null>(null);
 
   useEffect(() => {
-    loadScannerConfig().then(setConfig);
-  }, []);
+    loadScannerConfig().then((cfg) => setConfig({ ...cfg, mode: effectiveMode(cfg, premium) }));
+  }, [premium]);
   if (!config) return <Screen>{null}</Screen>;
 
   const set = (update: Partial<ScannerConfig>) => setConfig({ ...config, ...update });
@@ -50,9 +60,14 @@ export default function ScanSetup() {
 
       <Card style={{ gap: 12 }}>
         <Field label="Read receipts and forms with">
-          <Choice options={MODES} value={config.mode} onChange={(mode) => set({ mode })} />
+          <Choice options={premium ? [...FREE_MODES, ...AI_MODES] : FREE_MODES} value={config.mode} onChange={(mode) => set({ mode })} />
         </Field>
         <T v="sub">{HELP[config.mode]}</T>
+        {config.mode === 'free' && !ocrAvailable() && (
+          <T v="sub" color={c.tax}>
+            This copy of the app (Expo Go) can read PDFs but not photos. Photos need the DNV Budget test build.
+          </T>
+        )}
 
         {config.mode === 'key' && (
           <Field label="Anthropic API key" help="Starts with sk-ant-. Create one at console.anthropic.com › API keys.">
@@ -77,7 +92,14 @@ export default function ScanSetup() {
         )}
       </Card>
 
-      {config.mode !== 'sample' && (
+      {!premium && (
+        <View style={softBox(c, c.taxSoft)}>
+          <T v="bold">{PREMIUM_FEATURES.aiScan.title} is a Premium upgrade</T>
+          <T v="sub">{PREMIUM_FEATURES.aiScan.blurb}</T>
+        </View>
+      )}
+
+      {isAiMode(config.mode) && (
         <View style={softBox(c, c.taxSoft)}>
           <T v="bold">Cost: {COST_PER_SCAN} per scan</T>
           <T v="sub">
