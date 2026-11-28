@@ -11,8 +11,12 @@ export type ScannedReceipt = {
   date?: string;
   total: Cents;
   /** Each line as printed, after quantity; discounts are negative. */
-  lines: { name: string; amount: Cents }[];
+  lines: { name: string; amount: Cents; unsure?: boolean }[];
+  /** Fields the reader isn't sure about, to point out on the review screen. */
+  unsure?: ReceiptField[];
 };
+
+export type ReceiptField = 'shop' | 'date' | 'total' | 'lines';
 
 const SYSTEM = `You read photos of shop receipts, mostly Spanish supermarket tickets (Mercadona, Lidl, Carrefour, Dia, Aldi, Consum, Eroski and others), and return their contents as JSON.
 

@@ -7,7 +7,7 @@ import { LineItem, monthKey, newId } from '../lib/budget';
 import { CATEGORIES } from '../lib/categories';
 import { formatEuro, parseSignedAmount } from '../lib/money';
 import { isPremium } from '../lib/premium';
-import { ScannedReceipt, linesTotal } from '../lib/receipts/receipt';
+import { ReceiptField, ScannedReceipt, linesTotal } from '../lib/receipts/receipt';
 import { ScanError } from '../lib/scan/common';
 import { NEEDS_TEST_BUILD, ocrAvailable } from '../lib/scan/onDevice';
 import { ScannerConfig, effectiveMode, loadScannerConfig, scanReceipt } from '../lib/scan/scanner';
@@ -24,7 +24,9 @@ type Step =
   | { at: 'error'; message: string; uri?: string }
   | { at: 'review'; uri?: string };
 
-type EditLine = { key: string; name: string; amount: string };
+type EditLine = { key: string; name: string; amount: string; unsure?: boolean };
+
+const CHECK = 'Not sure this was read right. Check it against the receipt.';
 
 const toInput = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -51,6 +53,9 @@ export default function ReceiptScreen() {
   const [category, setCategory] = useState('food');
   const [paidFrom, setPaidFrom] = useState<string | undefined>(prefs.me);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Fields the reader wasn't sure about; each one clears once it's edited. */
+  const [unsure, setUnsure] = useState<ReceiptField[]>([]);
+  const sure = (f: ReceiptField) => setUnsure((u) => u.filter((x) => x !== f));
 
   useEffect(() => {
     loadScannerConfig().then(setConfig);
@@ -64,13 +69,18 @@ export default function ReceiptScreen() {
 
   const linesSum = linesTotal(lines.map((l) => ({ amount: lineCents(l.amount) ?? 0 })));
   const mismatch = total !== null && lines.length > 0 && linesSum !== total;
+  // Once the lines add up, they no longer need a check.
+  const toCheck = unsure.filter((f) => f !== 'lines' || mismatch);
 
   const fill = (r: ScannedReceipt) => {
     setShop(r.shop);
     setName(r.shop ? `Groceries · ${r.shop}` : 'Groceries');
     setDate(r.date ?? today());
     setTotal(r.total);
-    setLines(r.lines.map((l, i) => ({ key: String(i), name: l.name, amount: (l.amount < 0 ? '-' : '') + toInput(Math.abs(l.amount)) })));
+    setLines(
+      r.lines.map((l, i) => ({ key: String(i), name: l.name, amount: (l.amount < 0 ? '-' : '') + toInput(Math.abs(l.amount)), unsure: l.unsure })),
+    );
+    setUnsure(r.unsure ?? []);
   };
 
   const pick = async (source: 'camera' | 'library') => {
@@ -219,18 +229,50 @@ export default function ReceiptScreen() {
             </T>
           </View>
         </View>
-        <Field label="Name">
-          <TextField value={name} onChangeText={setName} label="Name" placeholder="Groceries" />
+        {toCheck.length > 0 && (
+          <View style={softBox(c, c.taxSoft)}>
+            <T v="bold" style={{ fontSize: 14 }}>
+              Worth a check: {toCheck.map((f) => ({ shop: 'shop name', date: 'date', total: 'total', lines: 'lines' })[f]).join(', ')}
+            </T>
+            <T v="sub">These are marked below. Everything else was read with confidence.</T>
+          </View>
+        )}
+        <Field label="Name" help={unsure.includes('shop') ? 'The shop name is a guess. Check it.' : undefined}>
+          <TextField
+            value={name}
+            onChangeText={(t) => {
+              setName(t);
+              sure('shop');
+            }}
+            label="Name"
+            placeholder="Groceries"
+          />
         </Field>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Field label="Total">
-              <AmountField value={total} onChange={setTotal} label="Total" />
+            <Field label={unsure.includes('total') ? 'Total · check' : 'Total'}>
+              <AmountField
+                value={total}
+                onChange={(v) => {
+                  setTotal(v);
+                  sure('total');
+                }}
+                label="Total"
+              />
             </Field>
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Date">
-              <TextField value={date} onChangeText={setDate} label="Date" placeholder="YYYY-MM-DD" plain />
+            <Field label={unsure.includes('date') ? 'Date · check' : 'Date'}>
+              <TextField
+                value={date}
+                onChangeText={(t) => {
+                  setDate(t);
+                  sure('date');
+                }}
+                label="Date"
+                placeholder="YYYY-MM-DD"
+                plain
+              />
             </Field>
           </View>
         </View>
@@ -285,10 +327,21 @@ export default function ReceiptScreen() {
           </Pressable>
         </View>
         {lines.map((l, i) => (
-          <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+          <View
+            key={l.key}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: c.line,
+              ...(l.unsure ? { backgroundColor: c.taxSoft, borderRadius: 8, paddingHorizontal: 6 } : null),
+            }}
+            accessibilityHint={l.unsure ? CHECK : undefined}
+          >
             <TextInput
               value={l.name}
-              onChangeText={(t) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, name: t } : x)))}
+              onChangeText={(t) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, name: t, unsure: false } : x)))}
               placeholder="Item"
               placeholderTextColor={c.muted}
               style={{ flex: 1, paddingVertical: 10, fontFamily: fonts.bodySemi, fontSize: 14, color: c.ink }}
@@ -296,7 +349,7 @@ export default function ReceiptScreen() {
             />
             <TextInput
               value={l.amount}
-              onChangeText={(t) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, amount: t } : x)))}
+              onChangeText={(t) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, amount: t, unsure: false } : x)))}
               placeholder="0,00"
               placeholderTextColor={c.muted}
               keyboardType="numbers-and-punctuation"
