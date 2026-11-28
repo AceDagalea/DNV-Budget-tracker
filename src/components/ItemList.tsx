@@ -14,10 +14,23 @@ type Props = {
   onDelete: (id: string) => void;
   /** Show the "tax deductible" toggle and percentage (used for expenses). */
   withDeductible?: boolean;
+  amountPlaceholder?: string;
+  /** Income names an expense can be paid from. When given, a "Paid from" picker is shown. */
+  payers?: string[];
 };
 
 /** A card listing items with a total, where each row can be edited or deleted in place. */
-export function ItemList({ title, items, addLabel, namePlaceholder, onSave, onDelete, withDeductible }: Props) {
+export function ItemList({
+  title,
+  items,
+  addLabel,
+  namePlaceholder,
+  onSave,
+  onDelete,
+  withDeductible,
+  amountPlaceholder = 'Amount per month (€)',
+  payers,
+}: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   return (
@@ -34,6 +47,8 @@ export function ItemList({ title, items, addLabel, namePlaceholder, onSave, onDe
             initial={item}
             namePlaceholder={namePlaceholder}
             withDeductible={withDeductible}
+            amountPlaceholder={amountPlaceholder}
+            payers={payers}
             onCancel={() => setEditingId(null)}
             onSave={(fields) => {
               onSave({ id: item.id, ...fields });
@@ -65,6 +80,11 @@ export function ItemList({ title, items, addLabel, namePlaceholder, onSave, onDe
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.amount}>{formatEuro(item.amount)}</Text>
             </View>
+            {payers && payers.length > 0 && (
+              <Text style={styles.payerNote}>
+                {item.paidFrom && payers.includes(item.paidFrom) ? `Paid from ${item.paidFrom}` : 'Shared'}
+              </Text>
+            )}
             {withDeductible && item.deductiblePercent ? (
               <Text style={styles.deductibleNote}>
                 Tax deductible{item.deductiblePercent < 100 ? ` · ${item.deductiblePercent}%` : ''} ·{' '}
@@ -79,6 +99,8 @@ export function ItemList({ title, items, addLabel, namePlaceholder, onSave, onDe
         <ItemEditor
           namePlaceholder={namePlaceholder}
           withDeductible={withDeductible}
+          amountPlaceholder={amountPlaceholder}
+          payers={payers}
           onCancel={() => setEditingId(null)}
           onSave={(fields) => {
             onSave({ id: newId(), ...fields });
@@ -98,6 +120,8 @@ function ItemEditor({
   initial,
   namePlaceholder,
   withDeductible,
+  amountPlaceholder,
+  payers,
   onSave,
   onCancel,
   onDelete,
@@ -105,6 +129,8 @@ function ItemEditor({
   initial?: LineItem;
   namePlaceholder: string;
   withDeductible?: boolean;
+  amountPlaceholder?: string;
+  payers?: string[];
   onSave: (fields: Omit<LineItem, 'id'>) => void;
   onCancel: () => void;
   onDelete?: () => void;
@@ -113,6 +139,9 @@ function ItemEditor({
   const [amount, setAmount] = useState(initial ? centsToInput(initial.amount) : '');
   const [deductible, setDeductible] = useState(Boolean(initial?.deductiblePercent));
   const [percent, setPercent] = useState(String(initial?.deductiblePercent ?? 100));
+  const [paidFrom, setPaidFrom] = useState<string | undefined>(
+    initial?.paidFrom && payers?.includes(initial.paidFrom) ? initial.paidFrom : undefined,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const cents = parseAmount(amount);
@@ -124,6 +153,7 @@ function ItemEditor({
     if (withDeductible && deductible && pct === null) return setError('Enter a deductible percentage from 1 to 100.');
     const fields: Omit<LineItem, 'id'> = { name: name.trim(), amount: cents };
     if (withDeductible && deductible && pct !== null) fields.deductiblePercent = pct;
+    if (payers && paidFrom) fields.paidFrom = paidFrom;
     onSave(fields);
   };
 
@@ -139,14 +169,38 @@ function ItemEditor({
       />
       <TextInput
         style={styles.input}
-        placeholder="Amount per month (€)"
+        placeholder={amountPlaceholder}
         value={amount}
         onChangeText={setAmount}
         keyboardType="decimal-pad"
         onSubmitEditing={submit}
       />
+      {payers && payers.length > 0 && (
+        <View style={styles.optionBox}>
+          <Text style={styles.switchLabel}>Paid from</Text>
+          <View style={styles.chips}>
+            {[undefined, ...payers.filter((p, i) => payers.indexOf(p) === i)].map((p) => {
+              const selected = paidFrom === p;
+              return (
+                <Pressable
+                  key={p ?? '__shared'}
+                  onPress={() => setPaidFrom(p)}
+                  style={[styles.chip, selected && styles.chipSelected]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                >
+                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{p ?? 'Shared'}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {!paidFrom && payers.length > 1 && (
+            <Text style={styles.deductiblePreview}>Shared costs are split in proportion to each income.</Text>
+          )}
+        </View>
+      )}
       {withDeductible && (
-        <View style={styles.deductibleBox}>
+        <View style={styles.optionBox}>
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>Tax deductible</Text>
             <Switch
@@ -218,7 +272,13 @@ const styles = StyleSheet.create({
   },
   rowMain: { flexDirection: 'row', justifyContent: 'space-between' },
   deductibleNote: { fontSize: 13, color: colors.positive, marginTop: 2, fontVariant: ['tabular-nums'] },
-  deductibleBox: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, gap: 10 },
+  optionBox: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, gap: 10 },
+  payerNote: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 14 },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 15, color: colors.text },
+  chipTextSelected: { color: '#fff', fontWeight: '600' },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontSize: 16, color: colors.text },
   percentRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

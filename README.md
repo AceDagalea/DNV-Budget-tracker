@@ -3,9 +3,11 @@
 A budgeting app for couples with a combined income, built with Expo (React Native) for iPhone and Android.
 
 ## What it does now
-- **Budget tab:** add, edit and delete each person's monthly income and your fixed monthly expenses. The top card shows what's left over after fixed expenses.
-- **History tab:** every month with its income, expenses and leftover, plus the total left over across all months. Tap a month to view or correct it.
-- A new month starts as a copy of the previous month's items, so you only change what's different. Editing one month never changes another.
+- **Budget tab:** each person's monthly income and the fixed monthly expenses. The top card shows what's left to save, and what's left for each person.
+- **Spending tab:** one-off expenses for this month only. They count toward this month and never carry over.
+- **History tab:** every month with income, spending and what was saved, plus the total saved. Add a past month to fill in older data, and open any month to view, correct or delete it.
+- Each expense can be marked **tax deductible** with a percentage, and set as **paid from** one person's income or shared. Shared costs are split in proportion to income.
+- A new month starts with the previous month's income and fixed expenses. Editing one month never changes another.
 - Data is saved on the phone. Syncing between two phones is planned next.
 
 ## Try it on your phone
@@ -20,7 +22,7 @@ npm run typecheck  # TypeScript
 ```
 
 Code layout:
-- `src/app/` screens (Expo Router)
+- `src/app/` screens (Expo Router): `(tabs)/` for Budget, Spending and History; `month/[month]` for any single month
 - `src/components/` UI pieces
 - `src/lib/` pure logic (amounts in cents, month records, history), covered by tests
 - `src/state/` app state and on-device storage

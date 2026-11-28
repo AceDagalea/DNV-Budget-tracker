@@ -6,6 +6,11 @@ export type LineItem = {
   amount: Cents;
   /** Expenses only: share of the amount that is tax deductible, 0 < percent <= 100. Absent = not deductible. */
   deductiblePercent?: number;
+  /**
+   * Expenses only: name of the income this is paid from. Matched by name so it survives
+   * the month-to-month copy. Absent (or a name that no longer exists) = shared, split by income.
+   */
+  paidFrom?: string;
 };
 
 /** The tax-deductible part of an item, in cents (rounded half up). */
@@ -29,7 +34,10 @@ export type MonthRecord = {
   /** "YYYY-MM" */
   month: string;
   incomes: LineItem[];
+  /** Fixed (recurring) expenses: carried over into new months. */
   expenses: LineItem[];
+  /** One-off expenses for this month only: never carried over. */
+  oneOffs: LineItem[];
 };
 
 export type BudgetData = {
@@ -59,23 +67,89 @@ export const sum = (items: LineItem[]): Cents => items.reduce((t, i) => t + i.am
 export type MonthSummary = {
   month: string;
   income: Cents;
+  /** Fixed expenses only. */
   expenses: Cents;
-  /** Income minus fixed expenses: what's left to save or spend. */
+  /** One-off expenses this month. */
+  oneOff: Cents;
+  /** Income minus fixed and one-off expenses: what's left to save. */
   leftover: Cents;
-  /** Tax-deductible part of the fixed expenses. */
+  /** Tax-deductible part of fixed and one-off expenses. */
   deductible: Cents;
 };
 
 export function summarize(record: MonthRecord): MonthSummary {
   const income = sum(record.incomes);
   const expenses = sum(record.expenses);
-  return { month: record.month, income, expenses, leftover: income - expenses, deductible: sumDeductible(record.expenses) };
+  const oneOff = sum(record.oneOffs);
+  return {
+    month: record.month,
+    income,
+    expenses,
+    oneOff,
+    leftover: income - expenses - oneOff,
+    deductible: sumDeductible(record.expenses) + sumDeductible(record.oneOffs),
+  };
 }
+
+export type PersonBreakdown = {
+  name: string;
+  income: Cents;
+  /** Expenses paid only from this income. */
+  own: Cents;
+  /** This person's part of the shared expenses, in proportion to income. */
+  sharedPart: Cents;
+  left: Cents;
+};
+
+/**
+ * What each income has left after its own expenses and its share of shared ones.
+ * Shared expenses are split in proportion to income (equally if there's no income),
+ * and the parts always add up exactly to the shared total.
+ */
+export function perPerson(record: MonthRecord): { people: PersonBreakdown[]; shared: Cents } {
+  const names = record.incomes.map((i) => i.name);
+  const all = [...record.expenses, ...record.oneOffs];
+  const isOwn = (e: LineItem) => e.paidFrom !== undefined && names.includes(e.paidFrom);
+  const shared = sum(all.filter((e) => !isOwn(e)));
+  const totalIncome = sum(record.incomes);
+  const n = record.incomes.length;
+
+  // Largest-remainder split so the cents add up exactly.
+  const raw = record.incomes.map((i) => (totalIncome > 0 ? (shared * i.amount) / totalIncome : n ? shared / n : 0));
+  const parts = raw.map(Math.floor);
+  let remainder = shared - parts.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, idx) => [r - Math.floor(r), idx] as const).sort((a, b) => b[0] - a[0]);
+  for (let k = 0; remainder > 0 && n > 0; k = (k + 1) % n, remainder--) parts[order[k][1]]++;
+
+  const people = record.incomes.map((i, idx) => {
+    // If two incomes share a name, the first one owns the expenses.
+    const own = names.indexOf(i.name) === idx ? sum(all.filter((e) => isOwn(e) && e.paidFrom === i.name)) : 0;
+    return { name: i.name, income: i.amount, own, sharedPart: parts[idx], left: i.amount - own - parts[idx] };
+  });
+  return { people, shared };
+}
+
+export const emptyMonth = (month: string): MonthRecord => ({ month, incomes: [], expenses: [], oneOffs: [] });
 
 let counter = 0;
 export function newId(): string {
   counter = (counter + 1) % 1e6;
   return `${Date.now().toString(36)}-${counter.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function copyItems(items: LineItem[]): LineItem[] {
+  return items.map((i) => ({ ...i, id: newId() }));
+}
+
+function withNewMonth(data: BudgetData, month: string, source?: MonthRecord): BudgetData {
+  // Income and fixed expenses carry over; one-off expenses belong to their own month only.
+  const record: MonthRecord = {
+    month,
+    incomes: source ? copyItems(source.incomes) : [],
+    expenses: source ? copyItems(source.expenses) : [],
+    oneOffs: [],
+  };
+  return { ...data, months: { ...data.months, [month]: record } };
 }
 
 /**
@@ -88,16 +162,37 @@ export function ensureMonth(data: BudgetData, month: string): BudgetData {
   const earlier = Object.keys(data.months)
     .filter((k) => k < month)
     .sort();
-  const source = earlier.length ? data.months[earlier[earlier.length - 1]] : undefined;
-  const record: MonthRecord = {
-    month,
-    incomes: source ? source.incomes.map((i) => ({ ...i, id: newId() })) : [],
-    expenses: source ? source.expenses.map((i) => ({ ...i, id: newId() })) : [],
-  };
-  return { ...data, months: { ...data.months, [month]: record } };
+  return withNewMonth(data, month, earlier.length ? data.months[earlier[earlier.length - 1]] : undefined);
 }
 
-export type ListKind = 'incomes' | 'expenses';
+/** The closest month to `month` that has data: the latest earlier one, otherwise the earliest later one. */
+export function nearestMonth(data: BudgetData, month: string): string | undefined {
+  const keys = Object.keys(data.months)
+    .filter((k) => k !== month)
+    .sort();
+  const earlier = keys.filter((k) => k < month);
+  return earlier.length ? earlier[earlier.length - 1] : keys.find((k) => k > month);
+}
+
+/**
+ * Add a month (for example a past month being filled in afterwards).
+ * 'copy' starts it with the income and fixed expenses of the nearest month that has data; 'empty' starts blank.
+ * An existing month is left untouched.
+ */
+export function addMonth(data: BudgetData, month: string, mode: 'copy' | 'empty'): BudgetData {
+  if (data.months[month]) return data;
+  const source = mode === 'copy' ? nearestMonth(data, month) : undefined;
+  return withNewMonth(data, month, source ? data.months[source] : undefined);
+}
+
+export function deleteMonth(data: BudgetData, month: string): BudgetData {
+  if (!data.months[month]) return data;
+  const months = { ...data.months };
+  delete months[month];
+  return { ...data, months };
+}
+
+export type ListKind = 'incomes' | 'expenses' | 'oneOffs';
 
 export function upsertItem(
   data: BudgetData,
@@ -108,12 +203,16 @@ export function upsertItem(
   const withMonth = ensureMonth(data, month);
   const record = withMonth.months[month];
   const list = record[kind];
-  const exists = list.some((i) => i.id === item.id);
-  const nextList = exists ? list.map((i) => (i.id === item.id ? item : i)) : [...list, item];
-  return {
-    ...withMonth,
-    months: { ...withMonth.months, [month]: { ...record, [kind]: nextList } },
-  };
+  const previous = list.find((i) => i.id === item.id);
+  const nextList = previous ? list.map((i) => (i.id === item.id ? item : i)) : [...list, item];
+  let next: MonthRecord = { ...record, [kind]: nextList };
+  // Renaming an income keeps the expenses that were paid from it pointing at it.
+  if (kind === 'incomes' && previous && previous.name !== item.name) {
+    const relink = (items: LineItem[]) =>
+      items.map((e) => (e.paidFrom === previous.name ? { ...e, paidFrom: item.name } : e));
+    next = { ...next, expenses: relink(next.expenses), oneOffs: relink(next.oneOffs) };
+  }
+  return { ...withMonth, months: { ...withMonth.months, [month]: next } };
 }
 
 export function removeItem(data: BudgetData, month: string, kind: ListKind, id: string): BudgetData {
@@ -142,7 +241,14 @@ export function parseStored(raw: string | null): BudgetData {
   if (!raw) return emptyData();
   try {
     const parsed = JSON.parse(raw);
-    if (parsed && parsed.version === 1 && typeof parsed.months === 'object') return parsed as BudgetData;
+    if (parsed && parsed.version === 1 && parsed.months && typeof parsed.months === 'object') {
+      // Older saves have no one-off list; fill in anything missing.
+      const months: Record<string, MonthRecord> = {};
+      for (const [key, m] of Object.entries(parsed.months as Record<string, Partial<MonthRecord>>)) {
+        months[key] = { ...emptyMonth(key), ...m, month: key } as MonthRecord;
+      }
+      return { version: 1, months };
+    }
   } catch {
     // fall through
   }

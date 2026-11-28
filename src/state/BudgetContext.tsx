@@ -6,6 +6,8 @@ import {
   BudgetData,
   LineItem,
   ListKind,
+  addMonth,
+  deleteMonth,
   emptyData,
   ensureMonth,
   monthKey,
@@ -24,6 +26,8 @@ type BudgetContextValue = {
   currentMonth: string;
   saveItem: (month: string, kind: ListKind, item: LineItem) => void;
   deleteItem: (month: string, kind: ListKind, id: string) => void;
+  addMonth: (month: string, mode: 'copy' | 'empty') => void;
+  deleteMonth: (month: string) => void;
 };
 
 const BudgetContext = createContext<BudgetContextValue | null>(null);
@@ -58,9 +62,27 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const addMonthCb = useCallback(
+    (month: string, mode: 'copy' | 'empty') => setData((d) => addMonth(d, month, mode)),
+    [],
+  );
+  // The current month always exists, so deleting it just clears it back to a fresh copy.
+  const deleteMonthCb = useCallback(
+    (month: string) => setData((d) => ensureMonth(deleteMonth(d, month), currentMonth)),
+    [currentMonth],
+  );
+
   const value = useMemo(
-    () => ({ ready, data, currentMonth, saveItem, deleteItem }),
-    [ready, data, currentMonth, saveItem, deleteItem],
+    () => ({
+      ready,
+      data,
+      currentMonth,
+      saveItem,
+      deleteItem,
+      addMonth: addMonthCb,
+      deleteMonth: deleteMonthCb,
+    }),
+    [ready, data, currentMonth, saveItem, deleteItem, addMonthCb, deleteMonthCb],
   );
   return <BudgetContext.Provider value={value}>{children}</BudgetContext.Provider>;
 }

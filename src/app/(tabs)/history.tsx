@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../components/theme';
-import { history, monthLabel } from '../lib/budget';
-import { formatEuro } from '../lib/money';
-import { useBudget } from '../state/BudgetContext';
+import { AddMonthPicker } from '../../components/AddMonthPicker';
+import { colors } from '../../components/theme';
+import { history, monthLabel } from '../../lib/budget';
+import { formatEuro } from '../../lib/money';
+import { useBudget } from '../../state/BudgetContext';
 
 export default function History() {
-  const { data, currentMonth } = useBudget();
+  const { data, currentMonth, addMonth } = useBudget();
   const rows = history(data);
   const totalSaved = rows.length ? rows[0].cumulativeSavings : 0;
 
@@ -17,12 +18,22 @@ export default function History() {
       keyExtractor={(r) => r.month}
       contentContainerStyle={styles.content}
       ListHeaderComponent={
-        <View style={styles.summary}>
-          <Text style={styles.summaryLabel}>Total left over, all months</Text>
-          <Text style={[styles.big, { color: totalSaved < 0 ? colors.negative : colors.positive }]}>
-            {formatEuro(totalSaved)}
-          </Text>
-        </View>
+        <>
+          <View style={styles.summary}>
+            <Text style={styles.summaryLabel}>Total saved, all months</Text>
+            <Text style={[styles.big, { color: totalSaved < 0 ? colors.negative : colors.positive }]}>
+              {formatEuro(totalSaved)}
+            </Text>
+          </View>
+          <AddMonthPicker
+            currentMonth={currentMonth}
+            existing={new Set(Object.keys(data.months))}
+            onAdd={(month, mode) => {
+              addMonth(month, mode);
+              router.push(`/month/${month}`);
+            }}
+          />
+        </>
       }
       ListEmptyComponent={<Text style={styles.empty}>No months yet.</Text>}
       renderItem={({ item }) => (
@@ -41,7 +52,7 @@ export default function History() {
             </Text>
           </View>
           <Text style={styles.detail}>
-            Income {formatEuro(item.income)}  ·  Expenses {formatEuro(item.expenses)}
+            Income {formatEuro(item.income)}  ·  Spent {formatEuro(item.expenses + item.oneOff)}
           </Text>
         </Pressable>
       )}
