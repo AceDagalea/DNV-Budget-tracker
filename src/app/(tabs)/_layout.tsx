@@ -35,6 +35,16 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="tax"
+        options={{
+          title: 'Quarterly tax',
+          tabBarLabel: 'Tax',
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons name="calculator-outline" color={focused ? colors.primary : colors.muted} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="history"
         options={{
           title: 'History & savings',

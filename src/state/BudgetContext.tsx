@@ -15,6 +15,7 @@ import {
   removeItem,
   upsertItem,
 } from '../lib/budget';
+import { TaxSettings, defaultTaxSettings } from '../lib/tax/tracker';
 
 // Data is stored on the device for now. Syncing between both phones comes in a later change;
 // everything goes through this context so the storage can be swapped without touching screens.
@@ -28,6 +29,8 @@ type BudgetContextValue = {
   deleteItem: (month: string, kind: ListKind, id: string) => void;
   addMonth: (month: string, mode: 'copy' | 'empty') => void;
   deleteMonth: (month: string) => void;
+  tax: TaxSettings;
+  setTax: (update: Partial<TaxSettings>) => void;
 };
 
 const BudgetContext = createContext<BudgetContextValue | null>(null);
@@ -72,6 +75,16 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     [currentMonth],
   );
 
+  const tax = useMemo<TaxSettings>(
+    () => ({ ...defaultTaxSettings(), ...((data.tax as Partial<TaxSettings>) ?? {}) }),
+    [data.tax],
+  );
+  const setTax = useCallback(
+    (update: Partial<TaxSettings>) =>
+      setData((d) => ({ ...d, tax: { ...defaultTaxSettings(), ...((d.tax as Partial<TaxSettings>) ?? {}), ...update } })),
+    [],
+  );
+
   const value = useMemo(
     () => ({
       ready,
@@ -81,8 +94,10 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       deleteItem,
       addMonth: addMonthCb,
       deleteMonth: deleteMonthCb,
+      tax,
+      setTax,
     }),
-    [ready, data, currentMonth, saveItem, deleteItem, addMonthCb, deleteMonthCb],
+    [ready, data, currentMonth, saveItem, deleteItem, addMonthCb, deleteMonthCb, tax, setTax],
   );
   return <BudgetContext.Provider value={value}>{children}</BudgetContext.Provider>;
 }
