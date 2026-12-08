@@ -11,7 +11,19 @@ import { invoiceTotals } from '../invoices/calc';
 import type { Invoice } from '../invoices/types';
 import type { Cents } from '../money';
 
-export type IvaRegime = 'general' | 'exempt' | 'recargo' | 'simplificado';
+/**
+ * - general: files Modelo 303.
+ * - exempt: only IVA-exempt work (art. 20 LIVA), no 303; IVA paid on costs is part of the expense.
+ * - recargo: retailer under recargo de equivalencia, no 303 for that activity; for income tax the IVA
+ *   charged is part of income and the IVA + recargo paid is part of the expense.
+ * - igicIpsi: Canarias (IGIC, Modelo 420) or Ceuta/Melilla (IPSI). No Modelo 303; IGIC on costs is
+ *   recovered through IGIC, so like 'general' only the base counts for income tax.
+ * - simplificado: IVA módulos; not offered in the app.
+ */
+export type IvaRegime = 'general' | 'exempt' | 'recargo' | 'simplificado' | 'igicIpsi';
+
+/** Regimes where the indirect tax on costs is recovered, so only the base is an income-tax expense. */
+export const recoversInputTax = (regime: IvaRegime) => regime === 'general' || regime === 'igicIpsi';
 
 /** Split an amount that includes IVA at `rate` into base and IVA. */
 export function splitIva(amount: Cents, rate: number | undefined): { base: Cents; iva: Cents } {
@@ -23,7 +35,7 @@ export function splitIva(amount: Cents, rate: number | undefined): { base: Cents
 /** The business share of an expense that counts for income tax (Modelo 130). */
 export function irpfExpense(item: LineItem, regime: IvaRegime): Cents {
   if (!item.deductiblePercent) return 0;
-  const counted = regime === 'general' ? splitIva(item.amount, item.ivaRate).base : item.amount;
+  const counted = recoversInputTax(regime) ? splitIva(item.amount, item.ivaRate).base : item.amount;
   return Math.round((counted * item.deductiblePercent) / 100);
 }
 

@@ -73,6 +73,10 @@ function quarterBoxes(data: BudgetData, year: number, q: Quarter) {
         }
         break;
       case 'euServices':
+        // AEAT 2026 instructions: box 59 holds intra-EU supplies of goods AND services; box 120
+        // expressly excludes "las prestaciones de servicios intracomunitarias, incluidas en la casilla 59".
+        add('59', t.base);
+        break;
       case 'nonEuServices':
         add('120', t.base);
         break;
@@ -170,7 +174,7 @@ export const BOX_LABEL_303: [string, string][] = [
   ['29', 'IVA on business purchases'],
   ['45', 'Total IVA to deduct'],
   ['46', 'Result (27 − 45)'],
-  ['59', 'Intra-EU supplies of goods'],
+  ['59', 'Intra-EU supplies of goods and services'],
   ['60', 'Exports'],
   ['120', 'Not subject: place-of-supply rules'],
   ['122', 'Reverse charge (client pays the IVA)'],

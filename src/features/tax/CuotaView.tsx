@@ -6,7 +6,7 @@ import { formatEuro } from '../../lib/money';
 import { TRAMOS_2026, checkCuota, cuotaFor } from '../../lib/tax/cuota';
 import { invoiceIncome, irpfExpense } from '../../lib/tax/iva';
 import { useBudget } from '../../state/BudgetContext';
-import { Card, Hero, T, softBox } from '../../ui/kit';
+import { Card, Hero, T, ToggleRow, softBox } from '../../ui/kit';
 import { Line } from '../../ui/rows';
 import { taxText, useTheme } from '../../ui/theme';
 
@@ -15,7 +15,7 @@ const isCuota = (i: LineItem) => /aut[oó]nomo|\breta\b|cuota de aut|seguridad s
 /** Which RETA bracket this year's income points to, and whether the cuota being paid fits it. */
 export function CuotaView() {
   const { c } = useTheme();
-  const { data, tax, currentMonth } = useBudget();
+  const { data, tax, setTax, currentMonth } = useBudget();
   const year = Number(currentMonth.slice(0, 4));
   const regime = tax.ivaRegime ?? 'general';
 
@@ -41,6 +41,14 @@ export function CuotaView() {
   }
   if (tax.incomeFrom === 'invoices') income = invoiceIncome(data, `${year}-01-01`, `${monthKey(new Date())}-31`).base;
 
+  if (year !== 2026)
+    return (
+      <View style={softBox(c, c.accentSoft)}>
+        <T v="bold">{tr('{year} brackets aren’t in the app yet', { year })}</T>
+        <T v="sub">{tr('The cuota check only has the 2026 brackets and rates.')}</T>
+      </View>
+    );
+
   if (months === 0 || income === 0)
     return (
       <View style={softBox(c, c.accentSoft)}>
@@ -52,7 +60,9 @@ export function CuotaView() {
   const r = checkCuota({ incomeYtd: income, expensesYtd: expenses, monthsCounted: months, simplified: tax.method === 'simplificada', cuotaPaid });
   const label = (t: (typeof TRAMOS_2026)[number]) => `${t.table === 'reducida' ? tr('Reduced') : tr('General')} ${t.n}`;
   const status =
-    r.regularizacion === undefined
+    tax.reducedCuota
+      ? { color: taxText(c), bg: c.taxSoft, title: tr('Reduced cuota: no comparison'), body: tr('With the tarifa plana, a pluriactividad bonus or another reduction, what you owe isn’t your bracket’s minimum, so the app doesn’t compare. The bracket above is for when the reduction ends.') }
+      : r.regularizacion === undefined
       ? null
       : r.regularizacion > 0
         ? { color: c.danger, bg: c.danger + '1A', title: tr('You may owe about {x} at the year-end review', { x: formatEuro(r.regularizacion) }), body: tr('Your cuota is below the minimum for your income. Raising it now in Import@ss avoids a bill later.') }
@@ -81,7 +91,14 @@ export function CuotaView() {
           <T v="sub">{status.body}</T>
         </View>
       )}
-      {cuotaPaid === undefined && (
+      <ToggleRow
+        card
+        title={tr('I pay a reduced cuota')}
+        sub={tr('Tarifa plana, pluriactividad or another bonus')}
+        value={!!tax.reducedCuota}
+        onChange={(v) => setTax({ reducedCuota: v })}
+      />
+      {cuotaPaid === undefined && !tax.reducedCuota && (
         <View style={softBox(c, c.taxSoft)}>
           <T v="sub">{tr('Add your cuota de autónomo as a monthly bill (named “Cuota de autónomo”) to compare it with your bracket.')}</T>
         </View>

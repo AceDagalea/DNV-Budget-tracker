@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { monthLabel } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
 import { FiledQuarter, Quarter, SUPPORTED_YEAR, filingWindow } from '../../lib/tax/modelo130';
-import { TaxSettings, TrackerResult, YesNoUnsure, blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
+import { TaxSettings, TrackerResult, YesNoUnsure, blockers, defaultPeriod, startQuarterOf, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
 import { AmountField, Choice, Field, OptionList } from '../../ui/fields';
 import { Icon } from '../../ui/Icon';
@@ -14,7 +14,8 @@ import { Modelo303View } from '../../features/tax/Modelo303View';
 import { NextDeadline } from '../../features/tax/NextDeadline';
 import { YearView } from '../../features/tax/YearView';
 import { Step, StepKey, setupSteps } from '../../features/tax/setup';
-import { tr } from '../../i18n';
+import { deadlineFor } from '../../lib/tax/deadlines';
+import { longDate, tr } from '../../i18n';
 import { Card, Chip, Hero, OutlineButton, PageTitle, Screen, Seg, T, ToggleRow, pressedStyle, selectedBox, softBox } from '../../ui/kit';
 import { TAP_MIN, fonts, radius, taxText, useTheme } from '../../ui/theme';
 
@@ -84,7 +85,8 @@ function Modelo130View() {
   const canCompute = blocked.length === 0 || blocked.every((b) => b.title.startsWith('You probably'));
   const track = canCompute ? trackQuarter(data, tax, year, quarter, today) : null;
   const running = track && track.months[track.months.length - 1] < `${year}-${String(quarter * 3).padStart(2, '0')}`;
-  const due = filingWindow(year, quarter).split('–')[1];
+  // Last day to file, moved past weekends and holidays (30 Jan 2027 is a Saturday → 1 Feb).
+  const due = longDate(deadlineFor(year, quarter).closes);
   // Quarters whose filing window has passed can have a filed form, whichever quarter is being viewed.
   const filedUpTo: Quarter = year < initial.year ? 4 : year === initial.year ? initial.quarter : 1;
   const filedHere = quarter < 4 ? tax.filed[quarter as 1 | 2 | 3] : undefined;
@@ -104,7 +106,9 @@ function Modelo130View() {
               {formatEuro(track.result.toPay)}
             </T>
             <T v="sub" color={c.onPineMuted}>
-              {basedOn(track, tax.autonomoIncome ?? '')}
+              {track.beforeStart
+                ? tr('Nothing to file: your activity started in Q{n}.', { n: startQuarterOf(tax) })
+                : basedOn(track, tax.autonomoIncome ?? '')}
             </T>
           </>
         ) : (
@@ -123,7 +127,8 @@ function Modelo130View() {
             const filed = q < 4 && !!tax.filed[q as 1 | 2 | 3];
             const isNow = q === initial.quarter && year === initial.year;
             const past = year < initial.year || (year === initial.year && q < initial.quarter);
-            const status = filed ? tr('Paid') : isNow ? tr('Now') : past ? tr('Not entered') : tr('Later');
+            const status =
+              q < startQuarterOf(tax) ? tr('Not started') : filed ? tr('Paid') : isNow ? tr('Now') : past ? tr('Not entered') : tr('Later');
             return (
               <Pressable
                 key={q}
@@ -277,7 +282,7 @@ function Modelo130View() {
 
       <T v="sub" style={{ textAlign: 'center' }}>
         {tr(
-          'Estimate only, not tax advice. Based on the Tax Agency’s Modelo 130 instructions and Real Decreto-ley 43/2026 (10% / 3.000 € allowance in Q4 2026). Amounts should exclude IVA. Check with your gestor before filing.',
+          'Estimate only, not tax advice. Based on the Tax Agency’s Modelo 130 instructions and Real Decreto-ley 43/2026 (10% / 3.000 € allowance in Q4 2026). Amounts should exclude IVA (under recargo de equivalencia, include it). Check with your gestor before filing.',
         )}
       </T>
     </>
@@ -435,7 +440,8 @@ function IvaStep({ tax, setTax }: StepProps) {
         options={[
           { value: 'general', label: tr('I charge IVA'), hint: tr('Most common. You file Modelo 303 every quarter.') },
           { value: 'exempt', label: tr('Exempt activity'), hint: tr('For example health care or regulated teaching (art. 20). No Modelo 303.') },
-          { value: 'recargo', label: tr('Recargo de equivalencia'), hint: tr('Shops selling to the public. Your suppliers charge the IVA for you.') },
+          { value: 'recargo', label: tr('Recargo de equivalencia'), hint: tr('Shops selling to the public. Your suppliers charge the IVA for you. Enter sales and costs including IVA.') },
+          { value: 'igicIpsi', label: tr('Canarias, Ceuta or Melilla'), hint: tr('You charge IGIC or IPSI instead of IVA. The app works out income tax but not Modelo 420 or IPSI returns.') },
         ]}
         value={tax.ivaRegime}
         onChange={(v) => setTax({ ivaRegime: v as TaxSettings['ivaRegime'] })}
@@ -517,13 +523,32 @@ function MoreOptions({ tax, setTax }: StepProps) {
         onChange={(v) => setTax({ agricultural: v })}
       />
       <Question
+        label={tr('Is your tax home in País Vasco or Navarra?')}
+        help={tr('Those regions have their own income tax rules and forms, which the app doesn’t do.')}
+        value={tax.foral ?? 'no'}
+        onChange={(v) => setTax({ foral: v })}
+      />
+      <Question
         label={tr('Did you register as autónomo after March this year?')}
         value={tax.startedAfterQ1}
         onChange={(v) => setTax({ startedAfterQ1: v })}
       />
+      {tax.startedAfterQ1 === 'yes' && (
+        <Field label={tr('Quarter you started in')}>
+          <Choice
+            options={[
+              { value: '2', label: tr('Q2 (Apr–Jun)') },
+              { value: '3', label: tr('Q3 (Jul–Sep)') },
+              { value: '4', label: tr('Q4 (Oct–Dec)') },
+            ]}
+            value={tax.startQuarter ? (String(tax.startQuarter) as '2' | '3' | '4') : undefined}
+            onChange={(v) => setTax({ startQuarter: Number(v) as 2 | 3 | 4 })}
+          />
+        </Field>
+      )}
       <Question
         label={tr('Was at least 70% of last year’s professional income subject to retención?')}
-        help={tr('If yes, you may not need to file Modelo 130 at all.')}
+        help={tr('If yes, you may not need to file Modelo 130 at all. In your first year, the 70% test uses this quarter’s income instead.')}
         value={tax.seventyPercentRule}
         onChange={(v) => setTax({ seventyPercentRule: v })}
       />
@@ -613,7 +638,11 @@ function Question({
 function basedOn(track: TrackerResult, who: string): string {
   const month = (key: string) => monthLabel(key).split(' ')[0];
   const last = track.months[track.months.length - 1];
-  if (!track.seededFrom) return tr('Based on {who}’s income and business expenses, January–{m}', { who, m: month(last) });
+  const first = track.months[0];
+  if (!track.seededFrom)
+    return first && !first.endsWith('-01')
+      ? tr('Based on {who}’s income and business expenses, {from}–{m}', { who, from: month(first), m: month(last) })
+      : tr('Based on {who}’s income and business expenses, January–{m}', { who, m: month(last) });
   const { quarter, throughMonth } = track.seededFrom;
   if (throughMonth >= last) return tr('Based on {who}’s filed Q{q} Modelo 130, January–{m}', { who, q: quarter, m: month(throughMonth) });
   const next = track.months[track.months.indexOf(throughMonth) + 1];
@@ -634,7 +663,7 @@ function FiledQuarters({
   upTo: Quarter;
 }) {
   const { c } = useTheme();
-  const quarters = ([1, 2, 3] as const).filter((q) => q < upTo);
+  const quarters = ([1, 2, 3] as const).filter((q) => q < upTo && q >= startQuarterOf(tax));
   const update = (q: 1 | 2 | 3, patch: Partial<FiledQuarter> | null) => {
     const filed = { ...tax.filed };
     if (patch === null) delete filed[q];

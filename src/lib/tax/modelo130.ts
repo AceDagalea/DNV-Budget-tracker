@@ -45,7 +45,11 @@ export type Modelo130Input = {
   simplified: boolean;
   /** Opted for the art. 32.2 LIRPF / art. 26 RIRPF reduction: then no hard-to-justify allowance. */
   art26Reduction: boolean;
-  /** Last year's net activity income, for box 13. null = no activity last year (box 13 is 0). */
+  /**
+   * Last year's net activity income, for box 13. No activity last year counts as 0 (AEAT box 13
+   * instructions: "se considerará que la cuantía de los rendimientos netos del ejercicio anterior son
+   * cero"), so it gets the full €100. null = not known: no reduction is applied (errs towards paying more).
+   */
   prevYearNetIncome: Cents | null;
   /** Entitled to the 8% rate (Ceuta, Melilla, or La Palma for Q3–Q4 2026). */
   reducedRate: boolean;
@@ -84,7 +88,7 @@ export type Modelo130Result = {
 const round = (x: number): Cents => Math.sign(x) * Math.round(Math.abs(x));
 
 export function minoracion(prevYearNetIncome: Cents | null): Cents {
-  if (prevYearNetIncome === null) return 0; // no activity last year
+  if (prevYearNetIncome === null) return 0; // unknown: leave it out rather than guess
   if (prevYearNetIncome <= 900000) return 10000;
   if (prevYearNetIncome <= 1000000) return 7500;
   if (prevYearNetIncome <= 1100000) return 5000;

@@ -4,10 +4,10 @@ import { Pressable, View } from 'react-native';
 
 import { useAddSheet } from '../AddSheet';
 import { ItemRow, shortDate } from '../ItemRow';
-import { tr } from '../../i18n';
+import { deadlineFor } from '../../lib/tax/deadlines';
+import { longDate, tr } from '../../i18n';
 import { budgetData, budgetRecord, emptyMonth, monthLabel, partnerOn, savingsTrend, sumDeductible, summarize } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
-import { filingWindow } from '../../lib/tax/modelo130';
 import { computeModelo303 } from '../../lib/tax/modelo303';
 import { blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
@@ -54,7 +54,8 @@ export function Overview() {
     (taxReady || (data.invoices ?? []).length > 0) && (tax.ivaRegime ?? 'general') === 'general'
       ? computeModelo303(data, period.year, period.quarter, tax.ivaCarryIn ?? 0)
       : null;
-  const due = filingWindow(period.year, period.quarter).split('–')[1];
+  // Last day to file, moved past weekends and holidays (30 Jan 2027 is a Saturday → 1 Feb).
+  const due = longDate(deadlineFor(period.year, period.quarter).closes);
   const steps = setupSteps(tax, filedUpToFor(period, period.year));
   const done = steps.filter((st) => st.done).length;
 

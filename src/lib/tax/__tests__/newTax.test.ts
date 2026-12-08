@@ -59,7 +59,9 @@ describe('Modelo 303', () => {
     expect(r.boxes['09']).toBe(21000);
     expect(r.boxes['01']).toBe(2000);
     expect(r.boxes['03']).toBe(80);
-    expect(r.boxes['120']).toBe(100000);
+    // Services to an EU business go in box 59 (AEAT 2026: box 120 excludes intra-EU services).
+    expect(r.boxes['59']).toBe(100000);
+    expect(r.boxes['120']).toBeUndefined();
     expect(r.boxes['27']).toBe(21080);
     expect(r.boxes['28']).toBe(20000);
     expect(r.boxes['29']).toBe(2100 + 1000);

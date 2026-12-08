@@ -132,7 +132,7 @@ export function quarterSummaryHtml(args: {
   const LABEL_ES: Record<string, string> = {
     '150': 'Base 0%', '152': 'Cuota 0%', '01': 'Base 4%', '03': 'Cuota 4%', '04': 'Base 10%', '06': 'Cuota 10%', '07': 'Base 21%', '09': 'Cuota 21%',
     '14': 'Modificación de bases', '15': 'Modificación de cuotas', '27': 'Total cuota devengada', '28': 'Base operaciones interiores corrientes',
-    '29': 'Cuota deducible operaciones interiores corrientes', '45': 'Total a deducir', '46': 'Resultado régimen general', '59': 'Entregas intracomunitarias',
+    '29': 'Cuota deducible operaciones interiores corrientes', '45': 'Total a deducir', '46': 'Resultado régimen general', '59': 'Entregas intracomunitarias de bienes y servicios',
     '60': 'Exportaciones', '120': 'No sujetas por reglas de localización', '122': 'Inversión del sujeto pasivo', '110': 'Cuotas a compensar de periodos anteriores',
     '78': 'Cuotas a compensar aplicadas', '87': 'Cuotas pendientes para periodos posteriores', '71': 'Resultado de la liquidación',
   };

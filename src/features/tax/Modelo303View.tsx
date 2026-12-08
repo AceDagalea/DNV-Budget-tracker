@@ -27,11 +27,19 @@ export function Modelo303View() {
   if (regime !== 'general')
     return (
       <View style={[softBox(c, c.accentSoft), { gap: 6 }]}>
-        <T v="bold">{regime === 'exempt' ? tr('No Modelo 303 for exempt activities') : tr('Recargo de equivalencia isn’t covered')}</T>
+        <T v="bold">
+          {regime === 'exempt'
+            ? tr('No Modelo 303 for exempt activities')
+            : regime === 'igicIpsi'
+              ? tr('IGIC and IPSI aren’t covered')
+              : tr('Recargo de equivalencia isn’t covered')}
+        </T>
         <T v="sub">
           {regime === 'exempt'
             ? tr('With only IVA-exempt work (art. 20) you don’t file Modelo 303, and IVA on your costs is part of the expense for Modelo 130.')
-            : tr('Retailers under recargo de equivalencia don’t file Modelo 303 for that activity: suppliers charge the recargo instead. Change the IVA setting on the Income tax tab if this is wrong.')}
+            : regime === 'igicIpsi'
+              ? tr('In Canarias you file IGIC (Modelo 420) with the Canary Islands tax agency, and in Ceuta or Melilla IPSI with the city, not Modelo 303. The app doesn’t work these out.')
+              : tr('Retailers under recargo de equivalencia don’t file Modelo 303 for that activity: suppliers charge the recargo instead. Change the IVA setting on the Income tax tab if this is wrong.')}
         </T>
       </View>
     );

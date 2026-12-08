@@ -87,6 +87,7 @@ async function readBytes(uri: string): Promise<Uint8Array> {
   ];
   for (const [name, read] of attempts) {
     try {
+      if (__DEV__) console.log('[import] reading with', name);
       const bytes = await read();
       if (bytes.length > 0) return bytes;
       errors.push(`${name}: empty`);
@@ -103,6 +104,7 @@ export async function readPdfText(uri: string): Promise<{ lines: string[]; field
   const bytes = await readBytes(uri);
   if (bytes.length > MAX_PDF_BYTES) throw new ScanError('This PDF is too large. A Modelo 130 from the Tax Agency is much smaller.', 'unreadable');
   try {
+    if (__DEV__) console.log('[import] parsing', bytes.length, 'bytes');
     const text = extractPdfText(bytes);
     return { lines: linesOf(text.runs).map((l) => l.text), fields: text.fields };
   } catch (e) {

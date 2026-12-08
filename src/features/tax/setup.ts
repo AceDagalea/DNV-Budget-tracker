@@ -1,6 +1,6 @@
 import { tr } from '../../i18n';
 import type { Quarter } from '../../lib/tax/modelo130';
-import type { TaxSettings } from '../../lib/tax/tracker';
+import { type TaxSettings, startQuarterOf } from '../../lib/tax/tracker';
 
 export type StepKey = 'income' | 'iva' | 'profit' | 'filed';
 export type Step = { key: StepKey; title: string; done: boolean };
@@ -12,11 +12,14 @@ export function setupSteps(tax: TaxSettings, filedUpTo: Quarter): Step[] {
     { key: 'iva', title: tr('Tell us about IVA'), done: tax.ivaRegime !== undefined },
     { key: 'profit', title: tr('How your tax is worked out'), done: tax.prevYear.kind !== 'unsure' },
   ];
-  if (filedUpTo > 1) {
-    const past = ([1, 2, 3] as const).filter((q) => q < filedUpTo);
+  const past = ([1, 2, 3] as const).filter((q) => q < filedUpTo && q >= startQuarterOf(tax));
+  if (past.length > 0) {
     steps.push({
       key: 'filed',
-      title: past.length === 1 ? tr('Q1: paid or not?') : tr('Q1–Q{n}: paid or not?', { n: past.length }),
+      title:
+        past.length === 1
+          ? tr('Q{q}: paid or not?', { q: past[0] })
+          : tr('Q{a}–Q{b}: paid or not?', { a: past[0], b: past[past.length - 1] }),
       done: past.every((q) => !!tax.filed[q]),
     });
   }

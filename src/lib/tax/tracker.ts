@@ -25,6 +25,10 @@ export type TaxSettings = {
   /** Professional with 70%+ of last year's professional income under retención. */
   seventyPercentRule: YesNoUnsure;
   startedAfterQ1: YesNoUnsure;
+  /** With startedAfterQ1 'yes': the first quarter of the year in which the activity existed. */
+  startQuarter?: 2 | 3 | 4;
+  /** Tax home in País Vasco or Navarra: income tax is run by the foral treasuries, not the AEAT. */
+  foral?: YesNoUnsure;
   /**
    * Where Modelo 130 income comes from: the autónomo's income line in the budget, or the invoices
    * (issued or logged). With invoices, the retenciones on them fill box 06 by themselves.
@@ -32,6 +36,11 @@ export type TaxSettings = {
   incomeFrom?: 'budget' | 'invoices';
   /** IVA regime: general (files Modelo 303), exempt activity, recargo de equivalencia, or módulos. */
   ivaRegime?: IvaRegime;
+  /**
+   * Pays a reduced cuota de autónomo (tarifa plana, pluriactividad bonus, other bonificaciones): the
+   * bracket comparison doesn't apply, because the bracket minimum isn't what is owed.
+   */
+  reducedCuota?: boolean;
   /** IVA to offset carried from last year (cuotas a compensar, box 110 of the first 303). */
   ivaCarryIn?: Cents;
 };
@@ -62,10 +71,16 @@ export function blockers(s: TaxSettings, year: number): Blocker[] {
       title: 'Agricultural activity isn’t supported',
       detail: 'Agricultural, livestock, forestry or fishing activity uses other boxes of the form.',
     });
-  if (s.startedAfterQ1 !== 'no')
+  if (s.foral && s.foral !== 'no')
     out.push({
-      title: 'Starting mid-year isn’t supported yet',
-      detail: 'If you registered as autónomo after the first quarter, quarters before that don’t exist.',
+      title: 'País Vasco and Navarra aren’t supported',
+      detail:
+        'There, income tax and IVA are run by the Haciendas Forales (Álava, Bizkaia, Gipuzkoa, Navarra) with their own forms and rules, not the AEAT’s Modelo 130.',
+    });
+  if (s.startedAfterQ1 === 'unsure' || (s.startedAfterQ1 === 'yes' && !s.startQuarter))
+    out.push({
+      title: 'Which quarter did you start in?',
+      detail: 'If you registered as autónomo after March, choose the quarter you started in, so earlier quarters count as not filed.',
     });
   if (s.seventyPercentRule === 'yes')
     out.push({
@@ -90,7 +105,12 @@ export function defaultPeriod(today: Date): { year: number; quarter: Quarter } {
   return { year, quarter: quarterOf(key) };
 }
 
-export type QuarterSource = 'filed' | 'estimated';
+export type QuarterSource = 'filed' | 'estimated' | 'notRegistered';
+
+/** First quarter with activity this year (1 unless the autónomo started after March). */
+export const startQuarterOf = (s: TaxSettings): Quarter => (s.startedAfterQ1 === 'yes' && s.startQuarter ? s.startQuarter : 1);
+
+const startMonthOf = (year: number, q: Quarter) => `${year}-${String((q - 1) * 3 + 1).padStart(2, '0')}`;
 
 export type TrackerResult = {
   year: number;
@@ -107,6 +127,8 @@ export type TrackerResult = {
   prevYearUnsure: boolean;
   /** Set when income and expenses up to an earlier quarter come from that quarter's filed form. */
   seededFrom?: { quarter: 1 | 2 | 3; throughMonth: string };
+  /** The activity hadn't started in this quarter: nothing to file. */
+  beforeStart?: boolean;
 };
 
 /** Year-to-date totals taken from a filed form: income and expenses up to the end of its quarter. */
@@ -151,6 +173,7 @@ export function seedBefore(s: TaxSettings, year: number, quarter: Quarter): Seed
  * With a seed, the months up to the seed's quarter come from the filed form instead of the app's data.
  */
 export function totalsUpTo(data: BudgetData, s: TaxSettings, year: number, lastMonth: string, seed?: Seed) {
+  const firstMonth = startMonthOf(year, startQuarterOf(s));
   const useSeed = seed && seed.throughMonth <= lastMonth ? seed : undefined;
   let income = useSeed?.income ?? 0;
   let expenses = useSeed?.expenses ?? 0;
@@ -159,6 +182,7 @@ export function totalsUpTo(data: BudgetData, s: TaxSettings, year: number, lastM
   for (let m = 1; m <= 12; m++) {
     const key = `${year}-${String(m).padStart(2, '0')}`;
     if (key > lastMonth) break;
+    if (key < firstMonth) continue; // before the activity started
     months.push(key);
     if (useSeed && key <= useSeed.throughMonth) continue;
     const rec = data.months[key];
@@ -171,7 +195,7 @@ export function totalsUpTo(data: BudgetData, s: TaxSettings, year: number, lastM
     expenses += [...rec.expenses, ...rec.oneOffs].reduce((t, e) => t + irpfExpense(e, s.ivaRegime ?? 'general'), 0);
   }
   if (s.incomeFrom === 'invoices') {
-    const from = useSeed ? nextMonthStart(useSeed.throughMonth) : `${year}-01-01`;
+    const from = useSeed ? nextMonthStart(useSeed.throughMonth) : `${firstMonth}-01`;
     if (from <= `${lastMonth}-31`) income += invoiceIncome(data, from, `${lastMonth}-31`).base;
   }
   return { income, expenses, months, missing };
@@ -189,6 +213,25 @@ export function retencionesUpTo(data: BudgetData, s: TaxSettings, year: number, 
 }
 
 /**
+ * Retenciones for an earlier quarter when they were typed in as one year-to-date total: shared out
+ * in proportion to income (exact when the same retención % applies all year). Without this, an earlier
+ * quarter estimated with no retenciones has a box 07 that is too high, box 05 grows by the same amount
+ * and the retenciones end up counted twice.
+ */
+export function typedRetencionesShare(total: Cents, incomeThen: Cents, incomeNow: Cents): Cents {
+  if (total <= 0 || incomeNow <= 0 || incomeThen <= 0) return 0;
+  return Math.round((total * Math.min(incomeThen, incomeNow)) / incomeNow);
+}
+
+const zeroResult = (): Modelo130Result => ({
+  allowance: 0,
+  allowanceRule: 'Activity not started yet',
+  rate: 0.2,
+  box01: 0, box02: 0, box03: 0, box04: 0, box05: 0, box06: 0, box07: 0, box12: 0, box13: 0, box14: 0,
+  box15: 0, box16: 0, box17: 0, box18: 0, box19: 0, toPay: 0, toDeductLater: 0,
+});
+
+/**
  * Live estimate for `quarter`: counts months up to today if the quarter is still running.
  * Earlier quarters use the filed figures when given, otherwise they're estimated from the app's data.
  */
@@ -202,8 +245,27 @@ export function trackQuarter(
   const currentMonth = monthKey(today);
   const previous: FiledQuarter[] = [];
   const previousSources: QuarterSource[] = [];
-  const prevYearNetIncome =
-    s.prevYear.kind === 'amount' ? s.prevYear.amount : null; // 'none' and 'unsure' both give no minoración
+  // No activity last year counts as 0 € (full €100 minoración); 'unsure' applies none.
+  const prevYearNetIncome = s.prevYear.kind === 'amount' ? s.prevYear.amount : s.prevYear.kind === 'none' ? 0 : null;
+  const start = startQuarterOf(s);
+  const quarterEnd = `${year}-${String(quarter * 3).padStart(2, '0')}`;
+  const lastMonth = currentMonth < quarterEnd ? currentMonth : quarterEnd;
+  if (quarter < start)
+    return {
+      year,
+      quarter,
+      result: zeroResult(),
+      income: 0,
+      expenses: 0,
+      months: [],
+      missingMonths: [],
+      previousSources: Array.from({ length: quarter - 1 }, () => 'notRegistered' as const),
+      prevYearUnsure: false,
+      beforeStart: true,
+    };
+  // Year-to-date retenciones typed in, and the income they go with, for sharing them out over earlier quarters.
+  const typedTotal = s.incomeFrom !== 'invoices' ? s.retenciones : 0;
+  const incomeNow = typedTotal > 0 ? totalsUpTo(data, s, year, lastMonth, seedBefore(s, year, quarter)).income : 0;
   const common = {
     year,
     simplified: s.method === 'simplificada',
@@ -213,6 +275,12 @@ export function trackQuarter(
   const rateFor = (q: Quarter) => s.reducedRate === 'ceutaMelilla' || (s.reducedRate === 'laPalma' && q >= 3);
 
   for (let q = 1 as Quarter; q < quarter; q = (q + 1) as Quarter) {
+    if (q < start) {
+      // No Modelo 130 existed for this quarter.
+      previous.push({ box07: 0, box15: 0, box16: 0, box19: 0 });
+      previousSources.push('notRegistered');
+      continue;
+    }
     const filed = s.filed[q as 1 | 2 | 3];
     if (filed) {
       previous.push(filed);
@@ -225,7 +293,10 @@ export function trackQuarter(
       quarter: q,
       income: t.income,
       expenses: t.expenses,
-      retenciones: s.incomeFrom === 'invoices' ? retencionesUpTo(data, s, year, `${year}-${String(q * 3).padStart(2, '0')}`) : 0,
+      retenciones:
+        s.incomeFrom === 'invoices'
+          ? retencionesUpTo(data, s, year, `${year}-${String(q * 3).padStart(2, '0')}`)
+          : typedRetencionesShare(typedTotal, t.income, incomeNow),
       reducedRate: rateFor(q),
       previous: [...previous],
     });
@@ -233,8 +304,6 @@ export function trackQuarter(
     previousSources.push('estimated');
   }
 
-  const quarterEnd = `${year}-${String(quarter * 3).padStart(2, '0')}`;
-  const lastMonth = currentMonth < quarterEnd ? currentMonth : quarterEnd;
   const seed = seedBefore(s, year, quarter);
   const t = totalsUpTo(data, s, year, lastMonth, seed);
   const result = computeModelo130({

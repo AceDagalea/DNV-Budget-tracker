@@ -62,9 +62,12 @@ export default function Modelo130Import() {
       return setStep({ at: 'error', message: e instanceof ScanError ? e.message : 'That file could not be opened.' });
     }
     if (file === 'cancel') return;
+    // Stage markers in the Expo terminal (dev only), to see how far an import gets if the app closes.
+    if (__DEV__) console.log('[import] picked', file ? { pdf: file.pdf, scheme: file.uri.split(':')[0] } : 'sample');
     setStep({ at: 'scanning' });
     try {
       const form = await scanModelo130(file, mode, config);
+      if (__DEV__) console.log('[import] read ok', { year: form.year, quarter: form.quarter });
       setYear(form.year);
       setQuarter(form.quarter && form.quarter < 4 ? (String(form.quarter) as '1' | '2' | '3') : undefined);
       setComplementaria(form.complementaria);

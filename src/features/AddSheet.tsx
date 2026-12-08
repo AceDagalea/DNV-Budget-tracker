@@ -9,6 +9,7 @@ import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, partne
 import { CATEGORIES, SUGGESTIONS, guessCategory, guessIvaRate } from '../lib/categories';
 import { centsToKeypad, formatEuro, keypadDisplay, parseAmount } from '../lib/money';
 import { tr } from '../i18n';
+import { recoversInputTax } from '../lib/tax/iva';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { MonthButton, YearMonthGrid } from '../ui/MonthGrid';
@@ -89,7 +90,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     return names;
   }, [record]);
   const showBusiness = kind !== 'incomes' && (!!tax.autonomoIncome || tax.incomeFrom === 'invoices' || !!editing?.deductiblePercent);
-  const showIva = showBusiness && (tax.ivaRegime ?? 'general') === 'general';
+  const showIva = showBusiness && recoversInputTax(tax.ivaRegime ?? 'general');
 
   const suggestions = useMemo(() => {
     const recent = recentItems(data, kind, 6).map((i) => ({
