@@ -13,6 +13,7 @@ import { CuotaView } from '../../features/tax/CuotaView';
 import { Modelo303View } from '../../features/tax/Modelo303View';
 import { NextDeadline } from '../../features/tax/NextDeadline';
 import { YearView } from '../../features/tax/YearView';
+import { Step, StepKey, setupSteps } from '../../features/tax/setup';
 import { tr } from '../../i18n';
 import { Card, Chip, Hero, OutlineButton, PageTitle, Screen, Seg, T, ToggleRow, pressedStyle, selectedBox, softBox } from '../../ui/kit';
 import { TAP_MIN, fonts, radius, taxText, useTheme } from '../../ui/theme';
@@ -281,27 +282,6 @@ function Modelo130View() {
       </T>
     </>
   );
-}
-
-type StepKey = 'income' | 'iva' | 'profit' | 'filed';
-type Step = { key: StepKey; title: string; done: boolean };
-
-/** The setup as numbered steps. Only reads the settings: whether each step is done comes from what's already saved. */
-function setupSteps(tax: TaxSettings, filedUpTo: Quarter): Step[] {
-  const steps: Step[] = [
-    { key: 'income', title: tr('Choose your self-employed income'), done: tax.incomeFrom === 'invoices' || !!tax.autonomoIncome },
-    { key: 'iva', title: tr('Tell us about IVA'), done: tax.ivaRegime !== undefined },
-    { key: 'profit', title: tr('How your tax is worked out'), done: tax.prevYear.kind !== 'unsure' },
-  ];
-  if (filedUpTo > 1) {
-    const past = ([1, 2, 3] as const).filter((q) => q < filedUpTo);
-    steps.push({
-      key: 'filed',
-      title: past.length === 1 ? tr('Q1: paid or not?') : tr('Q1–Q{n}: paid or not?', { n: past.length }),
-      done: past.every((q) => !!tax.filed[q]),
-    });
-  }
-  return steps;
 }
 
 function Tick({ size = 28 }: { size?: number }) {

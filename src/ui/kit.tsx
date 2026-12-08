@@ -19,19 +19,46 @@ export const NAV_HEIGHT = shape.navHeight;
 /** Bottom padding for every scrolling screen: nav height + 32, plus the phone's gesture bar (added in Screen). */
 export const TAB_BAR_SPACE = NAV_HEIGHT + 32;
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+/**
+ * Two columns on a computer, one column on a phone (left first). `narrowLeft` makes the left column the
+ * smaller side panel. The columns wrap under each other when the window gets narrow.
+ */
+export function Columns({ left, right, narrowLeft }: { left: ReactNode; right: ReactNode; narrowLeft?: boolean }) {
+  const wide = useWide();
+  if (!wide)
+    return (
+      <>
+        {left}
+        {right}
+      </>
+    );
+  const big = { flexGrow: 3, flexBasis: 460, gap: 20, minWidth: 0 };
+  const small = { flexGrow: 2, flexBasis: 340, gap: 20, minWidth: 0 };
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
+      <View style={narrowLeft ? small : big}>{left}</View>
+      <View style={narrowLeft ? big : small}>{right}</View>
+    </View>
+  );
+}
+
+/** Pressable style on the web when the mouse is over it (react-native-web adds `hovered`). */
+export const isHovered = (st: object) => !!(st as { hovered?: boolean }).hovered;
+
+/** A scrolling page. `max` widens the centred column on computers (the web Overview uses a wide grid). */
+export function Screen({ children, scroll = true, max = PAGE_MAX }: { children: ReactNode; scroll?: boolean; max?: number }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useWide();
   // On a wide screen there's no floating tab bar, and the page is a centred column.
   const pad = wide
-    ? { paddingTop: 32, paddingBottom: 48, paddingHorizontal: 32, width: '100%' as const, maxWidth: PAGE_MAX, alignSelf: 'center' as const }
+    ? { paddingTop: 40, paddingBottom: 64, paddingHorizontal: 40, width: '100%' as const, maxWidth: max, alignSelf: 'center' as const }
     : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE, paddingHorizontal: shape.screenPad };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.page }, pad]}>{children}</View>;
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.page }}
-      contentContainerStyle={[pad, { gap: 12 }]}
+      contentContainerStyle={[pad, { gap: wide ? 20 : 12 }]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
@@ -151,7 +178,7 @@ export function Hero({ children, style, strip }: { children: ReactNode; style?: 
   const flat = (StyleSheet.flatten(style) ?? {}) as ViewStyle;
   // Box placement stays on the card; padding and layout go on the body, so the strip runs edge to edge.
   const outer: Record<string, unknown> = {};
-  const body: Record<string, unknown> = { padding: 20 };
+  const body: Record<string, unknown> = { padding: 20, flexGrow: 1 };
   for (const [k, v] of Object.entries(flat)) {
     const onCard = /^(margin|width|minWidth|maxWidth|flex$|flexGrow|flexShrink|flexBasis|alignSelf|borderRadius|backgroundColor)/.test(k);
     (onCard ? outer : body)[k as never] = v as never;

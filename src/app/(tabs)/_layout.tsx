@@ -7,7 +7,7 @@ import { useAddSheet } from '../../features/AddSheet';
 import { useBudget } from '../../state/BudgetContext';
 import { useSync } from '../../state/SyncContext';
 import { Icon } from '../../ui/Icon';
-import { NAV_HEIGHT, T } from '../../ui/kit';
+import { NAV_HEIGHT, T, isHovered } from '../../ui/kit';
 import { Lockup } from '../../ui/Logo';
 import { SIDEBAR_WIDTH, useWide } from '../../ui/layout';
 import { fonts, useTheme } from '../../ui/theme';
@@ -99,7 +99,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
   );
 }
 
-/** Sidebar for wide screens (the web app on a computer). Same tabs, plus a big Add button and the sync state. */
+/** Sidebar for computers (the web app): Tinta, with the logo, the pages, an Add spending button and the sync state. */
 function SideBar({ state, navigateToTab }: BottomTabBarProps) {
   const { c } = useTheme();
   const openSheet = useAddSheet();
@@ -113,33 +113,38 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
   }[sync.status.kind];
   const syncOk = sync.status.kind === 'ready' && !sync.error;
   return (
-    <View style={{ width: SIDEBAR_WIDTH, backgroundColor: c.bar, paddingVertical: 24, paddingHorizontal: 14, gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, marginBottom: 18 }}>
-        <Lockup size={26} onDark />
+    <View style={{ width: SIDEBAR_WIDTH, backgroundColor: c.bar, paddingVertical: 28, paddingHorizontal: 16, gap: 4 }} accessibilityRole="navigation">
+      {/* Clear space around the logo: at least a quarter of its width. */}
+      <View style={{ paddingHorizontal: 10, paddingBottom: 24 }}>
+        <Lockup size={28} onDark />
       </View>
       <Pressable
-        onPress={() => openSheet()}
-        style={({ pressed }) => ({
+        onPress={() => openSheet({ kind: 'oneOffs' })}
+        style={(st) => ({
           flexDirection: 'row',
           alignItems: 'center',
+          justifyContent: 'center',
           gap: 10,
-          backgroundColor: c.accent,
+          minHeight: 52,
+          backgroundColor: c.cta,
           borderRadius: 14,
-          paddingVertical: 12,
           paddingHorizontal: 14,
-          marginBottom: 14,
-          opacity: pressed ? 0.85 : 1,
+          marginBottom: 20,
+          opacity: st.pressed ? 0.85 : 1,
+          // A slightly deeper saffron on hover.
+          filter: isHovered(st) ? 'brightness(0.95)' : undefined,
         })}
         accessibilityRole="button"
-        accessibilityLabel="Add"
+        accessibilityLabel={tr('Add spending')}
       >
-        <Icon name="plus" color="#fff" size={20} strokeWidth={2.6} />
-        <T style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: '#fff' }}>{tr('Add')}</T>
+        <Icon name="plus" color={c.onCta} size={22} strokeWidth={2.8} />
+        <T style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: c.onCta }}>{tr('Add spending')}</T>
       </Pressable>
       {state.routes.map((route, index) => {
         const meta = TABS[route.name];
         if (!meta) return null;
         const focused = state.index === index;
+        const label = route.name === 'index' ? 'Overview' : meta.label;
         return (
           <Pressable
             key={route.key}
@@ -147,32 +152,41 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
             style={(st) => ({
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 12,
-              paddingVertical: 11,
-              paddingHorizontal: 12,
+              gap: 14,
+              minHeight: 52,
+              paddingHorizontal: 14,
               borderRadius: 12,
-              // react-native-web adds `hovered` for the mouse.
-              backgroundColor: focused ? c.onBar + '1A' : (st as { hovered?: boolean }).hovered || st.pressed ? c.onBar + '0D' : 'transparent',
+              backgroundColor: focused ? 'rgba(242,178,51,0.14)' : isHovered(st) || st.pressed ? 'rgba(255,255,255,0.08)' : 'transparent',
             })}
-            accessibilityRole="tab"
+            accessibilityRole="link"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={meta.label}
+            aria-current={focused ? 'page' : undefined}
+            accessibilityLabel={tr(label)}
           >
-            <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={21} />
-            <T style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
+            {focused && <View style={{ position: 'absolute', left: 0, top: 12, bottom: 12, width: 4, borderRadius: 2, backgroundColor: c.cta }} />}
+            <Icon name={meta.icon} color={focused ? c.cta : c.onBarMuted} size={22} strokeWidth={focused ? 2.4 : 2} />
+            <T style={{ fontFamily: focused ? fonts.bodyBold : fonts.bodySemi, fontSize: 16, color: focused ? c.cta : c.onBar }}>{tr(label)}</T>
           </Pressable>
         );
       })}
       <View style={{ flex: 1 }} />
       <Pressable
         onPress={() => router.push('/account')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: c.onBar + '0D' }}
+        style={(st) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          minHeight: 52,
+          paddingHorizontal: 14,
+          borderRadius: 12,
+          backgroundColor: isHovered(st) ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.06)',
+        })}
         accessibilityRole="button"
         accessibilityLabel={`${tr('Account & sync')}: ${syncText}`}
       >
-        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: syncOk ? c.save : c.onBarMuted }} />
-        <T style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: c.onBar, flex: 1 }}>{syncText}</T>
-        <Icon name="sync" color={c.onBarMuted} size={16} />
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: syncOk ? '#5FD08F' : c.onBarMuted }} />
+        <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: c.onBar, flex: 1 }}>{syncText}</T>
+        <Icon name="sync" color={c.onBarMuted} size={18} />
       </Pressable>
     </View>
   );

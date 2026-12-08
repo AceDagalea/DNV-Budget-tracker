@@ -17,6 +17,7 @@ import { Icon } from '../../ui/Icon';
 import { useWide } from '../../ui/layout';
 import { Avatar, Card, Hero, IconButton, OutlineButton, PageTitle, PillLight, PrimaryButton, Ring, Screen, SectionHead, T, pressedStyle } from '../../ui/kit';
 import { Lockup } from '../../ui/Logo';
+import { Overview } from '../../features/web/Overview';
 import { TAP_MIN, cardShadow, fonts, personColor, radius, taxText, useTheme } from '../../ui/theme';
 
 /** Bills on the blue hero ring: a light blue that still shows against the track. */
@@ -55,6 +56,9 @@ export default function Home() {
   const unpaid = (data.invoices ?? []).filter((i) => i.status === 'issued' && !i.paidDate);
   const unpaidSum = unpaid.reduce((t, i) => t + invoiceTotals(i).toPay, 0);
   const goals = data.goals ?? [];
+
+  // On a computer the web app shows a dashboard instead of the phone column.
+  if (wide) return <Overview />;
 
   return (
     <Screen>
