@@ -287,6 +287,17 @@ export function history(data: BudgetData): (MonthSummary & { cumulativeSavings: 
 }
 
 /** Validate data loaded from storage; returns empty data if it's unreadable. */
+/** Whether saved data can be read. Data that can't is kept aside rather than overwritten. */
+export function storedIsReadable(raw: string | null): boolean {
+  if (!raw) return true;
+  try {
+    const parsed = JSON.parse(raw);
+    return !!parsed && parsed.version === 1 && !!parsed.months && typeof parsed.months === 'object';
+  } catch {
+    return false;
+  }
+}
+
 export function parseStored(raw: string | null): BudgetData {
   if (!raw) return emptyData();
   try {

@@ -39,3 +39,14 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# secrets: never commit these (Worker secrets go in with `wrangler secret put`)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+*.keystore
+google-services.json
+GoogleService-Info.plist

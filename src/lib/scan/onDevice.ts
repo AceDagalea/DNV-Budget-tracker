@@ -9,7 +9,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { File } from 'expo-file-system';
 
-import { extractPdfText, linesOf } from '../pdf/text';
+import { MAX_PDF_BYTES, extractPdfText, linesOf } from '../pdf/text';
 import type { OcrLine } from '../receipts/receiptText';
 import { ScanError } from './common';
 
@@ -101,6 +101,7 @@ async function readBytes(uri: string): Promise<Uint8Array> {
 /** The text of a PDF, line by line in reading order, plus any form field values. */
 export async function readPdfText(uri: string): Promise<{ lines: string[]; fields: { name: string; value: string }[] }> {
   const bytes = await readBytes(uri);
+  if (bytes.length > MAX_PDF_BYTES) throw new ScanError('This PDF is too large. A Modelo 130 from the Tax Agency is much smaller.', 'unreadable');
   try {
     const text = extractPdfText(bytes);
     return { lines: linesOf(text.runs).map((l) => l.text), fields: text.fields };

@@ -7,7 +7,7 @@
  * Supports: classic and compressed (object stream) objects, FlateDecode, ToUnicode maps,
  * one- and two-byte fonts, form XObjects, and AcroForm field values.
  */
-import { inflate } from 'pako';
+import { Inflate } from 'pako';
 
 export type TextRun = { page: number; x: number; y: number; size: number; text: string };
 export type PdfText = { runs: TextRun[]; fields: { name: string; value: string }[] };
@@ -249,11 +249,32 @@ class PdfFile {
   }
 }
 
+/**
+ * The most one compressed stream may grow to. A Modelo 130 page is well under 1 MB; this stops a
+ * hostile PDF (a "zip bomb") from filling the phone's memory and crashing the app.
+ */
+export const MAX_STREAM_BYTES = 16 * 1024 * 1024;
+
+/** pako's inflate, but it gives up once the output passes MAX_STREAM_BYTES. */
+function inflateCapped(input: Uint8Array): Uint8Array | undefined {
+  const inflator = new Inflate();
+  const keep = inflator.onData.bind(inflator);
+  let total = 0;
+  inflator.onData = (chunk) => {
+    total += (chunk as Uint8Array).byteLength;
+    if (total > MAX_STREAM_BYTES) throw new Error('Compressed stream too large');
+    keep(chunk);
+  };
+  inflator.push(input);
+  if (inflator.err) throw new Error(String(inflator.msg || 'Bad compressed data'));
+  return inflator.result as Uint8Array | undefined;
+}
+
 /** Inflate, allowing for the stray end-of-line some writers leave before `endstream`. */
 function flate(data: string): string {
   for (const d of [data, data.replace(/[\r\n]+$/, '')]) {
     try {
-      const out = inflate(toBytes(d));
+      const out = inflateCapped(toBytes(d));
       if (out) return toBinary(out);
     } catch {
       // try the next
@@ -353,7 +374,11 @@ const mul = (m: Matrix, n: Matrix): Matrix => [
 const ID: Matrix = [1, 0, 0, 1, 0, 0];
 
 /** Extract text runs (with positions) and form field values from a PDF. */
+/** Bigger than any Modelo 130 (about 100 KB). Larger files are refused rather than parsed. */
+export const MAX_PDF_BYTES = 20 * 1024 * 1024;
+
 export function extractPdfText(bytes: Uint8Array): PdfText {
+  if (bytes.length > MAX_PDF_BYTES) throw new Error('PDF too large');
   const s = toBinary(bytes);
   if (!s.startsWith('%PDF')) throw new Error('Not a PDF');
   const pdf = new PdfFile(s);

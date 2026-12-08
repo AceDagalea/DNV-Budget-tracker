@@ -3,7 +3,7 @@ import { join } from 'path';
 import { deflate } from 'pako';
 
 import { modelo130FromLines } from '../../tax/modelo130Text';
-import { extractPdfText, linesOf } from '../text';
+import { MAX_PDF_BYTES, extractPdfText, linesOf } from '../text';
 
 const fixture = (name: string) => new Uint8Array(readFileSync(join(__dirname, 'fixtures', name)));
 const read = (name: string) => {
@@ -63,5 +63,23 @@ describe('reading a Modelo 130 PDF on the phone', () => {
 
   it('rejects a file that is not a PDF', () => {
     expect(() => extractPdfText(new TextEncoder().encode('hello'))).toThrow();
+  });
+
+  it('skips a compressed stream that would grow too large (a "zip bomb"), without crashing', () => {
+    // 40 MB of zeros compresses to about 40 KB.
+    const bomb = deflate(new Uint8Array(40 * 1024 * 1024));
+    const latin = (b: Uint8Array) => Array.from(b, (x) => String.fromCharCode(x)).join('');
+    const pdf =
+      '%PDF-1.5\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n' +
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n' +
+      '3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj\n' +
+      `4 0 obj << /Filter /FlateDecode /Length ${bomb.length} >> stream\n${latin(bomb)}\nendstream endobj\n%%EOF`;
+    expect(extractPdfText(Uint8Array.from(pdf, (c) => c.charCodeAt(0))).runs).toEqual([]);
+  });
+
+  it('refuses a file over the size limit', () => {
+    const big = new Uint8Array(MAX_PDF_BYTES + 1);
+    big.set(new TextEncoder().encode('%PDF-1.5'));
+    expect(() => extractPdfText(big)).toThrow('PDF too large');
   });
 });
