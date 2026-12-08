@@ -10,7 +10,7 @@ import { useBudget } from '../state/BudgetContext';
 import { Choice, Field, TextField } from '../ui/fields';
 import { Card, IconButton, PrimaryButton, Screen, T, softBox } from '../ui/kit';
 import { useToast } from '../ui/Toast';
-import { useTheme } from '../ui/theme';
+import { taxText, useTheme } from '../ui/theme';
 
 const FREE_MODES: { value: ScannerMode; label: string }[] = [
   { value: 'free', label: 'On my phone (free)' },
@@ -64,7 +64,7 @@ export default function ScanSetup() {
         </Field>
         <T v="sub">{HELP[config.mode]}</T>
         {config.mode === 'free' && !ocrAvailable() && (
-          <T v="sub" color={c.tax}>
+          <T v="sub" color={taxText(c)}>
             This copy of the app (Expo Go) can read PDFs but not photos. Photos need the Autónomo+ test build.
           </T>
         )}

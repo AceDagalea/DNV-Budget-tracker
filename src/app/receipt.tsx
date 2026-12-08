@@ -16,7 +16,7 @@ import { Icon } from '../ui/Icon';
 import { AmountField, Field, TextField } from '../ui/fields';
 import { Card, Chip, IconButton, OutlineButton, Pill, PrimaryButton, Screen, T, softBox } from '../ui/kit';
 import { useToast } from '../ui/Toast';
-import { cardShadow, fonts, personColor, useTheme } from '../ui/theme';
+import { cardShadow, fonts, personColor, taxText, useTheme } from '../ui/theme';
 
 type Step =
   | { at: 'start' }
@@ -150,7 +150,7 @@ export default function ReceiptScreen() {
       <T v="title" style={{ flex: 1 }}>
         Scan receipt
       </T>
-      {mode && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={c.tax} bg={c.taxSoft} />}
+      {mode && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={taxText(c)} bg={c.taxSoft} />}
     </View>
   );
 
@@ -213,7 +213,7 @@ export default function ReceiptScreen() {
   return (
     <Screen>
       {header}
-      {!step.uri && <Chip label="Sample receipt: not read from your photo" color={c.tax} bg={c.taxSoft} />}
+      {!step.uri && <Chip label="Sample receipt: not read from your photo" color={taxText(c)} bg={c.taxSoft} />}
       {mode === 'free' && step.uri && (
         <T v="sub">Read on your phone. Check the lines against the receipt and fix anything that came out wrong.</T>
       )}

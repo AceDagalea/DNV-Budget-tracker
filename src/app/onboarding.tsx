@@ -121,7 +121,7 @@ export default function Onboarding() {
               <T v="label" color={c.onPineMuted}>
                 Bienvenido a Autónomo+
               </T>
-              <T v="big" color="#fff" style={{ fontSize: 34 }}>
+              <T v="title" color="#fff" style={{ fontSize: 32, lineHeight: 38, marginTop: 4 }}>
                 Your money and taxes, sorted.
               </T>
               <T color={c.onPine} style={{ marginTop: 8 }}>

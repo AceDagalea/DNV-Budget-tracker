@@ -16,7 +16,7 @@ import { Icon } from '../ui/Icon';
 import { Choice } from '../ui/fields';
 import { Card, Chip, IconButton, OutlineButton, PrimaryButton, Screen, T, softBox } from '../ui/kit';
 import { useToast } from '../ui/Toast';
-import { cardShadow, fonts, useTheme } from '../ui/theme';
+import { cardShadow, fonts, taxText, useTheme } from '../ui/theme';
 
 type Step = { at: 'start' } | { at: 'scanning' } | { at: 'error'; message: string } | { at: 'review' };
 
@@ -116,7 +116,7 @@ export default function Modelo130Import() {
       <T v="title" style={{ flex: 1 }} numberOfLines={1} adjustsFontSizeToFit>
         Import Modelo 130
       </T>
-      {mode && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={c.tax} bg={c.taxSoft} />}
+      {mode && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={taxText(c)} bg={c.taxSoft} />}
     </View>
   );
 
@@ -175,7 +175,7 @@ export default function Modelo130Import() {
   return (
     <Screen>
       {header}
-      {mode === 'sample' && <Chip label="Sample form: not read from your file" color={c.tax} bg={c.taxSoft} />}
+      {mode === 'sample' && <Chip label="Sample form: not read from your file" color={taxText(c)} bg={c.taxSoft} />}
 
       <Card style={{ gap: 12 }}>
         <View>

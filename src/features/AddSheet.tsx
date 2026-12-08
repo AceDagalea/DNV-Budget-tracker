@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, partnerOn, parsePercent, recentItems } from '../lib/budget';
 import { CATEGORIES, SUGGESTIONS, guessCategory } from '../lib/categories';
-import { formatEuro, parseAmount } from '../lib/money';
+import { centsToKeypad, formatEuro, keypadDisplay, parseAmount } from '../lib/money';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { MonthButton, YearMonthGrid } from '../ui/MonthGrid';
@@ -30,9 +31,14 @@ const KIND_HINT: Record<ListKind, string> = {
   incomes: 'Monthly income, per person',
 };
 
-function centsToKeypad(cents: number): string {
-  const s = (cents / 100).toFixed(2).replace('.', ',');
-  return s.endsWith(',00') ? s.slice(0, -3) : s.replace(/(,\d)0$/, '$1');
+/** A light tap on supported phones. Never throws. */
+function tap(kind: 'light' | 'success' | 'warning' = 'light') {
+  if (Platform.OS === 'web') return;
+  const p =
+    kind === 'light'
+      ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+      : Haptics.notificationAsync(kind === 'success' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+  p.catch(() => {});
 }
 
 export function AddSheetProvider({ children }: { children: ReactNode }) {
@@ -92,6 +98,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
   }, [data, kind]);
 
   const press = (k: string) => {
+    tap();
     setShake(null);
     if (k === 'back') return setAmount((a) => a.slice(0, -1));
     if (k === ',') return setAmount((a) => (a.includes(',') ? a : (a || '0') + ','));
@@ -102,15 +109,20 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     });
   };
 
+  const fail = (msg: string) => {
+    tap('warning');
+    setShake(msg);
+  };
+
   const save = () => {
     const cents = parseAmount(amount || '0');
-    if (!cents || cents <= 0) return setShake('Enter an amount');
+    if (!cents || cents <= 0) return fail('Enter an amount');
     const finalName = name.trim();
-    if (!finalName) return setShake(kind === 'incomes' ? 'Add whose income it is' : 'Add what it was');
+    if (!finalName) return fail(kind === 'incomes' ? 'Add whose income it is' : 'Add what it was');
     let pct: number | undefined;
     if (kind !== 'incomes' && business !== null) {
       const p = business === -1 ? parsePercent(customPct) : business;
-      if (p === null) return setShake('Enter a business % from 1 to 100');
+      if (p === null) return fail('Enter a business % from 1 to 100');
       pct = p;
     }
     const item: LineItem = {
@@ -129,6 +141,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     // A month with no data yet starts like the Budget tab does: with the nearest month's incomes and bills.
     if (!data.months[month]) addMonth(month, kind === 'incomes' ? 'empty' : 'copy');
     saveItem(month, kind, item);
+    tap('success');
     onClose();
     const where = month !== currentMonth ? ` to ${monthLabel(month)}` : '';
     toast(`${editing ? 'Saved' : 'Added'} ${finalName} · ${formatEuro(cents)}${where}`, () => replaceData(before));
@@ -209,28 +222,33 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
 
           {editing?.receipt && editing.receipt.lines.length > 0 && <ReceiptLines receipt={editing.receipt} />}
 
-          <T
-            style={{
-              fontFamily: fonts.display,
-              fontSize: 52,
-              letterSpacing: -1.5,
-              textAlign: 'center',
-              color: shake === 'Enter an amount' ? c.tax : c.ink,
-              fontVariant: ['tabular-nums'],
-            }}
+          <View
+            style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: 4, paddingVertical: 4 }}
+            accessible
             accessibilityLabel={`Amount ${amount || '0'} euros`}
           >
-            <T
-              style={{
-                fontFamily: fonts.display,
-                fontSize: 26,
-                color: c.muted,
-              }}
-            >
+            <T style={{ fontFamily: fonts.displayBold, fontSize: 28, color: c.muted }} maxFontSizeMultiplier={1.2}>
               €
             </T>
-            {amount || '0'}
-          </T>
+            <T
+              style={{
+                fontFamily: fonts.number,
+                fontSize: 52,
+                letterSpacing: -2,
+                color: shake === 'Enter an amount' ? c.danger : amount ? c.ink : c.muted,
+              }}
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {keypadDisplay(amount)}
+            </T>
+          </View>
+          {shake === 'Enter an amount' && (
+            <T v="sub" color={c.danger} style={{ textAlign: 'center', marginTop: -8 }}>
+              Enter an amount
+            </T>
+          )}
 
           <View style={{ gap: 6 }}>
             {[
@@ -247,12 +265,14 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                     style={({ pressed }) => [
                       {
                         flex: 1,
-                        paddingVertical: 11,
+                        height: 52,
                         borderRadius: 14,
                         alignItems: 'center',
+                        justifyContent: 'center',
                         backgroundColor: pressed ? c.accentSoft : c.card,
                       },
                       cardShadow(c),
+                      pressed && { transform: [{ scale: 0.97 }] },
                     ]}
                     accessibilityRole="button"
                     accessibilityLabel={k === 'back' ? 'Delete digit' : k === ',' ? 'Decimal comma' : k}
@@ -260,7 +280,9 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                     {k === 'back' ? (
                       <Icon name="backspace" color={c.ink} size={22} />
                     ) : (
-                      <T style={{ fontFamily: fonts.displayBold, fontSize: 21 }}>{k}</T>
+                      <T style={{ fontFamily: fonts.bodySemi, fontSize: 22 }} maxFontSizeMultiplier={1.2}>
+                        {k}
+                      </T>
                     )}
                   </Pressable>
                 ))}

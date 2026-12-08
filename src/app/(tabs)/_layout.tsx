@@ -81,7 +81,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
             accessibilityLabel={meta.label}
           >
             <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={23} />
-            <T style={{ fontFamily: fonts.bodyBold, fontSize: 10.5, color: focused ? c.onBar : c.onBarMuted }}>{meta.label}</T>
+            <T style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: focused ? c.onBar : c.onBarMuted }}>{meta.label}</T>
           </Pressable>
         );
       })}

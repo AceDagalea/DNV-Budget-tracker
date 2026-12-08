@@ -9,7 +9,7 @@ import { filingWindow } from '../../lib/tax/modelo130';
 import { blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
 import { LogoMark } from '../../ui/Icon';
-import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, softBox } from '../../ui/kit';
+import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox } from '../../ui/kit';
 import { fonts, personColor, useTheme } from '../../ui/theme';
 
 export default function Home() {
@@ -140,7 +140,7 @@ export default function Home() {
           <SectionHead title="Coming up" />
           <Pressable
             onPress={() => router.navigate('/tax')}
-            style={{ ...softBox(c, c.taxSoft), flexDirection: 'row', alignItems: 'center', gap: 12 }}
+            style={({ pressed }) => [{ ...softBox(c, c.taxSoft), flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && pressedStyle]}
             accessibilityRole="button"
           >
             <View
@@ -152,11 +152,16 @@ export default function Home() {
               <T v="bold" style={{ fontSize: 14 }}>
                 Modelo 130 · Q{estimate.quarter}
               </T>
-              <T v="sub">Due {filingWindow(estimate.year, estimate.quarter).split('–')[1]} · estimate</T>
+              <T v="sub">Due {filingWindow(estimate.year, estimate.quarter).split('–')[1]}</T>
             </View>
-            <T v="amount" color={c.tax}>
-              {formatEuro(estimate.result.toPay)}
-            </T>
+            <View style={{ alignItems: 'flex-end' }}>
+              <T v="amount" style={{ fontSize: 16 }}>
+                {formatEuro(estimate.result.toPay)}
+              </T>
+              <T v="sub" style={{ fontSize: 12 }}>
+                estimate
+              </T>
+            </View>
           </Pressable>
         </>
       )}

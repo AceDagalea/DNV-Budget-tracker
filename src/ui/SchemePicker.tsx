@@ -28,10 +28,9 @@ export function SchemePicker() {
                 borderRadius: 16,
                 padding: 10,
                 gap: 8,
-                borderWidth: 2,
-                borderColor: on ? c.accent : 'transparent',
               },
               cardShadow(c),
+              { borderWidth: 2, borderColor: on ? c.accent : c.line },
             ]}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}

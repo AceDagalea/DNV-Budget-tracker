@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { StyleSheet } from 'react-native';
 
 export type Palette = {
   bg: string;
@@ -17,6 +18,8 @@ export type Palette = {
   saveSoft: string;
   tax: string;
   taxSoft: string;
+  /** Saffron dark enough to read as text on light backgrounds (filled in by palette()). */
+  taxInk?: string;
   ana: string;
   anaSoft: string;
   ian: string;
@@ -269,17 +272,43 @@ export const DEFAULT_SCHEME: SchemeId = 'mediterraneo';
 
 export function palette(scheme: SchemeId | undefined, isDark: boolean): Palette {
   const s = SCHEMES[scheme ?? DEFAULT_SCHEME] ?? SCHEMES[DEFAULT_SCHEME];
-  return isDark ? s.dark : s.light;
+  return isDark ? s.dark : { ...s.light, taxInk: darken(s.light.tax, 0.38) };
 }
 
+/** Mix a #RRGGBB colour towards black by `amount` (0–1). */
+function darken(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - amount));
+  return '#' + [ch(16), ch(8), ch(0)].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
+/** The saffron to use for text: darker in light mode so it passes contrast on white and cream. */
+export const taxText = (c: Palette) => c.taxInk ?? c.tax;
+
+/**
+ * Plus Jakarta Sans for headings, Inter for body text and money.
+ * Inter has true tabular figures, so amounts line up in lists.
+ */
 export const fonts = {
-  display: 'BricolageGrotesque_800ExtraBold',
-  displayBold: 'BricolageGrotesque_700Bold',
-  body: 'Manrope_500Medium',
-  bodySemi: 'Manrope_600SemiBold',
-  bodyBold: 'Manrope_700Bold',
-  bodyHeavy: 'Manrope_800ExtraBold',
+  display: 'PlusJakartaSans_800ExtraBold',
+  displayBold: 'PlusJakartaSans_700Bold',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  bodySemi: 'Inter_600SemiBold',
+  bodyBold: 'Inter_700Bold',
+  bodyHeavy: 'Inter_700Bold',
+  /** Big money figures: Inter's tight punctuation keeps "€3,688.50" compact. */
+  number: 'Inter_700Bold',
 };
+
+/** Spacing scale in points. Use these instead of one-off numbers. */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+
+/** Corner radii. */
+export const radius = { sm: 10, md: 14, lg: 20, xl: 24, pill: 999 } as const;
+
+/** Largest text scale for big hero numbers, so very large accessibility text can't break the layout. */
+export const MAX_SCALE_BIG = 1.3;
 
 export type Theme = { c: Palette; dark: boolean };
 
@@ -294,10 +323,13 @@ export function personColor(c: Palette, index: number): { solid: string; soft: s
   return { solid: extra, soft: extra + '26' };
 }
 
+/** Soft, low shadow plus a hairline edge: reads as a card without looking heavy. */
 export const cardShadow = (c: Palette) => ({
   shadowColor: c.shadow,
-  shadowOpacity: 0.08,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 3,
+  shadowOpacity: 0.06,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: c.line,
 });

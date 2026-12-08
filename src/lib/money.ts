@@ -60,3 +60,16 @@ export function formatEuroShort(cents: Cents): string {
 export function centsToInput(cents: Cents): string {
   return (cents / 100).toFixed(2);
 }
+
+/** Cents as keypad text: whole euros stay whole ("86"), anything with cents keeps both digits ("86,40", never "86,4"). */
+export function centsToKeypad(cents: number): string {
+  const s = (cents / 100).toFixed(2).replace('.', ',');
+  return s.endsWith(',00') ? s.slice(0, -3) : s;
+}
+
+/** Keypad text for display, with thousands grouped the Spanish way: "1234,5" -> "1.234,5". */
+export function keypadDisplay(amount: string): string {
+  const [whole, dec] = (amount || '0').split(',');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return dec === undefined ? grouped : `${grouped},${dec}`;
+}

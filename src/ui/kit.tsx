@@ -5,7 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { categoryById } from '../lib/categories';
 import { Icon } from './Icon';
-import { Palette, cardShadow, fonts, useTheme } from './theme';
+import { MAX_SCALE_BIG, Palette, cardShadow, fonts, radius, useTheme } from './theme';
+
+/** Pressed look shared by every tappable surface: a touch dimmer and a touch smaller. */
+export const pressedStyle = { opacity: 0.85, transform: [{ scale: 0.98 }] };
 
 /** Space the floating tab bar takes at the bottom of every tab screen. */
 export const TAB_BAR_SPACE = 110;
@@ -32,21 +35,23 @@ type Variant = 'title' | 'big' | 'h3' | 'body' | 'bold' | 'sub' | 'label' | 'amo
 export function T({ v = 'body', color, style, ...rest }: TextProps & { v?: Variant; color?: string }) {
   const { c } = useTheme();
   const base: Record<Variant, object> = {
-    title: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.6, color: c.ink },
-    big: { fontFamily: fonts.display, fontSize: 40, letterSpacing: -1.4, color: c.ink, fontVariant: ['tabular-nums'] },
-    h3: { fontFamily: fonts.displayBold, fontSize: 17, color: c.ink },
+    title: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.7, color: c.ink },
+    big: { fontFamily: fonts.number, fontSize: 38, letterSpacing: -1.4, color: c.ink },
+    h3: { fontFamily: fonts.displayBold, fontSize: 17, letterSpacing: -0.2, color: c.ink },
     body: { fontFamily: fonts.body, fontSize: 15, color: c.ink },
-    bold: { fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink },
-    sub: { fontFamily: fonts.body, fontSize: 13, color: c.muted },
-    label: { fontFamily: fonts.bodyHeavy, fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', color: c.muted },
-    amount: { fontFamily: fonts.bodyHeavy, fontSize: 15, color: c.ink, fontVariant: ['tabular-nums'] },
+    bold: { fontFamily: fonts.bodySemi, fontSize: 15, letterSpacing: -0.1, color: c.ink },
+    sub: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: c.muted },
+    label: { fontFamily: fonts.bodySemi, fontSize: 11.5, letterSpacing: 0.8, textTransform: 'uppercase', color: c.muted },
+    amount: { fontFamily: fonts.bodySemi, fontSize: 15, letterSpacing: -0.2, color: c.ink, fontVariant: ['tabular-nums'] },
   };
-  return <Text {...rest} style={[base[v], color ? { color } : null, style]} />;
+  // Big display text stops growing at 130% so very large accessibility sizes can't push numbers off the card.
+  const cap = v === 'big' || v === 'title' ? { maxFontSizeMultiplier: MAX_SCALE_BIG } : null;
+  return <Text {...cap} {...rest} style={[base[v], color ? { color } : null, style]} />;
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
-  return <View style={[{ backgroundColor: c.card, borderRadius: 22, padding: 16 }, cardShadow(c), style]}>{children}</View>;
+  return <View style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: 16 }, cardShadow(c), style]}>{children}</View>;
 }
 
 /** Deep pine card with soft glows, for the number that matters. */
@@ -57,7 +62,7 @@ export function Hero({ children, style }: { children: ReactNode; style?: StylePr
     <radialGradient id="b" cx="0%" cy="100%" r="70%"><stop offset="0" stop-color="${c.accent}" stop-opacity="0.3"/><stop offset="0.6" stop-color="${c.accent}" stop-opacity="0"/></radialGradient>
     </defs><rect width="100" height="100" fill="${c.pine}"/><rect width="100" height="100" fill="url(#a)"/><rect width="100" height="100" fill="url(#b)"/></svg>`;
   return (
-    <View style={[{ borderRadius: 26, overflow: 'hidden', padding: 18 }, style]}>
+    <View style={[{ borderRadius: radius.xl, overflow: 'hidden', padding: 20 }, style]}>
       <View style={StyleSheet.absoluteFill}>
         <SvgXml xml={xml} width="100%" height="100%" />
       </View>
@@ -72,7 +77,10 @@ export function PillLight({ children, onPress }: { children: ReactNode; onPress?
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      style={{ backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 10 }}
+      style={({ pressed }) => [
+        { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 10 },
+        pressed && pressedStyle,
+      ]}
     >
       <T v="bold" color={c.onPine} style={{ fontSize: 12 }}>
         {children}
@@ -100,7 +108,10 @@ export function Seg<K extends string>({
           <Pressable
             key={o.key}
             onPress={() => onChange(o.key)}
-            style={{ flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: 'center', backgroundColor: on ? c.ink : 'transparent' }}
+            style={({ pressed }) => [
+              { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: on ? c.ink : 'transparent' },
+              pressed && !on && { opacity: 0.7 },
+            ]}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
           >
@@ -132,7 +143,11 @@ export function Pill({
   return (
     <Pressable
       onPress={onPress}
-      style={[{ backgroundColor: bg, borderRadius: 99, paddingVertical: 8, paddingHorizontal: 13 }, !on && cardShadow(c)]}
+      style={({ pressed }) => [
+        { backgroundColor: bg, borderRadius: 99, paddingVertical: 8, paddingHorizontal: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
+        !on && cardShadow(c),
+        pressed && pressedStyle,
+      ]}
       accessibilityRole="button"
       accessibilityState={{ selected: !!on }}
       accessibilityLabel={label}
@@ -249,12 +264,12 @@ export function SectionHead({ title, action, onAction }: { title: string; action
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6, marginHorizontal: 2 }}>
-      <T v="h3" style={{ fontSize: 16 }}>
+      <T v="h3" style={{ fontSize: 17 }}>
         {title}
       </T>
       {action && (
-        <Pressable onPress={onAction} accessibilityRole="button">
-          <T v="bold" color={c.accent} style={{ fontSize: 13 }}>
+        <Pressable onPress={onAction} accessibilityRole="button" hitSlop={10} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+          <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
             {action}
           </T>
         </Pressable>
@@ -267,7 +282,7 @@ export function PrimaryButton({ label, onPress, ghost }: { label: string; onPres
   const { c } = useTheme();
   if (ghost)
     return (
-      <Pressable onPress={onPress} style={{ padding: 12, alignItems: 'center' }} accessibilityRole="button">
+      <Pressable onPress={onPress} style={({ pressed }) => [{ padding: 12, alignItems: 'center' }, pressed && { opacity: 0.6 }]} accessibilityRole="button">
         <T v="bold" color={c.muted}>
           {label}
         </T>
@@ -276,20 +291,25 @@ export function PrimaryButton({ label, onPress, ghost }: { label: string; onPres
   return (
     <Pressable
       onPress={onPress}
-      style={{
-        backgroundColor: c.accent,
-        borderRadius: 16,
-        padding: 15,
-        alignItems: 'center',
-        shadowColor: c.accent,
-        shadowOpacity: 0.35,
-        shadowRadius: 14,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 4,
-      }}
+      style={({ pressed }) => [
+        {
+          backgroundColor: c.accent,
+          borderRadius: radius.md,
+          minHeight: 52,
+          paddingHorizontal: 16,
+          justifyContent: 'center',
+          alignItems: 'center',
+          shadowColor: c.accent,
+          shadowOpacity: 0.25,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: 3,
+        },
+        pressed && pressedStyle,
+      ]}
       accessibilityRole="button"
     >
-      <T v="bold" color="#fff" style={{ fontFamily: fonts.bodyHeavy }}>
+      <T v="bold" color="#fff" style={{ fontFamily: fonts.bodySemi, fontSize: 16, letterSpacing: 0 }}>
         {label}
       </T>
     </Pressable>
@@ -301,7 +321,10 @@ export function OutlineButton({ label, onPress }: { label: string; onPress: () =
   return (
     <Pressable
       onPress={onPress}
-      style={{ borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent }}
+      style={({ pressed }) => [
+        { borderRadius: radius.md, minHeight: 50, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: c.accent + '66', backgroundColor: c.accentSoft + '80' },
+        pressed && pressedStyle,
+      ]}
       accessibilityRole="button"
     >
       <T v="bold" color={c.accent}>
@@ -316,10 +339,12 @@ export function IconButton({ icon, onPress, label }: { icon: string; onPress: ()
   return (
     <Pressable
       onPress={onPress}
-      style={[
-        { width: 38, height: 38, borderRadius: 14, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
+      style={({ pressed }) => [
+        { width: 40, height: 40, borderRadius: 14, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
         cardShadow(c),
+        pressed && pressedStyle,
       ]}
+      hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={label}
     >

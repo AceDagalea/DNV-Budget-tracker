@@ -10,7 +10,7 @@ import { useBudget } from '../../state/BudgetContext';
 import { AmountField, Choice, Field } from '../../ui/fields';
 import { Icon } from '../../ui/Icon';
 import { Card, Chip, Hero, SectionHead, Screen, T, ToggleRow, softBox } from '../../ui/kit';
-import { fonts, useTheme } from '../../ui/theme';
+import { fonts, taxText, useTheme } from '../../ui/theme';
 
 const yesNo = [
   { value: 'no' as const, label: 'No' },
@@ -124,7 +124,7 @@ export default function TaxTab() {
         <View style={[softBox(c, c.taxSoft), { gap: 10 }]}>
           {blocked.map((b) => (
             <View key={b.title}>
-              <T v="bold" color={c.tax}>
+              <T v="bold" color={taxText(c)}>
                 {b.title}
               </T>
               <T v="sub">{b.detail}</T>
@@ -239,7 +239,7 @@ function Line({ label, value, strong }: { label: string; value: number; strong?:
       <T v={strong ? 'bold' : 'sub'} style={{ flexShrink: 1, fontSize: 14 }} color={strong ? c.ink : c.muted}>
         {label}
       </T>
-      <T v="amount" style={{ fontSize: 14 }} color={strong ? c.tax : c.ink}>
+      <T v="amount" style={{ fontSize: 14 }} color={strong ? taxText(c) : c.ink}>
         {formatEuro(value)}
       </T>
     </View>
