@@ -11,7 +11,7 @@
  */
 import type { BudgetData } from '../budget';
 import { openJson, recordAad, sealJson } from './crypto';
-import { RecordValue, fromRecords, recordKey, splitKey, stableJson, toRecords } from './records';
+import { APPEND_ONLY, RecordValue, fromRecords, recordKey, splitKey, stableJson, toRecords } from './records';
 
 /** A row as the server stores it. `payload` is ciphertext; null for a deleted record. */
 export type RemoteRow = {
@@ -90,12 +90,13 @@ export class SyncEngine {
       seen.add(key);
       const text = stableJson(value);
       if (this.state.known[key] === text) continue;
+      if (key in this.state.known && APPEND_ONLY.has(splitKey(key)[0])) continue;
       this.state.known[key] = text;
       this.state.pending[key] = { value, ts: this.tick() };
       changed++;
     }
     for (const key of Object.keys(this.state.known)) {
-      if (seen.has(key)) continue;
+      if (seen.has(key) || APPEND_ONLY.has(splitKey(key)[0])) continue;
       delete this.state.known[key];
       this.state.pending[key] = { value: null, ts: this.tick() };
       changed++;

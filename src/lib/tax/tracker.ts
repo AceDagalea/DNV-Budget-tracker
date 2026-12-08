@@ -1,7 +1,8 @@
 /**
  * Turns the budget data into Modelo 130 inputs: a live estimate for a quarter, from the months entered so far.
  */
-import { BudgetData, deductibleAmount, monthKey } from '../budget';
+import { BudgetData, monthKey } from '../budget';
+import { IvaRegime, invoiceIncome, irpfExpense } from './iva';
 import type { Cents } from '../money';
 import { FiledQuarter, Modelo130Result, Quarter, SUPPORTED_YEAR, computeModelo130 } from './modelo130';
 
@@ -24,6 +25,15 @@ export type TaxSettings = {
   /** Professional with 70%+ of last year's professional income under retención. */
   seventyPercentRule: YesNoUnsure;
   startedAfterQ1: YesNoUnsure;
+  /**
+   * Where Modelo 130 income comes from: the autónomo's income line in the budget, or the invoices
+   * (issued or logged). With invoices, the retenciones on them fill box 06 by themselves.
+   */
+  incomeFrom?: 'budget' | 'invoices';
+  /** IVA regime: general (files Modelo 303), exempt activity, recargo de equivalencia, or módulos. */
+  ivaRegime?: IvaRegime;
+  /** IVA to offset carried from last year (cuotas a compensar, box 110 of the first 303). */
+  ivaCarryIn?: Cents;
 };
 
 export const defaultTaxSettings = (): TaxSettings => ({
@@ -156,10 +166,26 @@ export function totalsUpTo(data: BudgetData, s: TaxSettings, year: number, lastM
       missing.push(key);
       continue;
     }
-    income += rec.incomes.filter((i) => i.name === s.autonomoIncome).reduce((t, i) => t + i.amount, 0);
-    expenses += [...rec.expenses, ...rec.oneOffs].reduce((t, e) => t + deductibleAmount(e), 0);
+    if (s.incomeFrom !== 'invoices')
+      income += rec.incomes.filter((i) => i.name === s.autonomoIncome).reduce((t, i) => t + i.amount, 0);
+    expenses += [...rec.expenses, ...rec.oneOffs].reduce((t, e) => t + irpfExpense(e, s.ivaRegime ?? 'general'), 0);
+  }
+  if (s.incomeFrom === 'invoices') {
+    const from = useSeed ? nextMonthStart(useSeed.throughMonth) : `${year}-01-01`;
+    if (from <= `${lastMonth}-31`) income += invoiceIncome(data, from, `${lastMonth}-31`).base;
   }
   return { income, expenses, months, missing };
+}
+
+const nextMonthStart = (month: string) => {
+  const [y, m] = month.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+};
+
+/** Box 06: retenciones from 1 January. From invoices when they are the income source, otherwise as typed in. */
+export function retencionesUpTo(data: BudgetData, s: TaxSettings, year: number, lastMonth: string): Cents {
+  if (s.incomeFrom !== 'invoices') return s.retenciones;
+  return invoiceIncome(data, `${year}-01-01`, `${lastMonth}-31`).retencion;
 }
 
 /**
@@ -199,7 +225,7 @@ export function trackQuarter(
       quarter: q,
       income: t.income,
       expenses: t.expenses,
-      retenciones: 0,
+      retenciones: s.incomeFrom === 'invoices' ? retencionesUpTo(data, s, year, `${year}-${String(q * 3).padStart(2, '0')}`) : 0,
       reducedRate: rateFor(q),
       previous: [...previous],
     });
@@ -216,7 +242,7 @@ export function trackQuarter(
     quarter,
     income: t.income,
     expenses: t.expenses,
-    retenciones: s.retenciones,
+    retenciones: retencionesUpTo(data, s, year, lastMonth),
     reducedRate: rateFor(quarter),
     previous,
   });

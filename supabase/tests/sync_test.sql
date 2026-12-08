@@ -56,6 +56,12 @@ do $$ begin
   if (select count(*) from public.key_slots) <> 1 then raise exception 'A sees B''s key slot'; end if;
   if (select count(*) from public.members) <> 2 then raise exception 'members not visible'; end if;
 end $$;
+-- billing records are append-only
+select public.push_records((select h from t_h), '[{"collection":"billingLog","id":"b1","client_ts":1,"device":"A","deleted":false,"payload":"first"}]');
+select public.push_records((select h from t_h), '[{"collection":"billingLog","id":"b1","client_ts":99,"device":"A","deleted":true,"payload":null}]');
+do $$ begin
+  if (select payload from public.records where collection = 'billingLog' and id = 'b1') is distinct from 'first' then raise exception 'billing record changed'; end if;
+end $$;
 -- full household: no more invites
 do $$ begin
   perform public.create_invite((select h from t_h), repeat('cd', 32), '{}');

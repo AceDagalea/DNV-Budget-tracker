@@ -20,6 +20,11 @@ const LISTS: ListKind[] = ['incomes', 'expenses', 'oneOffs'];
 /** Prefs shared by everyone in the household. Everything else in prefs stays on the device. */
 export const SHARED_PREFS = ['split', 'partner'] as const satisfies readonly (keyof Prefs)[];
 const BUILT_IN = new Set(['version', 'months', 'prefs']);
+/**
+ * Lists whose entries are never changed or deleted once written: the Veri*factu billing
+ * records (RD 1007/2023). The server enforces this too (supabase/migrations).
+ */
+export const APPEND_ONLY = new Set(['billingLog']);
 
 export const recordKey = (collection: string, id: string) => `${collection}:${id}`;
 export function splitKey(key: string): [string, string] {

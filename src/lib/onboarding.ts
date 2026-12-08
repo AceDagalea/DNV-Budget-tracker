@@ -1,5 +1,5 @@
 import { BudgetData, LineItem, ListKind, ensureMonth, newId, upsertItem } from './budget';
-import { guessCategory } from './categories';
+import { guessBusinessPercent, guessCategory } from './categories';
 import type { Cents } from './money';
 
 export type OnboardingAnswers = {
@@ -17,9 +17,15 @@ export function applyOnboarding(data: BudgetData, month: string, answers: Onboar
     const clean = name.trim();
     if (!clean) return;
     const existing = next.months[month][kind].find((i) => i.name.trim().toLowerCase() === clean.toLowerCase());
-    next = upsertItem(next, month, kind, existing ? { ...existing, amount } : { id: newId(), name: clean, amount, ...extra });
+    const item = existing ? { ...existing, amount } : { id: newId(), name: clean, amount, ...extra };
+    // The autónomo fee is a business expense: mark it so it reaches the Tax tab (unless set by hand already).
+    if (kind === 'expenses' && item.deductiblePercent === undefined && extra.deductiblePercent !== undefined)
+      item.deductiblePercent = extra.deductiblePercent;
+    next = upsertItem(next, month, kind, item);
   };
   answers.people.forEach((p) => put('incomes', p.name, p.amount));
-  answers.bills.forEach((b) => put('expenses', b.name, b.amount, { category: guessCategory(b.name) }));
+  answers.bills.forEach((b) =>
+    put('expenses', b.name, b.amount, { category: guessCategory(b.name), deductiblePercent: guessBusinessPercent(b.name) }),
+  );
   return next;
 }

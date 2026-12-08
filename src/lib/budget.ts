@@ -1,3 +1,6 @@
+import type { Goal } from './goals';
+import type { BusinessProfile, Client, Invoice } from './invoices/types';
+import type { BillingRecord } from './invoices/verifactu';
 import type { Cents } from './money';
 
 export type LineItem = {
@@ -17,6 +20,12 @@ export type LineItem = {
   date?: string;
   /** Set when the item was filled in from a scanned receipt: the shop and each line on it. */
   receipt?: ReceiptDetails;
+  /**
+   * Expenses only: IVA rate included in `amount` (21, 10, 4 or 0). Absent = no IVA on it, or not known.
+   * For an IVA-registered autónomo the IVA part of a business expense is claimed on Modelo 303
+   * and only the base counts as an expense on Modelo 130.
+   */
+  ivaRate?: number;
 };
 
 export type ReceiptDetails = {
@@ -58,6 +67,15 @@ export type BudgetData = {
   /** Tax tracker settings (shape defined in ./tax/tracker). Stored as-is. */
   tax?: unknown;
   prefs?: Prefs;
+  /** The autónomo's business details, printed on invoices. */
+  business?: BusinessProfile;
+  clients?: Client[];
+  /** Invoices issued in the app and invoices logged from elsewhere. */
+  invoices?: Invoice[];
+  /** Veri*factu billing records, append-only, oldest first. */
+  billingLog?: BillingRecord[];
+  /** Savings goals. */
+  goals?: Goal[];
 };
 
 export type Prefs = {
@@ -75,12 +93,44 @@ export type Prefs = {
   theme?: string;
   /** Budget shared with a partner: shows both people and splits shared costs. Absent = decide from the data. */
   partner?: boolean;
+  /** App language. Absent = follow the phone (Spanish unless the phone is set to another language). */
+  language?: 'es' | 'en';
+  /** Development builds only: false hides invoice issuing. See ./invoices/issuing. */
+  invoiceIssuing?: boolean;
+  /** Tax deadline reminders on this phone. */
+  reminders?: { on: boolean; daysBefore: number[]; hour: number };
+  /** Ask for Face ID / fingerprint when the app opens. */
+  lock?: boolean;
 };
 
 /** Whether the budget is shared with a partner: the setting if set, otherwise true once there are two incomes. */
 export function partnerOn(prefs: Prefs, record: MonthRecord | undefined): boolean {
   if (prefs.partner !== undefined) return prefs.partner;
   return new Set((record?.incomes ?? []).map((i) => i.name)).size >= 2;
+}
+
+/** Whose income counts when the budget is not shared: the person using this phone, else the first income. */
+export function soloName(prefs: Prefs, record: MonthRecord | undefined): string | undefined {
+  const names = (record?.incomes ?? []).map((i) => i.name);
+  return prefs.me && names.includes(prefs.me) ? prefs.me : names[0];
+}
+
+/**
+ * The month as the budget shows it. With the partner budget off ("Just me"), only this person's
+ * income counts, so a partner's income entered earlier doesn't inflate what's left.
+ */
+export function budgetRecord(prefs: Prefs, record: MonthRecord): MonthRecord {
+  if (partnerOn(prefs, record)) return record;
+  const me = soloName(prefs, record);
+  return { ...record, incomes: record.incomes.filter((i) => i.name === me) };
+}
+
+/** All months as the budget shows them (see budgetRecord). */
+export function budgetData(prefs: Prefs, data: BudgetData): BudgetData {
+  if (prefs.partner !== false) return data;
+  const months: Record<string, MonthRecord> = {};
+  for (const [k, m] of Object.entries(data.months)) months[k] = budgetRecord(prefs, m);
+  return { ...data, months };
 }
 
 export const defaultPrefs = (): Prefs => ({ appearance: 'system', split: 'income', onboarded: false });
@@ -328,6 +378,9 @@ export function parseStored(raw: string | null): BudgetData {
       const out: BudgetData = { version: 1, months };
       if (parsed.tax) out.tax = parsed.tax;
       if (parsed.prefs) out.prefs = { ...defaultPrefs(), ...parsed.prefs };
+      if (parsed.business && typeof parsed.business === 'object') out.business = parsed.business;
+      for (const key of ['clients', 'invoices', 'billingLog', 'goals'] as const)
+        if (Array.isArray(parsed[key])) (out as Record<string, unknown>)[key] = parsed[key];
       return out;
     }
   } catch {

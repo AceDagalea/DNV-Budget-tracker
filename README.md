@@ -1,6 +1,6 @@
 # Autónomo+
 
-A budgeting app for couples with a combined income, built with Expo (React Native) for iPhone and Android.
+A budgeting and tax app for Spanish autónomos (and their partner), built with Expo for iPhone, Android and the web.
 
 ## What it does now
 - **First run:** a short setup asks for names, monthly incomes, whether you're autónomo, and your regular bills.
@@ -9,7 +9,8 @@ A budgeting app for couples with a combined income, built with Expo (React Nativ
 - **Budget:** Spending, Bills and Income for any month. Tap the month for History: every month, what was saved, the total, and delete. Go back with ‹ to fill in past months.
 - **Tax:** live Modelo 130 estimate for each quarter of 2026, how it's worked out, the form box by box, and the tax setup.
 - **Settings:** which person you are, who is autónomo, split shared costs by income or 50/50, light/dark/system appearance, export a backup, delete all data.
-- Data is saved on the phone. Syncing between two phones is planned.
+- **Account & sync (optional):** sign in with an email code and use the same budget on your phone, your partner's phone and the web app. Everything is encrypted on the device before upload and kept in the EU. See [supabase/README.md](supabase/README.md).
+- **Web app:** the same app in the browser, with a sidebar on wide screens (`npx expo start --web`, or `npm run build:web` for a static site).
 
 ## Try it on your phone
 1. Install **Expo Go** from the App Store or Google Play.

@@ -53,7 +53,7 @@ describe('records', () => {
   });
 
   it('syncs new top-level lists item by item (invoices, clients...)', () => {
-    const d = { ...base(), invoices: [{ id: 'a', n: 1 }, { id: 'b', n: 2 }] } as BudgetData;
+    const d = { ...base(), invoices: [{ id: 'a', n: 1 }, { id: 'b', n: 2 }] } as unknown as BudgetData;
     const r = toRecords(d);
     expect(r.has('invoices:a') && r.has('invoices:b')).toBe(true);
     expect((fromRecords(r, emptyData()) as unknown as { invoices: unknown }).invoices).toEqual([{ id: 'a', n: 1 }, { id: 'b', n: 2 }]);
@@ -141,6 +141,21 @@ describe('sync engine', () => {
     da = (await a.run(da)) ?? da;
     expect(db.months['2026-12'].expenses).toHaveLength(1);
     expect(da.months['2026-12'].expenses).toHaveLength(1);
+  });
+
+  it('never changes or deletes a Veri*factu billing record once synced', async () => {
+    const { device } = setup();
+    const a = device('A');
+    const b = device('B');
+    const rec = { id: 'r1', hash: 'abc', previousHash: '' };
+    let da = { ...base(), billingLog: [rec] } as unknown as BudgetData;
+    await a.run(da);
+    let db = (await b.run(emptyData()))!;
+    da = { ...da, billingLog: [{ ...rec, hash: 'tampered' }] } as unknown as BudgetData;
+    await a.run(da);
+    await a.run({ ...da, billingLog: [] } as unknown as BudgetData);
+    db = (await b.run(db)) ?? db;
+    expect((db as unknown as { billingLog: unknown[] }).billingLog).toEqual([rec]);
   });
 
   it('ignores records encrypted with another key', async () => {

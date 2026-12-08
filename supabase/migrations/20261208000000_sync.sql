@@ -140,7 +140,9 @@ begin
   on conflict (household_id, collection, id) do update
     set client_ts = excluded.client_ts, device = excluded.device, deleted = excluded.deleted,
         payload = excluded.payload, rev = nextval('public.records_rev'), updated_at = now(), updated_by = auth.uid()
-    where (excluded.client_ts, excluded.device) > (r.client_ts, r.device);
+    where (excluded.client_ts, excluded.device) > (r.client_ts, r.device)
+      -- Veri*factu billing records (RD 1007/2023) are append-only: never changed or deleted.
+      and r.collection <> 'billingLog';
   get diagnostics n = row_count;
   return n;
 end $$;

@@ -194,6 +194,7 @@ export default function Settings() {
           icon="trash"
           color={c.danger}
           title={confirmReset ? 'Tap again to delete everything' : 'Delete all data'}
+          sub={sync.status.kind === 'ready' ? 'Also deletes it on your partner’s and your other synced devices.' : undefined}
           danger={confirmReset}
           onPress={reset}
         />

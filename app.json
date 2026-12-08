@@ -32,7 +32,9 @@
           "photosPermission": "Choose a photo of a receipt to add your shopping.",
           "cameraPermission": "Take a photo of a receipt to add your shopping."
         }
-      ]
+      ],
+      "expo-sharing",
+      "expo-localization"
     ],
     "scheme": "dnvbudget"
   }
