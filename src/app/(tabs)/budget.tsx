@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
-import { ListKind, history, partnerOn, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
+import { ListKind, budgetData, budgetRecord, history, partnerOn, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
 import { formatEuro, formatEuroShort } from '../../lib/money';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
@@ -36,11 +36,11 @@ export default function Budget() {
   const marks = useMemo(() => {
     const out: Record<string, MonthMark> = {};
     for (const [key, rec] of Object.entries(data.months)) {
-      const left = summarize(rec).leftover;
+      const left = summarize(budgetRecord(prefs, rec)).leftover;
       out[key] = { text: formatEuroShort(left), color: left < 0 ? c.danger : c.save };
     }
     return out;
-  }, [data.months, c]);
+  }, [data.months, c, prefs]);
   const record = data.months[month];
   const today = new Date();
   const future = month > currentMonth;
@@ -49,7 +49,7 @@ export default function Budget() {
   record?.incomes.forEach((i) => !people.includes(i.name) && people.push(i.name));
   const list = record ? [...record[tab]] : [];
   if (tab === 'oneOffs') list.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
-  const s = record ? summarize(record) : null;
+  const s = record ? summarize(budgetRecord(prefs, record)) : null;
 
   return (
     <Screen>
@@ -196,8 +196,8 @@ function HistorySheet({
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { data, currentMonth, deleteMonth, replaceData } = useBudget();
-  const rows = history(data);
+  const { data, currentMonth, deleteMonth, replaceData, prefs } = useBudget();
+  const rows = history(budgetData(prefs, data));
   const total = rows.length ? rows[0].cumulativeSavings : 0;
   const best = Math.max(1, ...rows.map((r) => Math.abs(r.leftover)));
   const earliest = rows.length ? rows[rows.length - 1].month : currentMonth;

@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
-import { emptyMonth, monthLabel, partnerOn, perPerson, savingsTrend, sumDeductible, summarize } from '../../lib/budget';
+import { budgetData, budgetRecord, emptyMonth, monthLabel, partnerOn, perPerson, savingsTrend, sumDeductible, summarize } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
 import { filingWindow } from '../../lib/tax/modelo130';
 import { blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
@@ -16,7 +16,7 @@ export default function Home() {
   const { c } = useTheme();
   const { data, currentMonth, prefs, tax } = useBudget();
   const openSheet = useAddSheet();
-  const record = data.months[currentMonth] ?? emptyMonth(currentMonth);
+  const record = budgetRecord(prefs, data.months[currentMonth] ?? emptyMonth(currentMonth));
   const s = summarize(record);
   const { people } = perPerson(record, prefs.split);
   const names = record.incomes.map((i) => i.name);
@@ -25,7 +25,7 @@ export default function Home() {
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const pct = s.income > 0 ? Math.round((Math.max(s.leftover, 0) / s.income) * 100) : 0;
 
-  const trend = savingsTrend(data, currentMonth, 6);
+  const trend = savingsTrend(budgetData(prefs, data), currentMonth, 6);
   const max = Math.max(1, ...trend.map((t) => Math.max(t.saved ?? 0, 0)));
   const totalSaved = trend.reduce((a, t) => a + (t.saved ?? 0), 0);
 

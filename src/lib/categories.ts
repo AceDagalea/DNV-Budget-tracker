@@ -53,3 +53,13 @@ export function guessCategory(name: string): string {
   ];
   return rules.find(([re]) => re.test(n))?.[1] ?? 'other';
 }
+
+/**
+ * Bills that are always a business expense for an autónomo: the RETA fee (cuota de autónomo,
+ * deductible in full, art. 30.2.1ª LIRPF) and the gestoría. Returns the business share or undefined.
+ */
+export function guessBusinessPercent(name: string): number | undefined {
+  const n = name.toLowerCase();
+  if (/aut[oó]nomo|\breta\b|cuota de aut|gestor[ií]a|\bgestor\b/.test(n)) return 100;
+  return undefined;
+}
