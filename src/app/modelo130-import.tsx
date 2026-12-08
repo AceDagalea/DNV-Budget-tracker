@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { formatEuro, parseSignedAmount } from '../lib/money';
 import { isPremium } from '../lib/premium';
 import { ScanError } from '../lib/scan/common';
-import { NEEDS_TEST_BUILD, ocrAvailable } from '../lib/scan/onDevice';
+import { NEEDS_TEST_BUILD, devMark, ocrAvailable } from '../lib/scan/onDevice';
 import { Picked, ScannerConfig, effectiveMode, loadScannerConfig, scanModelo130 } from '../lib/scan/scanner';
 import { SUPPORTED_YEAR } from '../lib/tax/modelo130';
 import { BOX_LABELS, BoxId, MODELO130_BOXES, checkBoxes, filedFromBoxes } from '../lib/tax/modelo130Scan';
@@ -63,11 +63,11 @@ export default function Modelo130Import() {
     }
     if (file === 'cancel') return;
     // Stage markers in the Expo terminal (dev only), to see how far an import gets if the app closes.
-    if (__DEV__) console.log('[import] picked', file ? { pdf: file.pdf, scheme: file.uri.split(':')[0] } : 'sample');
     setStep({ at: 'scanning' });
     try {
+      await devMark(file ? `picked ${file.pdf ? 'PDF' : 'image'} (${file.uri.split(':')[0]})` : 'sample form');
       const form = await scanModelo130(file, mode, config);
-      if (__DEV__) console.log('[import] read ok', { year: form.year, quarter: form.quarter });
+      await devMark(`read ok: ${form.year} Q${form.quarter ?? '?'}`);
       setYear(form.year);
       setQuarter(form.quarter && form.quarter < 4 ? (String(form.quarter) as '1' | '2' | '3') : undefined);
       setComplementaria(form.complementaria);
@@ -81,7 +81,9 @@ export default function Modelo130Import() {
 
   const pickPdf = () =>
     run(async () => {
+      await devMark('opening the file picker');
       const res = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true });
+      await devMark(res.canceled ? 'picker cancelled' : `picker returned ${res.assets[0]?.size ?? '?'} bytes`);
       if (res.canceled) return 'cancel' as const;
       const a = res.assets[0];
       const pdf = a.mimeType === 'application/pdf' || a.name.toLowerCase().endsWith('.pdf');

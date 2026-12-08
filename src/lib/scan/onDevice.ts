@@ -8,6 +8,7 @@
  */
 import { requireOptionalNativeModule } from 'expo';
 import { File } from 'expo-file-system';
+import * as LegacyFS from 'expo-file-system/legacy';
 
 import { MAX_PDF_BYTES, extractPdfText, linesOf } from '../pdf/text';
 import type { OcrLine } from '../receipts/receiptText';
@@ -26,6 +27,16 @@ let mlkit: MlKit | null | undefined;
 function loadMlKit(): MlKit | null {
   if (mlkit === undefined) mlkit = requireOptionalNativeModule<MlKit>('RNMLKitTextRecognition');
   return mlkit;
+}
+
+/**
+ * Development only: log an import stage to the Expo terminal, then pause briefly so the line is sent
+ * before the next step (if the app closes during that step, the last line shows where it stopped).
+ */
+export async function devMark(stage: string) {
+  if (!__DEV__) return;
+  console.log(`[import] ${stage}`);
+  await new Promise((r) => setTimeout(r, 250));
 }
 
 /** Whether this build of the app can read text in photos on the phone. */
@@ -78,16 +89,14 @@ async function readBytes(uri: string): Promise<Uint8Array> {
     ['File.base64', async () => fromBase64(await new File(uri).base64())],
     [
       'legacy',
-      async () => {
-        const legacy = await import('expo-file-system/legacy');
-        return fromBase64(await legacy.readAsStringAsync(uri, { encoding: legacy.EncodingType.Base64 }));
-      },
+      // Imported up front: a dynamic import() makes Metro fetch a separate bundle in development.
+      async () => fromBase64(await LegacyFS.readAsStringAsync(uri, { encoding: LegacyFS.EncodingType.Base64 })),
     ],
     ['fetch', async () => new Uint8Array(await (await fetch(uri)).arrayBuffer())],
   ];
   for (const [name, read] of attempts) {
     try {
-      if (__DEV__) console.log('[import] reading with', name);
+      await devMark(`reading with ${name}`);
       const bytes = await read();
       if (bytes.length > 0) return bytes;
       errors.push(`${name}: empty`);
@@ -104,8 +113,9 @@ export async function readPdfText(uri: string): Promise<{ lines: string[]; field
   const bytes = await readBytes(uri);
   if (bytes.length > MAX_PDF_BYTES) throw new ScanError('This PDF is too large. A Modelo 130 from the Tax Agency is much smaller.', 'unreadable');
   try {
-    if (__DEV__) console.log('[import] parsing', bytes.length, 'bytes');
+    await devMark(`parsing ${bytes.length} bytes`);
     const text = extractPdfText(bytes);
+    await devMark(`parsed: ${text.runs.length} text runs, ${text.fields.length} fields`);
     return { lines: linesOf(text.runs).map((l) => l.text), fields: text.fields };
   } catch (e) {
     if (e instanceof ScanError) throw e;

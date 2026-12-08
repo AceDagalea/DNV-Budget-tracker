@@ -30,7 +30,8 @@ const DELIM = new Set('()<>[]{}/%'.split('').map((c) => c.charCodeAt(0)));
 /** Bytes as a "binary string" (one char per byte), the easiest way to scan a PDF. */
 function toBinary(bytes: Uint8Array): string {
   let s = '';
-  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  // Small chunks: spreading many thousands of arguments can overflow Hermes' stack on a phone.
+  for (let i = 0; i < bytes.length; i += 1024) s += String.fromCharCode(...bytes.subarray(i, i + 1024));
   return s;
 }
 const toBytes = (s: string) => Uint8Array.from(s, (ch) => ch.charCodeAt(0) & 0xff);
