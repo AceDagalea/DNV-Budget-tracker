@@ -11,6 +11,7 @@ import { Choice, Field, TextField } from '../ui/fields';
 import { Card, IconButton, PrimaryButton, Screen, T, softBox } from '../ui/kit';
 import { useToast } from '../ui/Toast';
 import { taxText, useTheme } from '../ui/theme';
+import { tr } from '../i18n';
 
 const FREE_MODES: { value: ScannerMode; label: string }[] = [
   { value: 'free', label: 'On my phone (free)' },
@@ -55,12 +56,12 @@ export default function ScanSetup() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <IconButton icon="chevronLeft" label="Back" onPress={() => router.back()} />
-        <T v="title">Scanning</T>
+        <IconButton icon="chevronLeft" label={tr('Back')} onPress={() => router.back()} />
+        <T v="title">{tr('Scanning')}</T>
       </View>
 
       <Card style={{ gap: 12 }}>
-        <Field label="Read receipts and forms with">
+        <Field label={tr('Read receipts and forms with')}>
           <Choice options={premium ? [...FREE_MODES, ...AI_MODES] : FREE_MODES} value={config.mode} onChange={(mode) => set({ mode })} />
         </Field>
         <T v="sub">{HELP[config.mode]}</T>
@@ -71,23 +72,23 @@ export default function ScanSetup() {
         )}
 
         {config.mode === 'key' && (
-          <Field label="Anthropic API key" help="Starts with sk-ant-. Create one at console.anthropic.com › API keys.">
-            <TextField value={config.apiKey ?? ''} onChangeText={(apiKey) => set({ apiKey })} label="Anthropic API key" placeholder="sk-ant-…" secure />
+          <Field label={tr('Anthropic API key')} help="Starts with sk-ant-. Create one at console.anthropic.com › API keys.">
+            <TextField value={config.apiKey ?? ''} onChangeText={(apiKey) => set({ apiKey })} label={tr('Anthropic API key')} placeholder={tr('sk-ant-…')} secure />
           </Field>
         )}
         {config.mode === 'server' && (
           <>
-            <Field label="Server address">
+            <Field label={tr('Server address')}>
               <TextField
                 value={config.serverUrl ?? ''}
                 onChangeText={(serverUrl) => set({ serverUrl })}
-                label="Server address"
+                label={tr('Server address')}
                 plain
-                placeholder="https://receipts.example.workers.dev"
+                placeholder={tr('https://receipts.example.workers.dev')}
               />
             </Field>
-            <Field label="App token" help="The APP_TOKEN you set on the server.">
-              <TextField value={config.serverToken ?? ''} onChangeText={(serverToken) => set({ serverToken })} label="App token" secure />
+            <Field label={tr('App token')} help="The APP_TOKEN you set on the server.">
+              <TextField value={config.serverToken ?? ''} onChangeText={(serverToken) => set({ serverToken })} label={tr('App token')} secure />
             </Field>
           </>
         )}
@@ -110,7 +111,7 @@ export default function ScanSetup() {
         </View>
       )}
 
-      <PrimaryButton label="Save" onPress={save} />
+      <PrimaryButton label={tr('Save')} onPress={save} />
     </Screen>
   );
 }

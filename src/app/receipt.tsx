@@ -17,6 +17,7 @@ import { AmountField, Field, TextField } from '../ui/fields';
 import { Card, Chip, IconButton, OutlineButton, Pill, PrimaryButton, Screen, T, softBox } from '../ui/kit';
 import { useToast } from '../ui/Toast';
 import { cardShadow, fonts, personColor, taxText, useTheme } from '../ui/theme';
+import { tr } from '../i18n';
 
 type Step =
   | { at: 'start' }
@@ -146,7 +147,7 @@ export default function ReceiptScreen() {
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <IconButton icon="chevronLeft" label="Back" onPress={() => router.back()} />
+      <IconButton icon="chevronLeft" label={tr('Back')} onPress={() => router.back()} />
       <T v="title" style={{ flex: 1 }}>
         Scan receipt
       </T>
@@ -162,7 +163,7 @@ export default function ReceiptScreen() {
           <Card style={{ alignItems: 'center', gap: 14, paddingVertical: 24 }}>
             {step.uri && <Image source={{ uri: step.uri }} style={{ width: 140, height: 200, borderRadius: 14 }} resizeMode="cover" />}
             <ActivityIndicator color={c.accent} />
-            <T v="bold">Reading the receipt…</T>
+            <T v="bold">{tr('Reading the receipt…')}</T>
             <T v="sub">{mode === 'free' ? 'This takes a second or two.' : 'This takes about 5 to 15 seconds.'}</T>
           </Card>
         ) : (
@@ -190,20 +191,20 @@ export default function ReceiptScreen() {
 
             {mode === 'sample' && (
               <Pressable onPress={() => router.push('/scan-setup')} style={softBox(c, c.taxSoft)} accessibilityRole="button">
-                <T v="bold">Practice mode</T>
-                <T v="sub">Any photo shows a sample Mercadona receipt. Tap to change how scans are read.</T>
+                <T v="bold">{tr('Practice mode')}</T>
+                <T v="sub">{tr('Any photo shows a sample Mercadona receipt. Tap to change how scans are read.')}</T>
               </Pressable>
             )}
             {noOcr && (
               <Pressable onPress={() => router.push('/scan-setup')} style={softBox(c, c.taxSoft)} accessibilityRole="button">
-                <T v="bold">Needs the test build</T>
+                <T v="bold">{tr('Needs the test build')}</T>
                 <T v="sub">{NEEDS_TEST_BUILD}</T>
               </Pressable>
             )}
 
-            {!noOcr && <BigButton icon="camera" label="Take a photo" onPress={() => pick('camera')} />}
-            {!noOcr && <BigButton icon="image" label="Choose from photos" onPress={() => pick('library')} />}
-            {(mode === 'sample' || noOcr) && <OutlineButton label="Try the sample receipt" onPress={() => run(undefined)} />}
+            {!noOcr && <BigButton icon="camera" label={tr('Take a photo')} onPress={() => pick('camera')} />}
+            {!noOcr && <BigButton icon="image" label={tr('Choose from photos')} onPress={() => pick('library')} />}
+            {(mode === 'sample' || noOcr) && <OutlineButton label={tr('Try the sample receipt')} onPress={() => run(undefined)} />}
           </>
         )}
       </Screen>
@@ -213,16 +214,16 @@ export default function ReceiptScreen() {
   return (
     <Screen>
       {header}
-      {!step.uri && <Chip label="Sample receipt: not read from your photo" color={taxText(c)} bg={c.taxSoft} />}
+      {!step.uri && <Chip label={tr('Sample receipt: not read from your photo')} color={taxText(c)} bg={c.taxSoft} />}
       {mode === 'free' && step.uri && (
-        <T v="sub">Read on your phone. Check the lines against the receipt and fix anything that came out wrong.</T>
+        <T v="sub">{tr('Read on your phone. Check the lines against the receipt and fix anything that came out wrong.')}</T>
       )}
 
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           {step.uri && <Image source={{ uri: step.uri }} style={{ width: 56, height: 80, borderRadius: 10 }} resizeMode="cover" />}
           <View style={{ flex: 1 }}>
-            <T v="label">Total paid</T>
+            <T v="label">{tr('Total paid')}</T>
             <T v="big">{total !== null ? formatEuro(total) : '—'}</T>
             <T v="sub">
               {shop || 'Unknown shop'} · {lines.length} {lines.length === 1 ? 'line' : 'lines'}
@@ -234,18 +235,18 @@ export default function ReceiptScreen() {
             <T v="bold" style={{ fontSize: 14 }}>
               Worth a check: {toCheck.map((f) => ({ shop: 'shop name', date: 'date', total: 'total', lines: 'lines' })[f]).join(', ')}
             </T>
-            <T v="sub">These are marked below. Everything else was read with confidence.</T>
+            <T v="sub">{tr('These are marked below. Everything else was read with confidence.')}</T>
           </View>
         )}
-        <Field label="Name" help={unsure.includes('shop') ? 'The shop name is a guess. Check it.' : undefined}>
+        <Field label={tr('Name')} help={unsure.includes('shop') ? 'The shop name is a guess. Check it.' : undefined}>
           <TextField
             value={name}
             onChangeText={(t) => {
               setName(t);
               sure('shop');
             }}
-            label="Name"
-            placeholder="Groceries"
+            label={tr('Name')}
+            placeholder={tr('Groceries')}
           />
         </Field>
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -257,7 +258,7 @@ export default function ReceiptScreen() {
                   setTotal(v);
                   sure('total');
                 }}
-                label="Total"
+                label={tr('Total')}
               />
             </Field>
           </View>
@@ -269,8 +270,8 @@ export default function ReceiptScreen() {
                   setDate(t);
                   sure('date');
                 }}
-                label="Date"
-                placeholder="YYYY-MM-DD"
+                label={tr('Date')}
+                placeholder={tr('YYYY-MM-DD')}
                 plain
               />
             </Field>
@@ -281,7 +282,7 @@ export default function ReceiptScreen() {
             <T v="bold" style={{ fontSize: 14 }}>
               The lines add up to {formatEuro(linesSum)}, not {formatEuro(total ?? 0)}.
             </T>
-            <T v="sub">Check the photo. A missed discount or a misread price is the usual cause.</T>
+            <T v="sub">{tr('Check the photo. A missed discount or a misread price is the usual cause.')}</T>
             <View style={{ flexDirection: 'row', marginTop: 8 }}>
               <Pill label={`Use ${formatEuro(linesSum)}`} onPress={() => setTotal(linesSum)} />
             </View>
@@ -290,10 +291,10 @@ export default function ReceiptScreen() {
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <T v="label">Category</T>
+        <T v="label">{tr('Category')}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {CATEGORIES.map((cat) => (
-            <Pill key={cat.id} label={cat.label} on={category === cat.id} color={cat.color} onPress={() => setCategory(cat.id)} />
+            <Pill key={cat.id} label={tr(cat.label)} on={category === cat.id} color={cat.color} onPress={() => setCategory(cat.id)} />
           ))}
         </View>
         {people.length > 0 && (
@@ -302,7 +303,7 @@ export default function ReceiptScreen() {
               Paid by
             </T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              <Pill label="Shared" on={!paidFrom} onPress={() => setPaidFrom(undefined)} />
+              <Pill label={tr('Shared')} on={!paidFrom} onPress={() => setPaidFrom(undefined)} />
               {people.map((p, i) => (
                 <Pill key={p} label={p} on={paidFrom === p} color={personColor(c, i).solid} onPress={() => setPaidFrom(p)} />
               ))}
@@ -342,7 +343,7 @@ export default function ReceiptScreen() {
             <TextInput
               value={l.name}
               onChangeText={(t) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, name: t, unsure: false } : x)))}
-              placeholder="Item"
+              placeholder={tr('Item')}
               placeholderTextColor={c.muted}
               style={{ flex: 1, paddingVertical: 10, fontFamily: fonts.bodySemi, fontSize: 14, color: c.ink }}
               accessibilityLabel={`Line ${i + 1} name`}
@@ -374,7 +375,7 @@ export default function ReceiptScreen() {
             </Pressable>
           </View>
         ))}
-        {lines.length === 0 && <T v="sub">No lines were read. The total is still saved.</T>}
+        {lines.length === 0 && <T v="sub">{tr('No lines were read. The total is still saved.')}</T>}
       </Card>
 
       {problem && (
@@ -383,7 +384,7 @@ export default function ReceiptScreen() {
         </T>
       )}
       <PrimaryButton label={`Save ${total ? formatEuro(total) : ''} as spending`} onPress={save} />
-      <PrimaryButton ghost label="Scan another" onPress={() => setStep({ at: 'start' })} />
+      <PrimaryButton ghost label={tr('Scan another')} onPress={() => setStep({ at: 'start' })} />
     </Screen>
   );
 }

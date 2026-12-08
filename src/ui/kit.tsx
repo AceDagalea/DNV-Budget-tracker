@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { categoryById } from '../lib/categories';
 import { Icon } from './Icon';
+import { tr } from '../i18n';
 import { MAX_SCALE_BIG, Palette, cardShadow, fonts, radius, useTheme } from './theme';
 
 /** Pressed look shared by every tappable surface: a touch dimmer and a touch smaller. */
@@ -116,7 +117,7 @@ export function Seg<K extends string>({
             accessibilityState={{ selected: on }}
           >
             <T v="bold" color={on ? c.card : c.muted} style={{ fontSize: 13 }}>
-              {o.label}
+              {tr(o.label)}
             </T>
           </Pressable>
         );

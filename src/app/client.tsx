@@ -54,14 +54,14 @@ export default function ClientScreen() {
           onChange={(isBusiness) => set({ isBusiness })}
         />
         <Field label={tr('Name')}>
-          <TextField value={cl.name} onChangeText={(name) => set({ name })} label={tr('Name')} placeholder="Cliente SL" />
+          <TextField value={cl.name} onChangeText={(name) => set({ name })} label={tr('Name')} placeholder={tr('Cliente SL')} />
         </Field>
         <Field label={tr('Country')}>
           <Choice options={COUNTRIES.map((k) => ({ value: k, label: k }))} value={cl.country} onChange={(country) => set({ country })} />
           <TextField value={cl.country} onChangeText={(country) => set({ country: country.toUpperCase().slice(0, 2) })} label={tr('Country code')} plain />
         </Field>
         <Field label={spanish ? 'NIF / CIF / NIE' : isEu(cl.country) ? tr('EU VAT number') : tr('Tax id')} help={!spanish && isEu(cl.country) ? tr('With the country prefix, e.g. DE123456789. Check it in the EU VIES service.') : undefined}>
-          <TextField value={cl.taxId} onChangeText={(taxId) => set({ taxId })} label="NIF" error={nifBad} plain />
+          <TextField value={cl.taxId} onChangeText={(taxId) => set({ taxId })} label={tr('NIF')} error={nifBad} plain />
           {nifBad && (
             <T v="sub" color={c.danger}>
               {tr('This NIF doesn’t look right. Check the letter.')}

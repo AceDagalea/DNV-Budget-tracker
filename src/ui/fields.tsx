@@ -20,7 +20,7 @@ export function Choice<K extends string>({
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map((o) => (
-        <Pill key={o.value} label={o.label} on={o.value === value} onPress={() => onChange(o.value)} />
+        <Pill key={o.value} label={tr(o.label)} on={o.value === value} onPress={() => onChange(o.value)} />
       ))}
     </View>
   );
@@ -165,7 +165,7 @@ export function DateField({ value, onChange, label, optional }: { value?: string
   };
   return (
     <View>
-      <TextField value={text} onChangeText={setText} onBlur={commit} placeholder="DD/MM/AAAA" label={label} error={error} plain />
+      <TextField value={text} onChangeText={setText} onBlur={commit} placeholder={tr('DD/MM/AAAA')} label={label} error={error} plain />
       {error && (
         <T v="sub" color={c.danger} style={{ marginTop: 4 }}>
           {tr('Enter a date like 08/12/2026')}

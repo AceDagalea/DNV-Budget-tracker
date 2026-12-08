@@ -35,13 +35,13 @@ export default function BusinessScreen() {
       <T v="sub">{tr('Printed on your invoices. Spanish law requires your full name, NIF and address on every invoice.')}</T>
       <Card style={{ gap: 12 }}>
         <Field label={tr('Full name or business name')}>
-          <TextField value={p.name} onChangeText={(name) => set({ name })} label={tr('Full name or business name')} placeholder="Ian Ace" />
+          <TextField value={p.name} onChangeText={(name) => set({ name })} label={tr('Full name or business name')} placeholder={tr('María García López')} />
         </Field>
         <Field label={tr('Trading name (optional)')}>
           <TextField value={p.tradeName ?? ''} onChangeText={(tradeName) => set({ tradeName })} label={tr('Trading name (optional)')} />
         </Field>
-        <Field label="NIF / NIE">
-          <TextField value={p.taxId} onChangeText={(taxId) => set({ taxId })} label="NIF" placeholder="12345678Z" error={nifBad} plain />
+        <Field label={tr('NIF / NIE')}>
+          <TextField value={p.taxId} onChangeText={(taxId) => set({ taxId })} label={tr('NIF')} placeholder="12345678Z" error={nifBad} plain />
           {nifBad && (
             <T v="sub" color={c.danger}>
               {tr('This NIF doesn’t look right. Check the letter.')}
@@ -49,7 +49,7 @@ export default function BusinessScreen() {
           )}
         </Field>
         <Field label={tr('Street address')}>
-          <TextField value={p.address ?? ''} onChangeText={(address) => set({ address })} label={tr('Street address')} placeholder="Calle Mayor 1, 2ºA" />
+          <TextField value={p.address ?? ''} onChangeText={(address) => set({ address })} label={tr('Street address')} placeholder={tr('Calle Mayor 1, 2ºA')} />
         </Field>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -59,12 +59,12 @@ export default function BusinessScreen() {
           </View>
           <View style={{ flex: 2 }}>
             <Field label={tr('Town')}>
-              <TextField value={p.city ?? ''} onChangeText={(city) => set({ city })} label={tr('Town')} placeholder="Málaga" />
+              <TextField value={p.city ?? ''} onChangeText={(city) => set({ city })} label={tr('Town')} placeholder={tr('Málaga')} />
             </Field>
           </View>
         </View>
         <Field label={tr('Province')}>
-          <TextField value={p.province ?? ''} onChangeText={(province) => set({ province })} label={tr('Province')} placeholder="Málaga" />
+          <TextField value={p.province ?? ''} onChangeText={(province) => set({ province })} label={tr('Province')} placeholder={tr('Málaga')} />
         </Field>
         <Field label={tr('Email')}>
           <TextField value={p.email ?? ''} onChangeText={(email) => set({ email })} label={tr('Email')} plain />
@@ -72,8 +72,8 @@ export default function BusinessScreen() {
         <Field label={tr('Phone')}>
           <TextField value={p.phone ?? ''} onChangeText={(phone) => set({ phone })} label={tr('Phone')} plain />
         </Field>
-        <Field label="IBAN" help={tr('Shown on invoices so clients can pay by transfer.')}>
-          <TextField value={p.iban ?? ''} onChangeText={(iban) => set({ iban })} label="IBAN" placeholder="ES00 0000 0000 0000 0000 0000" plain />
+        <Field label={tr('IBAN')} help={tr('Shown on invoices so clients can pay by transfer.')}>
+          <TextField value={p.iban ?? ''} onChangeText={(iban) => set({ iban })} label={tr('IBAN')} placeholder={tr('ES00 0000 0000 0000 0000 0000')} plain />
         </Field>
       </Card>
 

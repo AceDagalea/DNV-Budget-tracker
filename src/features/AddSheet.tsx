@@ -164,7 +164,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,14,22,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,14,22,0.45)' }} onPress={onClose} accessibilityLabel={tr('Close')} />
       <View
         style={{
           backgroundColor: c.page,
@@ -212,7 +212,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                 cardShadow(c),
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Scan a receipt"
+              accessibilityLabel={tr('Scan a receipt')}
             >
               <Icon name="camera" color={c.accent} size={20} />
               <View style={{ flex: 1 }}>
@@ -350,7 +350,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
           {kind !== 'incomes' && (
             <>
               <View style={{ gap: 6 }}>
-                <T v="label">Category</T>
+                <T v="label">{tr('Category')}</T>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
                   {CATEGORIES.map((cat) => {
                     const on = (category ?? (name ? guessCategory(name) : undefined)) === cat.id;
@@ -365,7 +365,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                         }}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
-                        accessibilityLabel={cat.label}
+                        accessibilityLabel={tr(cat.label)}
                       >
                         <View
                           style={{
@@ -377,7 +377,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                           <CategoryIcon id={cat.id} size={42} />
                         </View>
                         <T v="bold" style={{ fontSize: 11 }} color={on ? c.ink : c.muted}>
-                          {cat.label}
+                          {tr(cat.label)}
                         </T>
                       </Pressable>
                     );
@@ -387,9 +387,9 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
 
               {people.length > 0 && partnerOn(prefs, record) && (
                 <View style={{ gap: 6 }}>
-                  <T v="label">Paid by</T>
+                  <T v="label">{tr('Paid by')}</T>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    <Pill label="Shared" on={!paidFrom} onPress={() => setPaidFrom(undefined)} />
+                    <Pill label={tr('Shared')} on={!paidFrom} onPress={() => setPaidFrom(undefined)} />
                     {people.map((p, i) => (
                       <Pill key={p} label={p} on={paidFrom === p} color={personColor(c, i).solid} onPress={() => setPaidFrom(p)} />
                     ))}
@@ -403,7 +403,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
               {showBusiness && (
                 <>
                   <ToggleRow
-                    title="Business expense"
+                    title={tr('Business expense')}
                     sub={`Counts towards ${tax.autonomoIncome ?? 'your'}'s Modelo 130`}
                     value={business !== null}
                     onChange={(v) => {
@@ -433,7 +433,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                       {[100, 50, 30].map((p) => (
                         <Pill key={p} label={`${p}%`} on={business === p} onPress={() => setBusiness(p)} />
                       ))}
-                      <Pill label="Custom" on={business === -1} onPress={() => setBusiness(-1)} />
+                      <Pill label={tr('Custom')} on={business === -1} onPress={() => setBusiness(-1)} />
                       {business === -1 && (
                         <TextInput
                           value={customPct}
@@ -450,7 +450,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                             fontFamily: fonts.bodyBold,
                             color: c.ink,
                           }}
-                          accessibilityLabel="Custom business percentage"
+                          accessibilityLabel={tr('Custom business percentage')}
                         />
                       )}
                     </View>
@@ -466,7 +466,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
             </T>
           )}
           <MonthPicker month={month} currentMonth={currentMonth} onChange={setMonth} />
-          <PrimaryButton label="Save" onPress={save} />
+          <PrimaryButton label={tr('Save')} onPress={save} />
           {editing ? (
             <Pressable onPress={remove} style={{ padding: 10, alignItems: 'center' }} accessibilityRole="button">
               <T v="bold" color={c.danger}>
@@ -474,7 +474,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
               </T>
             </Pressable>
           ) : (
-            <PrimaryButton ghost label="Cancel" onPress={onClose} />
+            <PrimaryButton ghost label={tr('Cancel')} onPress={onClose} />
           )}
         </ScrollView>
       </View>
@@ -518,7 +518,7 @@ function MonthPicker({ month, currentMonth, onChange }: { month: string; current
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 8 }}>
-      <T v="label">Month</T>
+      <T v="label">{tr('Month')}</T>
       <MonthButton month={month} onPress={() => setOpen((o) => !o)} />
       {open && (
         <YearMonthGrid

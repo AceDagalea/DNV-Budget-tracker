@@ -56,7 +56,7 @@ export default function Budget() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T v="title">Budget</T>
+        <T v="title">{tr('Budget')}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <MonthButton compact month={month} onPress={() => setPickerOpen(true)} />
           <Pressable
@@ -64,7 +64,7 @@ export default function Budget() {
             hitSlop={6}
             style={[{ backgroundColor: c.card, borderRadius: 99, padding: 9 }, cardShadow(c)]}
             accessibilityRole="button"
-            accessibilityLabel="History of all months"
+            accessibilityLabel={tr('History of all months')}
           >
             <Icon name="history" color={c.ink} size={16} />
           </Pressable>
@@ -79,8 +79,8 @@ export default function Budget() {
           </T>
           {!future && (
             <>
-              <PrimaryButton label="Copy incomes and bills" onPress={() => addMonth(month, 'copy')} />
-              <PrimaryButton ghost label="Start empty" onPress={() => addMonth(month, 'empty')} />
+              <PrimaryButton label={tr('Copy incomes and bills')} onPress={() => addMonth(month, 'copy')} />
+              <PrimaryButton ghost label={tr('Start empty')} onPress={() => addMonth(month, 'empty')} />
             </>
           )}
         </Card>
@@ -90,7 +90,7 @@ export default function Budget() {
           <View
             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4, marginHorizontal: 2 }}
           >
-            <T v="label">Total</T>
+            <T v="label">{tr('Total')}</T>
             <T v="amount" style={{ fontSize: 20 }}>
               {formatEuro(sum(record[tab]))}
             </T>
@@ -239,7 +239,7 @@ function HistorySheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel={tr('Close')} />
       <View
         style={{
           maxHeight: '82%',
@@ -256,13 +256,13 @@ function HistorySheet({
             <T v="title" style={{ fontSize: 24 }}>
               History
             </T>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Close')}>
               <Icon name="close" color={c.muted} size={22} />
             </Pressable>
           </View>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1 }}>
-              <T v="label">Saved in total</T>
+              <T v="label">{tr('Saved in total')}</T>
               <T style={{ fontFamily: fonts.display, fontSize: 26, letterSpacing: -0.6 }} color={total < 0 ? c.danger : c.save}>
                 {formatEuro(total)}
               </T>

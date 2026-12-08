@@ -79,7 +79,7 @@ export default function Home() {
           >
             <Icon name={privacy.hidden ? 'eyeOff' : 'eye'} color={c.ink} size={19} />
           </Pressable>
-          <IconButton icon="people" label="Settings" onPress={() => router.navigate('/settings')} />
+          <IconButton icon="people" label={tr('Settings')} onPress={() => router.navigate('/settings')} />
         </View>
       </View>
 
@@ -120,15 +120,15 @@ export default function Home() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 }}>
           <Legend color={c.onPineMuted} label={`Bills ${formatEuro(s.expenses)}`} />
           <Legend color={c.tax} label={`Spending ${formatEuro(s.oneOff)}`} />
-          <Legend color={c.save} label="Saved" />
+          <Legend color={c.save} label={tr('Saved')} />
         </View>
       </Hero>
 
       {people.length === 0 ? (
         <Card style={{ gap: 10 }}>
-          <T v="bold">Start by adding your incomes</T>
+          <T v="bold">{tr('Start by adding your incomes')}</T>
           <T v="sub">Add each person&apos;s monthly income, then your regular bills.</T>
-          <OutlineButton label="+ Add income" onPress={() => openSheet({ kind: 'incomes' })} />
+          <OutlineButton label={tr('+ Add income')} onPress={() => openSheet({ kind: 'incomes' })} />
         </Card>
       ) : !partner ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -227,11 +227,11 @@ export default function Home() {
         </Pressable>
       )}
 
-      <SectionHead title="Recent spending" action="See all" onAction={() => router.navigate('/budget')} />
+      <SectionHead title={tr('Recent spending')} action={tr('See all')} onAction={() => router.navigate('/budget')} />
       <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
         {recent.length === 0 ? (
           <View style={{ paddingVertical: 12, gap: 8 }}>
-            <T v="sub">Nothing spent yet this month. Tap + to add your first expense.</T>
+            <T v="sub">{tr('Nothing spent yet this month. Tap + to add your first expense.')}</T>
           </View>
         ) : (
           recent.map((e, i) => (
@@ -248,7 +248,7 @@ export default function Home() {
         )}
       </Card>
 
-      <SectionHead title="Saved per month" />
+      <SectionHead title={tr('Saved per month')} />
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 4 }}>
           <T v="sub">Total {formatEuro(totalSaved)}</T>
@@ -284,7 +284,7 @@ export default function Home() {
           <T v="bold" color={c.save} style={{ fontSize: 14 }}>
             Business expenses this month: {formatEuro(business)}
           </T>
-          <T v="sub">These feed the Tax tab automatically.</T>
+          <T v="sub">{tr('These feed the Tax tab automatically.')}</T>
         </View>
       )}
     </Screen>

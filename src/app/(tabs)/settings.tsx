@@ -61,7 +61,7 @@ export default function Settings() {
 
   return (
     <Screen>
-      <T v="title">Settings</T>
+      <T v="title">{tr('Settings')}</T>
 
       <Hero style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
         <View style={{ flexDirection: 'row' }}>
@@ -79,30 +79,30 @@ export default function Settings() {
             {partner ? `Shared budget · ${shown.length} people` : 'Personal budget'} · Spain
           </T>
         </View>
-        <PillLight onPress={() => router.navigate('/budget')}>Edit</PillLight>
+        <PillLight onPress={() => router.navigate('/budget')}>{tr('Edit')}</PillLight>
       </Hero>
 
-      <Group title="Household">
+      <Group title={tr('Household')}>
         <Row
           icon="people"
           color={c.ian}
-          title="People and incomes"
+          title={tr('People and incomes')}
           value={names.join(', ') || 'None yet'}
           onPress={() => router.navigate('/budget')}
         />
         {names.length > 0 && (
-          <Row icon="people" color={c.ana} title="Which one is you?" sub="New spending is paid by you unless you change it.">
+          <Row icon="people" color={c.ana} title={tr('Which one is you?')} sub={tr('New spending is paid by you unless you change it.')}>
             <Choice options={names.map((n) => ({ value: n, label: n }))} value={prefs.me} onChange={(me) => setPrefs({ me })} />
           </Row>
         )}
-        <Row icon="work" color="#4C9A8F" title="Who is autónomo" sub="Turns on the Tax tab estimate and business expenses.">
+        <Row icon="work" color="#4C9A8F" title={tr('Who is autónomo')} sub={tr('Turns on the Tax tab estimate and business expenses.')}>
           <Choice
             options={[...names.map((n) => ({ value: n, label: n })), { value: '', label: 'Nobody' }]}
             value={tax.autonomoIncome ?? ''}
             onChange={(v) => setTax({ autonomoIncome: v || undefined })}
           />
         </Row>
-        <Row icon="people" color={c.ana} title="Partner budget" sub="Share the budget with a partner: both incomes, who paid, fair split.">
+        <Row icon="people" color={c.ana} title={tr('Partner budget')} sub={tr('Share the budget with a partner: both incomes, who paid, fair split.')}>
           <Choice
             options={[
               { value: 'on', label: 'Shared' },
@@ -113,7 +113,7 @@ export default function Settings() {
           />
         </Row>
         {partner && (
-          <Row icon="split" color="#3D8EF0" title="Shared costs split" sub="How bills without a payer are shared.">
+          <Row icon="split" color="#3D8EF0" title={tr('Shared costs split')} sub={tr('How bills without a payer are shared.')}>
             <Choice<Prefs['split']>
               options={[
                 { value: 'income', label: 'By income' },
@@ -189,7 +189,7 @@ export default function Settings() {
         )}
       </Group>
 
-      <Group title="App">
+      <Group title={tr('App')}>
         <Row icon="globe" color="#3D8EF0" title={tr('Language')}>
           <Choice
             options={[
@@ -200,10 +200,10 @@ export default function Settings() {
             onChange={(language) => setPrefs({ language: language as 'es' | 'en' })}
           />
         </Row>
-        <Row icon="tag" color={c.accent} title="Colours" sub="Spain-inspired schemes, each with a dark mode.">
+        <Row icon="tag" color={c.accent} title={tr('Colours')} sub={tr('Spain-inspired schemes, each with a dark mode.')}>
           <SchemePicker />
         </Row>
-        <Row icon="moon" color="#7A5CF0" title="Appearance">
+        <Row icon="moon" color="#7A5CF0" title={tr('Appearance')}>
           <Choice<Prefs['appearance']>
             options={[
               { value: 'system', label: 'System' },
@@ -214,28 +214,28 @@ export default function Settings() {
             onChange={(appearance) => setPrefs({ appearance })}
           />
         </Row>
-        <Row icon="restart" color="#E08A00" title="Run the setup again" onPress={() => setPrefs({ onboarded: false })} />
+        <Row icon="restart" color="#E08A00" title={tr('Run the setup again')} onPress={() => setPrefs({ onboarded: false })} />
       </Group>
 
-      <Group title="Scanning">
+      <Group title={tr('Scanning')}>
         <Row
           icon="receipt"
           color={c.tax}
-          title="Scan receipts"
-          sub="Add groceries from a photo of the receipt."
+          title={tr('Scan receipts')}
+          sub={tr('Add groceries from a photo of the receipt.')}
           onPress={() => router.push('/receipt')}
         />
         <Row
           icon="tabTax"
           color={c.tax}
-          title="Import filed Modelo 130"
-          sub="Catch up on tax without backdating months."
+          title={tr('Import filed Modelo 130')}
+          sub={tr('Catch up on tax without backdating months.')}
           onPress={() => router.push('/modelo130-import')}
         />
         <Row
           icon="sparkle"
           color={c.tax}
-          title="How scans are read"
+          title={tr('How scans are read')}
           sub={premium ? 'Free on your phone, or AI reading.' : 'Free on your phone. AI reading is Premium.'}
           value={scanner ? SCANNER_LABEL[premium || (scanner !== 'key' && scanner !== 'server') ? scanner : 'free'] : undefined}
           onPress={() => router.push('/scan-setup')}
@@ -243,8 +243,8 @@ export default function Settings() {
         {__DEV__ && (
           <View style={{ paddingVertical: 10 }}>
             <ToggleRow
-              title="Maker unlock"
-              sub="Development builds only. Turns on Premium (AI reading) on this phone. Switch off to see the free app."
+              title={tr('Maker unlock')}
+              sub={tr('Development builds only. Turns on Premium (AI reading) on this phone. Switch off to see the free app.')}
               value={prefs.makerUnlock !== false}
               onChange={(v) => setPrefs({ makerUnlock: v })}
             />
@@ -252,9 +252,9 @@ export default function Settings() {
         )}
       </Group>
 
-      <Group title="Your data">
-        <Row icon="sync" color="#3D8EF0" title="Sync with partner" value="Coming later" />
-        <Row icon="shield" color="#0F9BB5" title="Export a backup" sub="Share all your data as a text file." onPress={exportData} />
+      <Group title={tr('Your data')}>
+        <Row icon="sync" color="#3D8EF0" title={tr('Sync with partner')} value={tr('Coming later')} />
+        <Row icon="shield" color="#0F9BB5" title={tr('Export a backup')} sub={tr('Share all your data as a text file.')} onPress={exportData} />
         <Row
           icon="trash"
           color={c.danger}
@@ -264,8 +264,8 @@ export default function Settings() {
         />
       </Group>
 
-      <Group title="About">
-        <Row icon="info" color="#7D8D8A" title="Version" value={VERSION} />
+      <Group title={tr('About')}>
+        <Row icon="info" color="#7D8D8A" title={tr('Version')} value={VERSION} />
       </Group>
       <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
         Your data stays on this phone. Tax figures are estimates, not tax advice.

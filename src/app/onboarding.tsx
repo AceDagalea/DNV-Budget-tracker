@@ -91,7 +91,7 @@ export default function Onboarding() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           {step > 0 ? (
-            <Pressable onPress={() => setStep(step - 1)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back">
+            <Pressable onPress={() => setStep(step - 1)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Back')}>
               <Icon name="chevronLeft" color={c.ink} size={22} />
             </Pressable>
           ) : (
@@ -156,39 +156,39 @@ export default function Onboarding() {
 
         {step === 1 && (
           <>
-            <T v="title">About you</T>
-            <T v="sub">Monthly income after tax. You can change this any time.</T>
-            <Field label="Your name">
-              <TextField value={me} onChangeText={setMe} placeholder="e.g. Ian" label="Your name" />
+            <T v="title">{tr('About you')}</T>
+            <T v="sub">{tr('Monthly income after tax. You can change this any time.')}</T>
+            <Field label={tr('Your name')}>
+              <TextField value={me} onChangeText={setMe} placeholder={tr('e.g. Ian')} label={tr('Your name')} />
             </Field>
-            <Field label="Your monthly income">
+            <Field label={tr('Your monthly income')}>
               <TextField
                 value={myIncome}
                 onChangeText={setMyIncome}
                 placeholder="€0"
-                label="Your monthly income"
+                label={tr('Your monthly income')}
                 keyboardType="decimal-pad"
               />
             </Field>
-            <ToggleRow title="I'm autónomo" sub="Turns on the Tax tab and business expenses" value={autonomo} onChange={setAutonomo} />
+            <ToggleRow title={tr('I’m autónomo')} sub={tr('Turns on the Tax tab and business expenses')} value={autonomo} onChange={setAutonomo} />
             <ToggleRow
-              title="Share a budget with a partner"
-              sub="Optional. Adds their income and splits shared bills fairly"
+              title={tr('Share a budget with a partner')}
+              sub={tr('Optional. Adds their income and splits shared bills fairly')}
               value={withPartner}
               onChange={setWithPartner}
             />
             {withPartner && (
-              <Field label="Partner's name">
-                <TextField value={partner} onChangeText={setPartner} placeholder="e.g. Ana" label="Partner's name" />
+              <Field label={tr('Partner’s name')}>
+                <TextField value={partner} onChangeText={setPartner} placeholder={tr('e.g. Ana')} label={tr('Partner’s name')} />
               </Field>
             )}
             {withPartner && !!partner.trim() && (
-              <Field label="Partner's monthly income">
+              <Field label={tr('Partner’s monthly income')}>
                 <TextField
                   value={partnerIncome}
                   onChangeText={setPartnerIncome}
                   placeholder="€0"
-                  label="Partner's monthly income"
+                  label={tr('Partner’s monthly income')}
                   keyboardType="decimal-pad"
                 />
               </Field>
@@ -312,7 +312,7 @@ export default function Onboarding() {
                 style={[{ backgroundColor: c.card, borderRadius: 18, padding: 14, gap: 4 }, cardShadow(c)]}
                 accessibilityRole="button"
               >
-                <T v="bold">Already filed Modelo 130 this year?</T>
+                <T v="bold">{tr('Already filed Modelo 130 this year?')}</T>
                 <T v="sub">
                   Import those forms and the Tax tab is right for the whole year, without adding the earlier months. Your budget can
                   start from this month.
@@ -329,7 +329,7 @@ export default function Onboarding() {
           <View style={{ opacity: canContinue ? 1 : 0.5 }} pointerEvents={canContinue ? 'auto' : 'none'}>
             <PrimaryButton label={step === 3 ? 'Go to Home' : 'Continue'} onPress={next} />
           </View>
-          {step < 3 && <PrimaryButton ghost label="Skip for now" onPress={skip} />}
+          {step < 3 && <PrimaryButton ghost label={tr('Skip for now')} onPress={skip} />}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

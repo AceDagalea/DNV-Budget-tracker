@@ -8,6 +8,7 @@ import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
 import { T } from '../../ui/kit';
 import { fonts, useTheme } from '../../ui/theme';
+import { tr } from '../../i18n';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -62,7 +63,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
                   elevation: 6,
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Add"
+                accessibilityLabel={tr('Add')}
               >
                 <Icon name="plus" color="#fff" size={26} strokeWidth={2.6} />
               </Pressable>
@@ -78,10 +79,10 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
             style={{ flex: 1, alignItems: 'center', gap: 3 }}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={meta.label}
+            accessibilityLabel={tr(meta.label)}
           >
             <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={23} />
-            <T style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: focused ? c.onBar : c.onBarMuted }}>{meta.label}</T>
+            <T style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
           </Pressable>
         );
       })}

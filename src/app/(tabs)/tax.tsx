@@ -170,15 +170,15 @@ function Modelo130View() {
           <T v="label" style={{ marginBottom: 4 }}>
             How it&apos;s worked out
           </T>
-          <Line label="Autónomo income this year" value={track.income} />
-          <Line label="Business expenses" value={-track.expenses} />
-          <Line label="Hard-to-justify allowance" value={-track.result.allowance} />
+          <Line label={tr('Autónomo income this year')} value={track.income} />
+          <Line label={tr('Business expenses')} value={-track.expenses} />
+          <Line label={tr('Hard-to-justify allowance')} value={-track.result.allowance} />
           <Line label={`${Math.round(track.result.rate * 100)}% of profit`} value={track.result.box04} />
-          <Line label="Paid in earlier quarters" value={-track.result.box05} />
-          {track.result.box06 > 0 && <Line label="Retenciones" value={-track.result.box06} />}
-          {track.result.box13 > 0 && <Line label="Low-income reduction" value={-track.result.box13} />}
-          {track.result.box15 > 0 && <Line label="Earlier negative results" value={-track.result.box15} />}
-          <Line label="To pay (box 19)" value={track.result.toPay} strong />
+          <Line label={tr('Paid in earlier quarters')} value={-track.result.box05} />
+          {track.result.box06 > 0 && <Line label={tr('Retenciones')} value={-track.result.box06} />}
+          {track.result.box13 > 0 && <Line label={tr('Low-income reduction')} value={-track.result.box13} />}
+          {track.result.box15 > 0 && <Line label={tr('Earlier negative results')} value={-track.result.box15} />}
+          <Line label={tr('To pay (box 19)')} value={track.result.toPay} strong />
           {track.result.toDeductLater > 0 && (
             <T v="sub" color={c.save}>
               Negative result: {formatEuro(track.result.toDeductLater)} can be deducted in a later quarter.
@@ -237,11 +237,11 @@ function Modelo130View() {
         </View>
       )}
 
-      <SectionHead title="Tax setup" />
+      <SectionHead title={tr('Tax setup')} />
       <Settings tax={tax} setTax={setTax} incomeNames={incomeNames} />
       {filedUpTo > 1 && (
         <>
-          <SectionHead title="Already filed this year" />
+          <SectionHead title={tr('Already filed this year')} />
           <FiledQuarters tax={tax} setTax={setTax} upTo={filedUpTo} />
         </>
       )}
@@ -340,9 +340,9 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
         />
       </Field>
       {tax.incomeFrom !== 'invoices' && (
-      <Field label="Which income is your autónomo income?" help="Only this income counts toward Modelo 130.">
+      <Field label={tr('Which income is your autónomo income?')} help="Only this income counts toward Modelo 130.">
         {incomeNames.length === 0 ? (
-          <T v="sub">Add your income on the Budget tab first.</T>
+          <T v="sub">{tr('Add your income on the Budget tab first.')}</T>
         ) : (
           <Choice
             options={incomeNames.map((n) => ({ value: n, label: n }))}
@@ -353,7 +353,7 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
       </Field>
       )}
 
-      <Field label="Method" help="Most autónomos use estimación directa simplificada.">
+      <Field label={tr('Method')} help="Most autónomos use estimación directa simplificada.">
         <Choice
           options={[
             { value: 'simplificada', label: 'Simplificada' },
@@ -366,7 +366,7 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
       </Field>
 
       <Field
-        label="Last year's net activity profit"
+        label={tr('Last year’s net activity profit')}
         help="Your 2025 rendimiento neto from the activity. €12,000 or less lowers each payment by €25–€100."
       >
         <Choice
@@ -384,7 +384,7 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
         />
         {tax.prevYear.kind === 'amount' && (
           <AmountField
-            label="Last year's net profit"
+            label={tr('Last year’s net profit')}
             value={tax.prevYear.amount}
             onChange={(v) => setTax({ prevYear: { kind: 'amount', amount: v ?? 0 } })}
           />
@@ -392,19 +392,19 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
       </Field>
 
       {tax.incomeFrom !== 'invoices' && (
-      <Field label="Retenciones so far this year" help="Tax your clients withheld on your invoices. Usually €0 for foreign clients.">
-        <AmountField label="Retenciones" value={tax.retenciones} onChange={(v) => setTax({ retenciones: v ?? 0 })} />
+      <Field label={tr('Retenciones so far this year')} help="Tax your clients withheld on your invoices. Usually €0 for foreign clients.">
+        <AmountField label={tr('Retenciones')} value={tax.retenciones} onChange={(v) => setTax({ retenciones: v ?? 0 })} />
       </Field>
       )}
 
       <ToggleRow
-        title="I chose the art. 26 reduction"
-        sub="Instead of the hard-to-justify allowance"
+        title={tr('I chose the art. 26 reduction')}
+        sub={tr('Instead of the hard-to-justify allowance')}
         value={tax.art26Reduction}
         onChange={(v) => setTax({ art26Reduction: v })}
       />
 
-      <Field label="Reduced 8% rate" help="Only for activity in Ceuta or Melilla, or La Palma in Q3–Q4 2026.">
+      <Field label={tr('Reduced 8% rate')} help="Only for activity in Ceuta or Melilla, or La Palma in Q3–Q4 2026.">
         <Choice
           options={[
             { value: 'none', label: 'No' },
@@ -416,19 +416,19 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
         />
       </Field>
 
-      <T v="h3">Can the app calculate your case?</T>
+      <T v="h3">{tr('Can the app calculate your case?')}</T>
       <Question
-        label="Is your activity agricultural, livestock, forestry or fishing?"
+        label={tr('Is your activity agricultural, livestock, forestry or fishing?')}
         value={tax.agricultural}
         onChange={(v) => setTax({ agricultural: v })}
       />
       <Question
-        label="Did you register as autónomo after March this year?"
+        label={tr('Did you register as autónomo after March this year?')}
         value={tax.startedAfterQ1}
         onChange={(v) => setTax({ startedAfterQ1: v })}
       />
       <Question
-        label="Was at least 70% of last year's professional income subject to retención?"
+        label={tr('Was at least 70% of last year’s professional income subject to retención?')}
         help="If yes, you may not need to file Modelo 130 at all."
         value={tax.seventyPercentRule}
         onChange={(v) => setTax({ seventyPercentRule: v })}
@@ -500,7 +500,7 @@ function FiledQuarters({
           </T>
         </View>
       </Pressable>
-      <T v="sub">Or copy boxes 07, 15 and 19 from the Modelo 130 forms you filed. Leave a quarter empty to estimate it from your data.</T>
+      <T v="sub">{tr('Or copy boxes 07, 15 and 19 from the Modelo 130 forms you filed. Leave a quarter empty to estimate it from your data.')}</T>
       {quarters.map((q) => {
         const f = tax.filed[q];
         return (

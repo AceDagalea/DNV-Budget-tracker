@@ -202,14 +202,14 @@ export default function InvoiceScreen() {
           </View>
         )}
         <Field label={tr('Name')}>
-          <TextField value={inv.client.name} onChangeText={(name) => !locked && setClient({ name })} label={tr('Client name')} placeholder="Cliente SL" />
+          <TextField value={inv.client.name} onChangeText={(name) => !locked && setClient({ name })} label={tr('Client name')} placeholder={tr('Cliente SL')} />
         </Field>
         {!locked && (
           <ToggleRow title={tr('Business or professional')} value={inv.client.isBusiness} onChange={(isBusiness) => setClient({ isBusiness })} />
         )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 2 }}>
-            <Field label="NIF / VAT">
+            <Field label={tr('NIF / VAT')}>
               <TextField value={inv.client.taxId} onChangeText={(taxId) => !locked && setClient({ taxId })} label={tr('Client tax id')} plain />
             </Field>
           </View>
