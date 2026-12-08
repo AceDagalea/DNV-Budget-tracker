@@ -18,7 +18,7 @@ export const SCAN_MEDIA_TYPES: ScanFile['mediaType'][] = ['image/jpeg', 'image/p
 export class ScanError extends Error {
   constructor(
     message: string,
-    readonly kind: 'not-a-match' | 'unreadable' | 'auth' | 'network' | 'limit' | 'server',
+    readonly kind: 'not-a-match' | 'unreadable' | 'auth' | 'network' | 'limit' | 'server' | 'consent',
   ) {
     super(message);
   }

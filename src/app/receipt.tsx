@@ -10,7 +10,8 @@ import { isPremium } from '../lib/premium';
 import { ReceiptField, ScannedReceipt, linesTotal } from '../lib/receipts/receipt';
 import { ScanError } from '../lib/scan/common';
 import { NEEDS_TEST_BUILD, ocrAvailable } from '../lib/scan/onDevice';
-import { ScannerConfig, effectiveMode, loadScannerConfig, scanReceipt } from '../lib/scan/scanner';
+import { ScannerConfig, effectiveMode, isAiMode, loadScannerConfig, scanReceipt } from '../lib/scan/scanner';
+import { useAiConsent } from '../features/AiConsent';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { AmountField, Field, TextField } from '../ui/fields';
@@ -44,6 +45,7 @@ export default function ReceiptScreen() {
   const mode = config ? effectiveMode(config, isPremium(prefs)) : null;
   const noOcr = mode === 'free' && !ocrAvailable();
   const [step, setStep] = useState<Step>({ at: 'start' });
+  const consent = useAiConsent();
 
   // Review fields
   const [name, setName] = useState('Groceries');
@@ -85,7 +87,9 @@ export default function ReceiptScreen() {
   };
 
   const pick = async (source: 'camera' | 'library') => {
-    if (!config) return;
+    if (!config || !mode) return;
+    // AI reading sends the photo to Anthropic: ask first (once per device).
+    if (isAiMode(mode) && !(await consent.ensure())) return;
     let uri: string | undefined;
     let width = 0;
     if (source === 'camera') {
@@ -206,6 +210,7 @@ export default function ReceiptScreen() {
             {(mode === 'sample' || noOcr) && <OutlineButton label={tr('Try the sample receipt')} onPress={() => run(undefined)} />}
           </>
         )}
+        {consent.dialog}
       </Screen>
     );
   }
