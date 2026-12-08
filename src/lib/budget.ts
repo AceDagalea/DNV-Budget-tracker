@@ -102,6 +102,8 @@ export type Prefs = {
   reminders?: { on: boolean; daysBefore: number[]; hour: number };
   /** Ask for Face ID / fingerprint when the app opens. */
   lock?: boolean;
+  /** Privacy mode: show amounts as dots on this phone. */
+  hideAmounts?: boolean;
 };
 
 /** Whether the budget is shared with a partner: the setting if set, otherwise true once there are two incomes. */

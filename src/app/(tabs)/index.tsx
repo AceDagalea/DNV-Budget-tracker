@@ -12,6 +12,7 @@ import { invoiceTotals } from '../../lib/invoices/calc';
 import { computeModelo303 } from '../../lib/tax/modelo303';
 import { blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
+import { usePrivacy } from '../../state/privacy';
 import { Icon, LogoMark } from '../../ui/Icon';
 import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox } from '../../ui/kit';
 import { cardShadow, fonts, personColor, taxText, useTheme } from '../../ui/theme';
@@ -20,6 +21,7 @@ export default function Home() {
   const { c } = useTheme();
   const { data, currentMonth, prefs, tax } = useBudget();
   const openSheet = useAddSheet();
+  const privacy = usePrivacy();
   const record = budgetRecord(prefs, data.months[currentMonth] ?? emptyMonth(currentMonth));
   const s = summarize(record);
   const { people } = perPerson(record, prefs.split);
@@ -64,6 +66,19 @@ export default function Home() {
               </View>
             ))}
           </View>
+          <Pressable
+            onPress={privacy.toggle}
+            onLongPress={() => privacy.hidden && privacy.peek(true)}
+            onPressOut={() => privacy.peek(false)}
+            delayLongPress={250}
+            style={({ pressed }) => [{ width: 40, height: 40, borderRadius: 14, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }, cardShadow(c), pressed && pressedStyle]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: privacy.hidden }}
+            accessibilityLabel={tr('Hide amounts')}
+            accessibilityHint={tr('Hold to peek while hidden')}
+          >
+            <Icon name={privacy.hidden ? 'eyeOff' : 'eye'} color={c.ink} size={19} />
+          </Pressable>
           <IconButton icon="people" label="Settings" onPress={() => router.navigate('/settings')} />
         </View>
       </View>

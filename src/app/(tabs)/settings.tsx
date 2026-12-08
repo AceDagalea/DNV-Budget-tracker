@@ -166,6 +166,14 @@ export default function Settings() {
             }}
           />
         </Row>
+        <View style={{ paddingVertical: 10 }}>
+          <ToggleRow
+            title={tr('Hide amounts')}
+            sub={tr('Shows •••• instead of money, for busy places. Tap the eye on Home to switch, hold it to peek.')}
+            value={!!prefs.hideAmounts}
+            onChange={(v) => setPrefs({ hideAmounts: v })}
+          />
+        </View>
         {lockable && (
           <View style={{ paddingVertical: 10 }}>
             <ToggleRow

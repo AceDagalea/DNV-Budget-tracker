@@ -1,6 +1,14 @@
 // Amounts are stored as whole cents to avoid floating point errors.
 import { getLanguage } from '../i18n';
 
+/** Privacy mode: when on, every amount on screen shows as dots. Documents and exports are not affected. */
+let amountsHidden = false;
+export const setAmountsHidden = (v: boolean) => {
+  amountsHidden = v;
+};
+export const areAmountsHidden = () => amountsHidden;
+const MASK = '••••';
+
 export type Cents = number;
 
 /** Parse user input like "1.234,56", "1234.56", "€ 45" or "45,5" into cents. Returns null if invalid. */
@@ -39,6 +47,7 @@ export function parseSignedAmount(input: string): Cents | null {
 
 /** Format cents as euros, e.g. 123456 -> "€1,234.56", -500 -> "-€5.00". */
 export function formatEuro(cents: Cents): string {
+  if (amountsHidden) return getLanguage() === 'es' ? `${MASK} €` : `€${MASK}`;
   const sign = cents < 0 ? '-' : '';
   const abs = Math.abs(Math.round(cents));
   const whole = Math.floor(abs / 100)
@@ -51,6 +60,7 @@ export function formatEuro(cents: Cents): string {
 
 /** Short euro amount for tight spaces, whole euros: 42000 -> "€420", 123456 -> "€1.2k", -8000 -> "-€80". */
 export function formatEuroShort(cents: Cents): string {
+  if (amountsHidden) return getLanguage() === 'es' ? `•• €` : `€••`;
   const sign = cents < 0 ? '-' : '';
   const euros = Math.round(Math.abs(cents) / 100);
   const es = getLanguage() === 'es';
