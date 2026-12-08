@@ -8,7 +8,8 @@ import { formatEuro, parseSignedAmount } from '../lib/money';
 import { isPremium } from '../lib/premium';
 import { ScanError } from '../lib/scan/common';
 import { NEEDS_TEST_BUILD, devMark, ocrAvailable } from '../lib/scan/onDevice';
-import { Picked, ScannerConfig, effectiveMode, loadScannerConfig, scanModelo130 } from '../lib/scan/scanner';
+import { Picked, ScannerConfig, effectiveMode, isAiMode, loadScannerConfig, scanModelo130 } from '../lib/scan/scanner';
+import { useAiConsent } from '../features/AiConsent';
 import { SUPPORTED_YEAR } from '../lib/tax/modelo130';
 import { BOX_LABELS, BoxId, MODELO130_BOXES, checkBoxes, filedFromBoxes } from '../lib/tax/modelo130Scan';
 import { useBudget } from '../state/BudgetContext';
@@ -38,6 +39,7 @@ export default function Modelo130Import() {
   const mode = config ? effectiveMode(config, isPremium(prefs)) : null;
   const noOcr = mode === 'free' && !ocrAvailable();
   const [step, setStep] = useState<Step>({ at: 'start' });
+  const consent = useAiConsent();
 
   const [year, setYear] = useState(0);
   const [quarter, setQuarter] = useState<'1' | '2' | '3' | undefined>(undefined);
@@ -55,6 +57,8 @@ export default function Modelo130Import() {
   /** `get` returns the file, null for the sample form, or 'cancel'. */
   const run = async (get: () => Promise<Picked | null | 'cancel'>) => {
     if (!config || !mode) return;
+    // AI reading sends the form to Anthropic: ask first (once per device).
+    if (isAiMode(mode) && !(await consent.ensure())) return;
     let file: Picked | null | 'cancel';
     try {
       file = await get();
@@ -174,6 +178,7 @@ export default function Modelo130Import() {
             {mode === 'sample' && <OutlineButton label={tr('Try the sample form')} onPress={() => run(async () => null)} />}
           </>
         )}
+        {consent.dialog}
       </Screen>
     );
   }

@@ -12,10 +12,12 @@ import * as SecureStore from 'expo-secure-store';
 
 import { ScannedReceipt, receiptFromMessage } from '../receipts/receipt';
 import { receiptFromLines, rowsOf } from '../receipts/receiptText';
+import { tr } from '../../i18n';
 import { SAMPLE_RECEIPT } from '../receipts/sample';
 import { SAMPLE_MODELO130, ScannedModelo130, modelo130FromMessage } from '../tax/modelo130Scan';
 import { requireModelo130 } from '../tax/modelo130Text';
 import { ScanError, ScanFile, ScanMessage } from './common';
+import { hasAiConsent } from './consent';
 import { readPdfText, readPhotoText } from './onDevice';
 import { ScanKind, requestFor } from './requests';
 
@@ -120,7 +122,9 @@ export async function scanModelo130(picked: Picked | null, mode: ScannerMode, co
   return modelo130FromMessage(await send('modelo130', file, config));
 }
 
-function send(kind: ScanKind, file: ScanFile, config: ScannerConfig): Promise<ScanMessage> {
+async function send(kind: ScanKind, file: ScanFile, config: ScannerConfig): Promise<ScanMessage> {
+  // Backstop for the consent screen: nothing leaves the device for AI reading without a yes on this device.
+  if (!(await hasAiConsent())) throw new ScanError(tr('AI reading needs your OK first. Turn it on in Settings › Scanning.'), 'consent');
   if (config.mode === 'key') return sendWithKey(kind, file, config.apiKey ?? '');
   return sendWithServer(kind, file, config.serverUrl ?? '', config.serverToken ?? '');
 }

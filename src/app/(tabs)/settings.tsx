@@ -4,11 +4,13 @@ import type { ReactNode } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
 import { useAddSheet } from '../../features/AddSheet';
+import { useAiConsent } from '../../features/AiConsent';
 import { canLock, unlock } from '../../features/AppLock';
 import { getLanguage, tr } from '../../i18n';
 import { Prefs, emptyMonth, partnerOn } from '../../lib/budget';
 import { DEFAULT_REMINDERS, askPermission } from '../../lib/notify';
 import { isPremium } from '../../lib/premium';
+import { hasAiConsent, setAiConsent } from '../../lib/scan/consent';
 import { ScannerMode, loadScannerConfig } from '../../lib/scan/scanner';
 import { useBudget } from '../../state/BudgetContext';
 import { useSync } from '../../state/SyncContext';
@@ -30,8 +32,18 @@ export default function Settings() {
   useFocusEffect(
     useCallback(() => {
       loadScannerConfig().then((cfg) => setScanner(cfg.mode));
+      hasAiConsent().then(setAiOk);
     }, []),
   );
+  // Consent for AI reading: given before the first AI scan, withdrawn here.
+  const [aiOk, setAiOk] = useState(false);
+  const consent = useAiConsent();
+  const toggleAi = async (on: boolean) => {
+    if (on) return setAiOk(await consent.ensure());
+    await setAiConsent(false);
+    setAiOk(false);
+    toast(tr('AI reading consent withdrawn'));
+  };
   const premium = isPremium(prefs);
   const sync = useSync();
   const syncLabel = {
@@ -272,6 +284,16 @@ export default function Settings() {
           value={scanner ? SCANNER_LABEL[premium || (scanner !== 'key' && scanner !== 'server') ? scanner : 'free'] : undefined}
           onPress={() => router.push('/scan-setup')}
         />
+        {premium && (
+          <View style={{ paddingVertical: 10, borderBottomWidth: __DEV__ ? 1 : 0, borderBottomColor: c.divider }}>
+            <ToggleRow
+              title={tr('Allow AI reading')}
+              sub={tr('Lets Cuenta send the photos and PDFs you scan to Anthropic to be read. Off means you’ll be asked again before an AI scan.')}
+              value={aiOk}
+              onChange={toggleAi}
+            />
+          </View>
+        )}
         {__DEV__ && (
           <View style={{ paddingVertical: 10 }}>
             <ToggleRow
@@ -282,6 +304,7 @@ export default function Settings() {
             />
           </View>
         )}
+        {consent.dialog}
       </Group>
 
       <Group title={tr('Your data')}>
