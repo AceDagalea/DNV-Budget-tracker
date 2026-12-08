@@ -1,5 +1,6 @@
 import {
   addMonth,
+  storedIsReadable,
   deductibleAmount,
   deleteMonth,
   emptyData,
@@ -339,5 +340,17 @@ describe('partnerOn', () => {
   it('uses the setting when set', () => {
     expect(partnerOn({ ...defaultPrefs(), partner: false }, two)).toBe(false);
     expect(partnerOn({ ...defaultPrefs(), partner: true }, one)).toBe(true);
+  });
+});
+
+describe('storedIsReadable', () => {
+  it('accepts nothing saved yet and valid data', () => {
+    expect(storedIsReadable(null)).toBe(true);
+    expect(storedIsReadable(JSON.stringify({ version: 1, months: {} }))).toBe(true);
+  });
+  it('flags damaged or unknown data, so it is kept instead of overwritten', () => {
+    expect(storedIsReadable('{"version":1,"months":')).toBe(false);
+    expect(storedIsReadable(JSON.stringify({ version: 2, months: {} }))).toBe(false);
+    expect(storedIsReadable('null')).toBe(false);
   });
 });
