@@ -47,6 +47,7 @@ const P: Record<string, string> = {
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>',
   share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   euro: '<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5"/><path d="M4 10.5h9M4 13.5h9"/>',
+  text: '<path d="M3 19 8.5 6h1L15 19M5 15h8"/><path d="M15 12.5a3 3 0 0 1 6 0V19M21 15.5c-3.5-.5-6 .2-6 1.9 0 1 .8 1.6 2 1.6 2 0 4-1.3 4-3.5"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
 };
 
@@ -55,11 +56,5 @@ export type IconName = keyof typeof P | string;
 export function Icon({ name, size = 20, color, strokeWidth = 2 }: { name: IconName; size?: number; color: string; strokeWidth?: number }) {
   const body = P[name] ?? P.other;
   const xml = `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-  return <SvgXml xml={xml} width={size} height={size} />;
-}
-
-/** The Autónomo+ logo: a white A on the scheme's deep colour, with a sun-coloured plus. */
-export function LogoMark({ size = 30, bg, sun }: { size?: number; bg: string; sun: string }) {
-  const xml = `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="${bg}"/><path d="M9 31 17.5 9h5L31 31h-5.6l-1.8-5h-7.2l-1.8 5zM18 21.4h4.4L20.2 15z" fill="#FFFFFF"/><circle cx="31" cy="10" r="7" fill="${sun}"/><path d="M31 6.5v7M27.5 10h7" stroke="${bg}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
   return <SvgXml xml={xml} width={size} height={size} />;
 }

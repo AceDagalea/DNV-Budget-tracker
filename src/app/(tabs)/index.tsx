@@ -13,9 +13,9 @@ import { computeModelo303 } from '../../lib/tax/modelo303';
 import { blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
 import { usePrivacy } from '../../state/privacy';
-import { Icon, LogoMark } from '../../ui/Icon';
+import { Icon } from '../../ui/Icon';
 import { useWide } from '../../ui/layout';
-import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox } from '../../ui/kit';
+import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox, Wordmark } from '../../ui/kit';
 import { cardShadow, fonts, personColor, taxText, useTheme } from '../../ui/theme';
 
 export default function Home() {
@@ -57,12 +57,7 @@ export default function Home() {
           <T v="title">Home</T>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <LogoMark size={32} bg={c.pine} sun={c.tax} />
-            <T style={{ fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3 }}>
-              Autónomo<T style={{ fontFamily: fonts.display, fontSize: 18 }} color={c.accent}>
-                +
-              </T>
-            </T>
+            <Wordmark size={26} />
           </View>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -196,7 +191,7 @@ export default function Home() {
           accessibilityRole="button"
         >
           <View style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="invoice" color={c.accent} size={20} />
+            <Icon name="invoice" color={c.icon} size={20} />
           </View>
           <View style={{ flex: 1 }}>
             <T v="bold" style={{ fontSize: 14 }}>
@@ -277,7 +272,7 @@ export default function Home() {
                     backgroundColor: now ? c.save : t.saved === null ? c.line : c.saveSoft,
                   }}
                 />
-                <T v="sub" style={{ fontSize: 10 }}>
+                <T v="sub" style={{ fontSize: 14 }}>
                   {monthLabel(t.month).slice(0, 3)}
                 </T>
               </View>
@@ -303,16 +298,16 @@ function TaxLine({ code, title, amount }: { code: string; title: string; amount:
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: c.tax, alignItems: 'center', justifyContent: 'center' }}>
-        <T style={{ fontFamily: fonts.display, fontSize: 12, color: '#fff' }}>{code}</T>
+        <T style={{ fontFamily: fonts.display, fontSize: 14, color: '#fff' }}>{code}</T>
       </View>
       <T v="bold" style={{ flex: 1, fontSize: 14 }}>
         {title}
       </T>
       <View style={{ alignItems: 'flex-end' }}>
-        <T v="amount" style={{ fontSize: 15 }}>
+        <T v="amount" style={{ fontSize: 16 }}>
           {formatEuro(amount)}
         </T>
-        <T v="sub" style={{ fontSize: 11 }}>
+        <T v="sub" style={{ fontSize: 14 }}>
           {tr('estimate')}
         </T>
       </View>
@@ -325,7 +320,7 @@ function Legend({ color, label }: { color: string; label: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
       <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
-      <T v="sub" color={c.onPineMuted} style={{ fontSize: 12 }}>
+      <T v="sub" color={c.onPineMuted} style={{ fontSize: 14 }}>
         {label}
       </T>
     </View>

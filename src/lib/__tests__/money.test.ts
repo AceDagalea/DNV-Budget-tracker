@@ -22,11 +22,13 @@ describe('parseAmount', () => {
 });
 
 describe('formatEuro', () => {
-  it('formats with thousands separators and cents', () => {
-    expect(formatEuro(123456)).toBe('€1,234.56');
-    expect(formatEuro(5)).toBe('€0.05');
-    expect(formatEuro(0)).toBe('€0.00');
-    expect(formatEuro(-50000)).toBe('-€500.00');
+  it('always uses the Spanish format, with a non-breaking space before €', () => {
+    expect(formatEuro(123456)).toBe('1.234,56\u00A0€');
+    expect(formatEuro(128456)).toBe('1.284,56\u00A0€');
+    expect(formatEuro(123456789)).toBe('1.234.567,89\u00A0€');
+    expect(formatEuro(5)).toBe('0,05\u00A0€');
+    expect(formatEuro(0)).toBe('0,00\u00A0€');
+    expect(formatEuro(-50000)).toBe('-500,00\u00A0€');
   });
 });
 
@@ -38,12 +40,12 @@ describe('centsToInput', () => {
 
 describe('formatEuroShort', () => {
   it('rounds to whole euros and shortens thousands', () => {
-    expect(formatEuroShort(42049)).toBe('€420');
-    expect(formatEuroShort(123456)).toBe('€1.2k');
-    expect(formatEuroShort(100000)).toBe('€1k');
-    expect(formatEuroShort(1534000)).toBe('€15k');
-    expect(formatEuroShort(-8000)).toBe('-€80');
-    expect(formatEuroShort(0)).toBe('€0');
+    expect(formatEuroShort(42049)).toBe('420\u00A0€');
+    expect(formatEuroShort(123456)).toBe('1,2k\u00A0€');
+    expect(formatEuroShort(100000)).toBe('1k\u00A0€');
+    expect(formatEuroShort(1534000)).toBe('15k\u00A0€');
+    expect(formatEuroShort(-8000)).toBe('-80\u00A0€');
+    expect(formatEuroShort(0)).toBe('0\u00A0€');
   });
 });
 

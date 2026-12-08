@@ -8,11 +8,10 @@ import { centsToInput, formatEuro, parseAmount } from '../lib/money';
 import { DEFAULT_BILLS, applyOnboarding } from '../lib/onboarding';
 import { tr } from '../i18n';
 import { useBudget } from '../state/BudgetContext';
-import { Icon, LogoMark } from '../ui/Icon';
-import { SchemePicker } from '../ui/SchemePicker';
+import { Icon } from '../ui/Icon';
 import { Field, TextField } from '../ui/fields';
 import { useSync } from '../state/SyncContext';
-import { Chip, Hero, OutlineButton, PrimaryButton, Ring, T, ToggleRow } from '../ui/kit';
+import { Chip, Hero, OutlineButton, PrimaryButton, Ring, T, ToggleRow, Wordmark } from '../ui/kit';
 import { cardShadow, useTheme } from '../ui/theme';
 
 
@@ -113,11 +112,11 @@ export default function Onboarding() {
         {step === 0 && (
           <>
             <View style={{ alignItems: 'center', marginVertical: 14 }}>
-              <LogoMark size={72} bg={c.pine} sun={c.tax} />
+              <Wordmark size={48} />
             </View>
             <Hero>
               <T v="label" color={c.onPineMuted}>
-                Bienvenido a Autónomo+
+                Bienvenido a Cuenta
               </T>
               <T v="title" color="#fff" style={{ fontSize: 32, lineHeight: 38, marginTop: 4 }}>
                 {tr('Your money and taxes, sorted.')}
@@ -149,10 +148,6 @@ export default function Onboarding() {
                 <T v="bold">{t}</T>
               </View>
             ))}
-            <T v="label" style={{ marginTop: 6 }}>
-              {tr('Pick your colours')}
-            </T>
-            <SchemePicker />
           </>
         )}
 

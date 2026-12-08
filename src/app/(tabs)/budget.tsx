@@ -190,7 +190,7 @@ export default function Budget() {
         }}
         onClose={() => setPickerOpen(false)}
         footer={
-          <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
+          <T v="sub" style={{ textAlign: 'center', fontSize: 14 }}>
             {tr('Amounts show what was left to save that month.')}
           </T>
         }
@@ -306,7 +306,7 @@ function HistorySheet({
                         }}
                       />
                     </View>
-                    <T v="sub" style={{ fontSize: 12 }}>
+                    <T v="sub" style={{ fontSize: 14 }}>
                       {tr('In {i} · bills {b} · spending {s}', { i: formatEuro(r.income), b: formatEuro(r.expenses), s: formatEuro(r.oneOff) })}
                     </T>
                   </Pressable>

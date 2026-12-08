@@ -67,7 +67,7 @@ export default function ScanSetup() {
         <T v="sub">{HELP[config.mode]}</T>
         {config.mode === 'free' && !ocrAvailable() && (
           <T v="sub" color={taxText(c)}>
-            This copy of the app (Expo Go) can read PDFs but not photos. Photos need the Autónomo+ test build.
+            This copy of the app (Expo Go) can read PDFs but not photos. Photos need the Cuenta test build.
           </T>
         )}
 

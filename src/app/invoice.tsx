@@ -409,7 +409,7 @@ export default function InvoiceScreen() {
         </>
       )}
       {inv.origin === 'issued' && inv.recordHash && (
-        <T v="sub" style={{ fontSize: 11, textAlign: 'center' }}>
+        <T v="sub" style={{ fontSize: 14, textAlign: 'center' }}>
           {tr('Veri*factu record {hash}… · waiting to be sent to the AEAT', { hash: inv.recordHash.slice(0, 12) })}
         </T>
       )}

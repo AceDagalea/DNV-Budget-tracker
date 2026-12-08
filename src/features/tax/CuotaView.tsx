@@ -106,17 +106,17 @@ export function CuotaView() {
           const on = t === r.tramo;
           return (
             <View key={label(t)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3, paddingHorizontal: 6, borderRadius: 8, backgroundColor: on ? c.accentSoft : 'transparent' }}>
-              <T v={on ? 'bold' : 'sub'} style={{ fontSize: 13 }}>
+              <T v={on ? 'bold' : 'sub'} style={{ fontSize: 16 }}>
                 {label(t)}: {t.to ? tr('up to {x}', { x: formatEuro(t.to) }) : tr('over {x}', { x: formatEuro(t.from - 1) })}
               </T>
-              <T v={on ? 'bold' : 'sub'} style={{ fontSize: 13 }}>
+              <T v={on ? 'bold' : 'sub'} style={{ fontSize: 16 }}>
                 {formatEuro(cuotaFor(t.baseMin))}
               </T>
             </View>
           );
         })}
       </Card>
-      <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
+      <T v="sub" style={{ textAlign: 'center', fontSize: 14 }}>
         {tr('Brackets and bases from the 2026 cotización order (BOE-A-2026-7296), total rate 31.5%. Estimate only; flat-rate and other reductions aren’t included.')}
       </T>
     </>

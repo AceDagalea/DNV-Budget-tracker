@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             }}
             accessibilityLiveRegion="polite"
           >
-            <T v="bold" color={c.card} style={{ flex: 1, fontSize: 13 }}>
+            <T v="bold" color={c.card} style={{ flex: 1, fontSize: 16 }}>
               {toast.message}
             </T>
             {toast.undo && (
@@ -73,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 accessibilityRole="button"
                 hitSlop={10}
               >
-                <T v="bold" color={c.accent} style={{ fontFamily: fonts.bodyHeavy, fontSize: 13 }}>
+                <T v="bold" color={c.accent} style={{ fontFamily: fonts.bodyHeavy, fontSize: 16 }}>
                   {tr('Undo')}
                 </T>
               </Pressable>

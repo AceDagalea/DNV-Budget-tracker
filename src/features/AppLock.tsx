@@ -5,8 +5,7 @@ import { AppState, Platform, View } from 'react-native';
 
 import { tr } from '../i18n';
 import { useBudget } from '../state/BudgetContext';
-import { LogoMark } from '../ui/Icon';
-import { PrimaryButton, T } from '../ui/kit';
+import { PrimaryButton, T, Wordmark } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 
 /** Whether this phone can lock the app with Face ID, Touch ID, fingerprint or its passcode. */
@@ -21,7 +20,7 @@ export async function canLock(): Promise<boolean> {
 
 export async function unlock(): Promise<boolean> {
   try {
-    const r = await LocalAuthentication.authenticateAsync({ promptMessage: tr('Unlock Autónomo+'), cancelLabel: tr('Cancel') });
+    const r = await LocalAuthentication.authenticateAsync({ promptMessage: tr('Unlock Cuenta'), cancelLabel: tr('Cancel') });
     return r.success;
   } catch {
     return false;
@@ -59,8 +58,8 @@ export function AppLock({ children }: { children: ReactNode }) {
   if (!on || !locked) return <>{children}</>;
   return (
     <View style={{ flex: 1, backgroundColor: c.page, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
-      <LogoMark size={72} bg={c.pine} sun={c.tax} />
-      <T v="h3">{tr('Autónomo+ is locked')}</T>
+      <Wordmark size={48} />
+      <T v="h3">{tr('Cuenta is locked')}</T>
       <View style={{ alignSelf: 'stretch' }}>
         <PrimaryButton label={tr('Unlock')} onPress={tryUnlock} />
       </View>

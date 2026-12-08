@@ -12,11 +12,10 @@ import { ScannerMode, loadScannerConfig } from '../../lib/scan/scanner';
 import { useBudget } from '../../state/BudgetContext';
 import { useSync } from '../../state/SyncContext';
 import { Icon } from '../../ui/Icon';
-import { SchemePicker } from '../../ui/SchemePicker';
 import { Choice } from '../../ui/fields';
 import { Avatar, Card, Hero, PillLight, Screen, T, ToggleRow } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
-import { personColor, useTheme } from '../../ui/theme';
+import { TextSize, personColor, useTheme } from '../../ui/theme';
 
 const VERSION = '1.0.0';
 const SCANNER_LABEL: Record<ScannerMode, string> = { free: 'On phone', sample: 'Practice', key: 'AI · your key', server: 'AI · server' };
@@ -58,7 +57,7 @@ export default function Settings() {
   const shown = partner ? names : names.filter((n) => n === (prefs.me ?? names[0])).slice(0, 1);
 
   const exportData = () => {
-    Share.share({ title: 'Autónomo+ backup', message: JSON.stringify(data, null, 2) }).catch(() => {});
+    Share.share({ title: 'Cuenta backup', message: JSON.stringify(data, null, 2) }).catch(() => {});
   };
   const reset = () => {
     if (!confirmReset) return setConfirmReset(true);
@@ -144,8 +143,8 @@ export default function Settings() {
           value={data.business?.name || tr('Not set')}
           onPress={() => router.push('/business')}
         />
-        <Row icon="invoice" color={c.accent} title={tr('Invoices')} value={String((data.invoices ?? []).length)} onPress={() => router.push('/invoices')} />
-        <Row icon="people" color={c.accent} title={tr('Clients')} value={String((data.clients ?? []).length)} onPress={() => router.push('/clients')} />
+        <Row icon="invoice" color={c.icon} title={tr('Invoices')} value={String((data.invoices ?? []).length)} onPress={() => router.push('/invoices')} />
+        <Row icon="people" color={c.icon} title={tr('Clients')} value={String((data.clients ?? []).length)} onPress={() => router.push('/clients')} />
         <Row icon="target" color={c.save} title={tr('Savings goals')} value={String((data.goals ?? []).length)} onPress={() => router.push('/goals')} />
         {__DEV__ && (
           <View style={{ paddingVertical: 10 }}>
@@ -170,7 +169,7 @@ export default function Settings() {
             value={reminders.on ? reminders.daysBefore.join(',') : 'off'}
             onChange={async (v) => {
               if (v === 'off') return setPrefs({ reminders: { ...reminders, on: false } });
-              if (!(await askPermission())) return toast(tr('Allow notifications for Autónomo+ in your phone settings'));
+              if (!(await askPermission())) return toast(tr('Allow notifications for Cuenta in your phone settings'));
               setPrefs({ reminders: { ...reminders, on: true, daysBefore: v.split(',').map(Number) } });
             }}
           />
@@ -209,18 +208,15 @@ export default function Settings() {
             onChange={(language) => setPrefs({ language: language as 'es' | 'en' })}
           />
         </Row>
-        <Row icon="tag" color={c.accent} title={tr('Colours')} sub={tr('Spain-inspired schemes, each with a dark mode.')}>
-          <SchemePicker />
-        </Row>
-        <Row icon="moon" color="#7A5CF0" title={tr('Appearance')}>
-          <Choice<Prefs['appearance']>
+        <Row icon="text" color={c.icon} title={tr('Text size')} sub={tr('Makes all the words and numbers in the app bigger.')}>
+          <Choice<TextSize>
             options={[
-              { value: 'system', label: 'System' },
-              { value: 'light', label: 'Light' },
-              { value: 'dark', label: 'Dark' },
+              { value: 'standard', label: 'Standard' },
+              { value: 'large', label: 'Large' },
+              { value: 'larger', label: 'Larger' },
             ]}
-            value={prefs.appearance}
-            onChange={(appearance) => setPrefs({ appearance })}
+            value={prefs.textSize ?? 'standard'}
+            onChange={(textSize) => setPrefs({ textSize })}
           />
         </Row>
         <Row icon="restart" color="#E08A00" title={tr('Run the setup again')} onPress={() => setPrefs({ onboarded: false })} />
@@ -284,7 +280,7 @@ export default function Settings() {
       <Group title={tr('About')}>
         <Row icon="info" color="#7D8D8A" title={tr('Version')} value={VERSION} />
       </Group>
-      <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
+      <T v="sub" style={{ textAlign: 'center', fontSize: 14 }}>
         {tr(sync.status.kind === 'ready' ? 'Your data is on this device and encrypted in the cloud.' : 'Your data stays on this device.')}{' '}
         {tr('Tax figures are estimates, not tax advice.')}
       </T>

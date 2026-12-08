@@ -80,6 +80,7 @@ export type BudgetData = {
 };
 
 export type Prefs = {
+  /** Old light/dark choice. Cuenta is light only, so this is no longer used. */
   appearance: 'system' | 'light' | 'dark';
   /** How shared costs are split between incomes. */
   split: 'income' | 'equal';
@@ -90,8 +91,10 @@ export type Prefs = {
   premium?: boolean;
   /** Development builds only: false turns the maker unlock off to see the free app. See ./premium. */
   makerUnlock?: boolean;
-  /** Colour scheme id (see ui/theme SCHEMES). Absent = the default, Mediterráneo. */
+  /** Old colour scheme id, from before the Cuenta look. No longer used. */
   theme?: string;
+  /** Text size on this phone: scales all text by 1, 1.15 or 1.3. Absent = standard. */
+  textSize?: 'standard' | 'large' | 'larger';
   /** Budget shared with a partner: shows both people and splits shared costs. Absent = decide from the data. */
   partner?: boolean;
   /** App language. Absent = follow the phone (Spanish unless the phone is set to another language). */

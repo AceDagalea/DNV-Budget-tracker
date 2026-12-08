@@ -158,7 +158,7 @@ export function quarterSummaryHtml(args: {
   .muted { color: #6b7280; }
 </style></head><body>
 <h1>Resumen ${quarter}T ${year}</h1>
-<div class="muted">${escapeHtml(args.businessName)} · NIF ${escapeHtml(args.taxId)} · Preparado con Autónomo+. Estimaciones, revisar antes de presentar.</div>
+<div class="muted">${escapeHtml(args.businessName)} · NIF ${escapeHtml(args.taxId)} · Preparado con Cuenta. Estimaciones, revisar antes de presentar.</div>
 ${m130}${m303}
 <h2>Facturas emitidas (${args.invoices.length})</h2>
 <table><tr><th>Fecha</th><th>Número</th><th>Cliente</th><th class="n">Base</th><th class="n">IVA</th><th class="n">Retención</th><th class="n">Total</th></tr>${invRows}</table>

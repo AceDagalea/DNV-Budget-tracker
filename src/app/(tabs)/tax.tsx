@@ -112,10 +112,10 @@ function Modelo130View() {
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`Quarter ${q}`}
               >
-                <T v="bold" color="#fff" style={{ fontSize: 13 }}>
+                <T v="bold" color="#fff" style={{ fontSize: 16 }}>
                   Q{q}
                 </T>
-                <T color={on ? '#fff' : c.onPineMuted} style={{ fontFamily: fonts.bodySemi, fontSize: 10.5 }}>
+                <T color={on ? '#fff' : c.onPineMuted} style={{ fontFamily: fonts.bodySemi, fontSize: 14 }}>
                   {filed ? 'Filed' : q === initial.quarter && year === initial.year ? 'Now' : q < initial.quarter ? 'Past' : 'Later'}
                 </T>
               </Pressable>
@@ -141,10 +141,10 @@ function Modelo130View() {
           style={[softBox(c, c.accentSoft), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
           accessibilityRole="button"
         >
-          <Icon name="tabTax" color={c.accent} size={22} />
+          <Icon name="tabTax" color={c.icon} size={22} />
           <View style={{ flex: 1 }}>
             <T v="bold">Already filed Q{quarter}? Upload your Modelo 130</T>
-            <T v="sub" style={{ fontSize: 12 }}>
+            <T v="sub" style={{ fontSize: 14 }}>
               PDF or photo. Replaces the estimate with what you filed, no need to add those months.
             </T>
           </View>
@@ -245,7 +245,7 @@ function Modelo130View() {
         </>
       )}
 
-      <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
+      <T v="sub" style={{ textAlign: 'center', fontSize: 14 }}>
         Estimate only, not tax advice. Based on the Tax Agency&apos;s Modelo 130 instructions and Real Decreto-ley 43/2026 (10% / €3,000
         allowance in Q4 2026). Amounts should exclude IVA. Check with your gestor before filing.
       </T>
@@ -303,8 +303,8 @@ function Boxes({ r }: { r: ReturnType<typeof trackQuarter>['result'] }) {
           <T v="sub" style={{ width: 24, fontVariant: ['tabular-nums'] }}>
             {n}
           </T>
-          <T style={{ flex: 1, fontSize: 13 }}>{label}</T>
-          <T v="amount" style={{ fontSize: 13 }}>
+          <T style={{ flex: 1, fontSize: 16 }}>{label}</T>
+          <T v="amount" style={{ fontSize: 16 }}>
             {formatEuro(v)}
           </T>
         </View>
@@ -489,12 +489,12 @@ function FiledQuarters({
         style={[softBox(c, c.accentSoft), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
         accessibilityRole="button"
       >
-        <Icon name="camera" color={c.accent} size={20} />
+        <Icon name="camera" color={c.icon} size={20} />
         <View style={{ flex: 1 }}>
           <T v="bold" style={{ fontSize: 14 }}>
             {tr('Import a filed form')}
           </T>
-          <T v="sub" style={{ fontSize: 12 }}>
+          <T v="sub" style={{ fontSize: 14 }}>
             PDF or photo. Fills in every box, including income and expenses so far this year.
           </T>
         </View>
@@ -508,7 +508,7 @@ function FiledQuarters({
               <View>
                 <T v="h3">Q{q}</T>
                 {f?.box01 !== undefined && (
-                  <T v="sub" style={{ fontSize: 12 }}>
+                  <T v="sub" style={{ fontSize: 14 }}>
                     {tr('Imported · income {x} to date', { x: formatEuro(f.box01) })}
                   </T>
                 )}

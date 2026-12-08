@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAddSheet } from '../../features/AddSheet';
 import { useBudget } from '../../state/BudgetContext';
 import { useSync } from '../../state/SyncContext';
-import { Icon, LogoMark } from '../../ui/Icon';
-import { T } from '../../ui/kit';
+import { Icon } from '../../ui/Icon';
+import { T, Wordmark } from '../../ui/kit';
 import { SIDEBAR_WIDTH, useWide } from '../../ui/layout';
 import { fonts, useTheme } from '../../ui/theme';
 import { tr } from '../../i18n';
@@ -84,7 +84,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
             accessibilityLabel={tr(meta.label)}
           >
             <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={23} />
-            <T style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
+            <T style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
           </Pressable>
         );
       })}
@@ -108,8 +108,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
   return (
     <View style={{ width: SIDEBAR_WIDTH, backgroundColor: c.bar, paddingVertical: 24, paddingHorizontal: 14, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, marginBottom: 18 }}>
-        <LogoMark size={34} bg={c.pine} sun={c.tax} />
-        <T style={{ fontFamily: fonts.display, fontSize: 20, color: c.onBar, letterSpacing: -0.4 }}>Autónomo+</T>
+        <Wordmark size={28} color={c.onBar} />
       </View>
       <Pressable
         onPress={() => openSheet()}
@@ -128,7 +127,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
         accessibilityLabel="Add"
       >
         <Icon name="plus" color="#fff" size={20} strokeWidth={2.6} />
-        <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: '#fff' }}>{tr('Add')}</T>
+        <T style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: '#fff' }}>{tr('Add')}</T>
       </Pressable>
       {state.routes.map((route, index) => {
         const meta = TABS[route.name];
@@ -153,7 +152,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
             accessibilityLabel={meta.label}
           >
             <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={21} />
-            <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
+            <T style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
           </Pressable>
         );
       })}
@@ -165,7 +164,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
         accessibilityLabel={`${tr('Account & sync')}: ${syncText}`}
       >
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: syncOk ? c.save : c.onBarMuted }} />
-        <T style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.onBar, flex: 1 }}>{syncText}</T>
+        <T style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: c.onBar, flex: 1 }}>{syncText}</T>
         <Icon name="sync" color={c.onBarMuted} size={16} />
       </Pressable>
     </View>

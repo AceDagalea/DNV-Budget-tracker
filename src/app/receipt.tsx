@@ -170,7 +170,7 @@ export default function ReceiptScreen() {
           <>
             <Card style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Icon name="receipt" color={c.accent} size={26} />
+                <Icon name="receipt" color={c.icon} size={26} />
                 <T v="h3" style={{ flex: 1 }}>
                   {tr('Add groceries from a photo')}
                 </T>
@@ -321,7 +321,7 @@ export default function ReceiptScreen() {
             accessibilityRole="button"
             hitSlop={8}
           >
-            <T v="bold" color={c.accent} style={{ fontSize: 13 }}>
+            <T v="bold" color={c.accent} style={{ fontSize: 16 }}>
               + Add line
             </T>
           </Pressable>
@@ -407,7 +407,7 @@ function BigButton({ icon, label, onPress }: { icon: string; label: string; onPr
       accessibilityRole="button"
     >
       <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} color={c.accent} size={22} />
+        <Icon name={icon} color={c.icon} size={22} />
       </View>
       <T v="h3">{label}</T>
     </Pressable>

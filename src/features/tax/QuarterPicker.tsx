@@ -21,7 +21,7 @@ export function QuarterPicker({ value, onChange }: { value: Quarter; onChange: (
             accessibilityState={{ selected: on }}
             accessibilityLabel={tr('Quarter {q}', { q })}
           >
-            <T style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: '#fff' }}>Q{q}</T>
+            <T style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: '#fff' }}>Q{q}</T>
           </Pressable>
         );
       })}

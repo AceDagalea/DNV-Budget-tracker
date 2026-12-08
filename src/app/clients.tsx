@@ -51,7 +51,7 @@ export default function Clients() {
                 {[cl.taxId, cl.city, cl.country !== 'ES' ? cl.country : ''].filter(Boolean).join(' · ')}
               </T>
             </View>
-            <T v="amount" style={{ fontSize: 13 }}>
+            <T v="amount" style={{ fontSize: 16 }}>
               {formatEuro(billed(cl.id))}
             </T>
           </Pressable>

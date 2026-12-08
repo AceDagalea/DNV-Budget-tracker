@@ -32,7 +32,7 @@ function loadMlKit(): MlKit | null {
 export const ocrAvailable = () => loadMlKit() !== null;
 
 export const NEEDS_TEST_BUILD =
-  "Reading photos on the phone needs the Autónomo+ test build, not Expo Go. PDFs work here. You can also turn on AI reading in Settings.";
+  "Reading photos on the phone needs the Cuenta test build, not Expo Go. PDFs work here. You can also turn on AI reading in Settings.";
 
 /** Every line of text ML Kit finds in a photo, with where it sits. */
 export async function readPhotoText(uri: string): Promise<OcrLine[]> {

@@ -345,7 +345,7 @@ function Ready() {
         <Card style={{ gap: 10 }}>
           <T v="h3">{tr('Invite your partner')}</T>
           <T v="sub">
-          {tr('They install Autónomo+ (or open the web app), sign in with their own email and enter this code. It works once and lasts 7 days.')}
+          {tr('They install Cuenta (or open the web app), sign in with their own email and enter this code. It works once and lasts 7 days.')}
 </T>
           {inviteCode ? (
             <>
@@ -359,7 +359,7 @@ function Ready() {
 </T>
               <OutlineButton
                 label={tr('Share code')}
-                onPress={() => Share.share({ message: tr('Join my Autónomo+ budget with this code: {code}', { code: inviteCode }) }).catch(() => {})}
+                onPress={() => Share.share({ message: tr('Join my Cuenta budget with this code: {code}', { code: inviteCode }) }).catch(() => {})}
               />
             </>
           ) : (

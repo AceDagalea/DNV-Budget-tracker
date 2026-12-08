@@ -5,7 +5,7 @@ import { TextInput, View } from 'react-native';
 import { tr } from '../i18n';
 import { Cents, centsToInput, parseAmount } from '../lib/money';
 import { Pill, T } from './kit';
-import { fonts, useTheme } from './theme';
+import { fonts, radius, useTheme } from './theme';
 
 /** A row of pills where exactly one is selected. */
 export function Choice<K extends string>({
@@ -29,7 +29,7 @@ export function Choice<K extends string>({
 export function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
     <View style={{ gap: 6 }}>
-      <T v="bold" style={{ fontSize: 14 }}>
+      <T v="bold" style={{ fontSize: 15 }}>
         {label}
       </T>
       {help && <T v="sub">{help}</T>}
@@ -61,7 +61,7 @@ export function TextField({
   /** No auto-capitalising or autocorrect, for codes, addresses and keys. */
   plain?: boolean;
 }) {
-  const { c } = useTheme();
+  const { c, scale } = useTheme();
   return (
     <TextInput
       secureTextEntry={secure}
@@ -76,14 +76,15 @@ export function TextField({
       keyboardType={keyboardType}
       accessibilityLabel={label}
       style={{
-        backgroundColor: c.page,
-        borderRadius: 14,
-        borderWidth: 1.5,
+        backgroundColor: c.card,
+        borderRadius: radius.md,
+        borderWidth: error ? 2 : 1,
         borderColor: error ? c.danger : c.line,
+        minHeight: 52,
         paddingHorizontal: 14,
         paddingVertical: 12,
-        fontSize: 16,
-        fontFamily: fonts.bodySemi,
+        fontSize: 16 * scale,
+        fontFamily: fonts.body,
         color: c.ink,
       }}
     />
@@ -123,7 +124,7 @@ export function AmountField({
         value={text}
         onChangeText={setText}
         onBlur={commit}
-        placeholder={placeholder ?? '€0.00'}
+        placeholder={placeholder ?? '0,00 €'}
         keyboardType="decimal-pad"
         label={label}
         error={error}

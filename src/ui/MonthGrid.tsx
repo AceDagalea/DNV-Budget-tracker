@@ -103,15 +103,15 @@ export function YearMonthGrid({
                   accessibilityState={{ selected: on, disabled: locked }}
                   accessibilityLabel={`${monthLabel(m)}${now ? ', this month' : ''}${mark ? `, ${mark.text}` : ''}`}
                 >
-                  <T v="bold" color={on ? '#fff' : locked ? c.muted : c.ink} style={{ fontSize: 15 }}>
+                  <T v="bold" color={on ? '#fff' : locked ? c.muted : c.ink} style={{ fontSize: 16 }}>
                     {monthShort(m)}
                   </T>
                   {mark ? (
-                    <T style={{ fontFamily: fonts.bodyBold, fontSize: 11 }} color={on ? '#fff' : mark.color ?? c.muted}>
+                    <T style={{ fontFamily: fonts.bodyBold, fontSize: 14 }} color={on ? '#fff' : mark.color ?? c.muted}>
                       {mark.text}
                     </T>
                   ) : now ? (
-                    <T style={{ fontFamily: fonts.bodyBold, fontSize: 11 }} color={on ? '#fff' : c.accent}>
+                    <T style={{ fontFamily: fonts.bodyBold, fontSize: 14 }} color={on ? '#fff' : c.accent}>
                       {tr('Now')}
                     </T>
                   ) : null}
@@ -197,7 +197,7 @@ export function MonthButton({ month, onPress, compact }: { month: string; onPres
       accessibilityRole="button"
       accessibilityLabel={`${monthLabel(month)}, change month`}
     >
-      <Icon name="calendar" color={c.accent} size={compact ? 16 : 18} />
+      <Icon name="calendar" color={c.icon} size={compact ? 16 : 18} />
       <T v="bold" style={{ fontSize: compact ? 13 : 15, flex: compact ? undefined : 1 }}>
         {monthLabel(month)}
       </T>

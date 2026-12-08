@@ -86,8 +86,8 @@ export function Modelo303View() {
               <T v="sub" style={{ width: 30, fontVariant: ['tabular-nums'] }}>
                 {k}
               </T>
-              <T style={{ flex: 1, fontSize: 13 }}>{tr(label)}</T>
-              <T v="amount" style={{ fontSize: 13 }}>
+              <T style={{ flex: 1, fontSize: 16 }}>{tr(label)}</T>
+              <T v="amount" style={{ fontSize: 16 }}>
                 {formatEuro(r.boxes[k])}
               </T>
             </View>
@@ -113,7 +113,7 @@ export function Modelo303View() {
         </Field>
       </Card>
 
-      <T v="sub" style={{ textAlign: 'center', fontSize: 12, fontFamily: fonts.body }}>
+      <T v="sub" style={{ textAlign: 'center', fontSize: 14, fontFamily: fonts.body }}>
         {tr('Estimate based on the AEAT Modelo 303 instructions for 2026. Not covered: purchases from other EU countries or imports, investment goods, prorrata, monthly filing. Check with your gestor before filing.')}
       </T>
     </>

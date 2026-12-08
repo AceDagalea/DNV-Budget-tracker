@@ -225,10 +225,10 @@ export default function Modelo130Import() {
         </T>
         {MODELO130_BOXES.map((b, i) => (
           <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-            <T v="bold" style={{ width: 28, fontSize: 13 }} color={KEY_BOXES.includes(b) ? c.accent : c.muted}>
+            <T v="bold" style={{ width: 28, fontSize: 16 }} color={KEY_BOXES.includes(b) ? c.accent : c.muted}>
               {b}
             </T>
-            <T style={{ flex: 1, fontSize: 13 }} numberOfLines={1}>
+            <T style={{ flex: 1, fontSize: 16 }} numberOfLines={1}>
               {BOX_LABELS[b]}
             </T>
             <TextInput
@@ -280,7 +280,7 @@ function BigButton({ icon, label, onPress }: { icon: string; label: string; onPr
       accessibilityRole="button"
     >
       <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} color={c.accent} size={21} />
+        <Icon name={icon} color={c.icon} size={21} />
       </View>
       <T v="h3">{label}</T>
     </Pressable>
