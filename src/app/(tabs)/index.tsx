@@ -15,9 +15,14 @@ import { useBudget } from '../../state/BudgetContext';
 import { usePrivacy } from '../../state/privacy';
 import { Icon } from '../../ui/Icon';
 import { useWide } from '../../ui/layout';
-import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox } from '../../ui/kit';
+import { Avatar, Card, Hero, IconButton, OutlineButton, PageTitle, PillLight, PrimaryButton, Ring, Screen, SectionHead, T, pressedStyle } from '../../ui/kit';
 import { Lockup } from '../../ui/Logo';
-import { cardShadow, fonts, personColor, taxText, useTheme } from '../../ui/theme';
+import { TAP_MIN, cardShadow, fonts, personColor, radius, taxText, useTheme } from '../../ui/theme';
+
+/** Bills on the blue hero ring: a light blue that still shows against the track. */
+const HERO_BILLS = '#9DB4F0';
+/** Past months in the savings chart. */
+const CHART_PAST = '#A9BCEB';
 
 export default function Home() {
   const { c } = useTheme();
@@ -32,6 +37,7 @@ export default function Home() {
   const partner = partnerOn(prefs, record);
   const today = new Date();
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const monthName = monthLabel(currentMonth).split(' ')[0];
   const pct = s.income > 0 ? Math.round((Math.max(s.leftover, 0) / s.income) * 100) : 0;
 
   const trend = savingsTrend(budgetData(prefs, data), currentMonth, 6);
@@ -55,11 +61,9 @@ export default function Home() {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
         {wide ? (
           // The sidebar already shows the logo on wide screens.
-          <T v="title">Home</T>
+          <PageTitle es="Inicio" title={tr('Home')} />
         ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Lockup size={26} />
-          </View>
+          <Lockup size={26} />
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row' }}>
@@ -74,66 +78,77 @@ export default function Home() {
             onLongPress={() => privacy.hidden && privacy.peek(true)}
             onPressOut={() => privacy.peek(false)}
             delayLongPress={250}
-            style={({ pressed }) => [{ width: 40, height: 40, borderRadius: 14, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }, cardShadow(c), pressed && pressedStyle]}
+            style={({ pressed }) => [{ width: TAP_MIN, height: TAP_MIN, borderRadius: radius.md, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }, cardShadow(c), pressed && pressedStyle]}
             accessibilityRole="switch"
             accessibilityState={{ checked: privacy.hidden }}
             accessibilityLabel={tr('Hide amounts')}
             accessibilityHint={tr('Hold to peek while hidden')}
           >
-            <Icon name={privacy.hidden ? 'eyeOff' : 'eye'} color={c.ink} size={19} />
+            <Icon name={privacy.hidden ? 'eyeOff' : 'eye'} color={c.ink} size={21} />
           </Pressable>
           <IconButton icon="people" label={tr('Settings')} onPress={() => router.navigate('/settings')} />
         </View>
       </View>
 
-      <Hero>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+      <Hero strip>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           <PillLight onPress={() => router.navigate('/budget')}>{monthLabel(currentMonth)} ▾</PillLight>
-          <PillLight>
+          <T v="sub" color={c.onPineMuted}>
             {tr('Day {d} of {n}', { d: today.getDate(), n: daysInMonth })}
-          </PillLight>
+          </T>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ flex: 1 }}>
+        {s.income === 0 ? (
+          // Empty state: say what to do next instead of showing 0,00 €.
+          <View style={{ gap: 12 }}>
+            <T v="h3" color="#fff">
+              {tr('Add your {month} income to see how much you can save', { month: monthName })}
+            </T>
+            <T v="sub" color={c.onPineMuted}>
+              {tr('Enter what you earn after tax. Cuenta takes off your bills and spending and shows what is left.')}
+            </T>
+            <PrimaryButton accent label={tr('Add income')} onPress={() => openSheet({ kind: 'incomes' })} />
+          </View>
+        ) : (
+          <>
             <T v="label" color={c.onPineMuted}>
               {tr('Left to save')}
             </T>
-            <T v="big" color={s.leftover < 0 ? '#FFB4A2' : '#fff'} adjustsFontSizeToFit numberOfLines={1}>
+            <T v="big" color={s.leftover < 0 ? '#FFB4A2' : '#fff'} fit>
               {formatEuro(s.leftover)}
             </T>
             <T v="sub" color={c.onPineMuted}>
-              {tr(partner ? 'of {x} combined income' : 'of {x} income', { x: formatEuro(s.income) })}
+              {s.leftover < 0
+                ? tr('Over budget this month')
+                : tr(partner ? 'of {x} combined income' : 'of {x} income', { x: formatEuro(s.income) })}
             </T>
-          </View>
-          <View style={{ width: 96, height: 96 }}>
-            <Ring
-              size={96}
-              track="rgba(255,255,255,0.12)"
-              parts={[
-                [s.expenses, c.onPineMuted],
-                [s.oneOff, c.tax],
-                [Math.max(s.leftover, 0), c.save],
-              ]}
-            />
-            <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-              <T style={{ fontFamily: fonts.display, fontSize: 20, color: '#fff' }}>{pct}%</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 16 }}>
+              <View style={{ width: 76, height: 76 }}>
+                <Ring
+                  size={76}
+                  track="rgba(255,255,255,0.16)"
+                  parts={[
+                    [s.expenses, HERO_BILLS],
+                    [s.oneOff, '#FFFFFF'],
+                    [Math.max(s.leftover, 0), c.cta],
+                  ]}
+                />
+                <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+                  <T maxScale={1.15} style={{ fontFamily: fonts.display, fontSize: 18, color: '#fff' }} accessibilityLabel={tr('{p}% saved', { p: pct })}>
+                    {pct}%
+                  </T>
+                </View>
+              </View>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Legend color={HERO_BILLS} label={tr('Bills {x}', { x: formatEuro(s.expenses) })} />
+                <Legend color="#FFFFFF" label={tr('Spending {x}', { x: formatEuro(s.oneOff) })} />
+                <Legend color={c.cta} label={tr('Saved {p}%', { p: pct })} />
+              </View>
             </View>
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 }}>
-          <Legend color={c.onPineMuted} label={tr('Bills {x}', { x: formatEuro(s.expenses) })} />
-          <Legend color={c.tax} label={tr('Spending {x}', { x: formatEuro(s.oneOff) })} />
-          <Legend color={c.save} label={tr('Saved')} />
-        </View>
+          </>
+        )}
       </Hero>
 
-      {people.length === 0 ? (
-        <Card style={{ gap: 10 }}>
-          <T v="bold">{tr('Start by adding your incomes')}</T>
-          <T v="sub">Add each person&apos;s monthly income, then your regular bills.</T>
-          <OutlineButton label={tr('+ Add income')} onPress={() => openSheet({ kind: 'incomes' })} />
-        </Card>
-      ) : !partner ? null : (
+      {people.length === 0 || !partner ? null : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {people.map((p, i) => {
             const col = personColor(c, i);
@@ -142,7 +157,7 @@ export default function Home() {
               <Pressable
                 key={p.name + i}
                 onPress={() => router.navigate('/budget')}
-                style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: col.soft, borderRadius: 20, padding: 14 }}
+                style={({ pressed }) => [{ flexBasis: '47%', flexGrow: 1, backgroundColor: c.card, borderRadius: radius.lg, padding: 16 }, cardShadow(c), pressed && pressedStyle]}
                 accessibilityRole="button"
                 accessibilityLabel={`${p.name} has ${formatEuro(p.left)} left`}
               >
@@ -150,10 +165,10 @@ export default function Home() {
                 <T v="sub" style={{ marginTop: 10 }}>
                   {tr('{name} has left', { name: p.name })}
                 </T>
-                <T style={{ fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.4 }} color={p.left < 0 ? c.danger : c.ink}>
+                <T fit style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 28, fontVariant: ['tabular-nums'] }} color={p.left < 0 ? c.danger : c.ink}>
                   {formatEuro(p.left)}
                 </T>
-                <View style={{ height: 6, borderRadius: 9, backgroundColor: c.card, marginTop: 10, overflow: 'hidden' }}>
+                <View style={{ height: 8, borderRadius: 9, backgroundColor: c.divider, marginTop: 12, overflow: 'hidden' }}>
                   <View style={{ width: `${ratio * 100}%`, height: '100%', backgroundColor: col.solid, borderRadius: 9 }} />
                 </View>
               </Pressable>
@@ -168,16 +183,17 @@ export default function Home() {
           <NextDeadline compact />
           <Pressable
             onPress={() => router.navigate('/tax')}
-            style={({ pressed }) => [{ ...softBox(c, c.taxSoft), gap: 8 }, pressed && pressedStyle]}
+            style={({ pressed }) => [{ backgroundColor: c.card, borderRadius: radius.lg, padding: 20, gap: 12 }, cardShadow(c), pressed && pressedStyle]}
             accessibilityRole="button"
+            accessibilityHint={tr('Opens the Tax tab')}
           >
             {estimate && <TaxLine code="130" title={tr('Income tax · Q{q}', { q: estimate.quarter })} amount={estimate.result.toPay} />}
             {iva303 && <TaxLine code="303" title={tr('IVA · Q{q}', { q: iva303.quarter })} amount={iva303.toPay} />}
-            <View style={{ borderTopWidth: 1, borderTopColor: c.tax + '55', paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between' }}>
-              <T v="bold" style={{ fontSize: 14 }}>
+            <View style={{ borderTopWidth: 1, borderTopColor: c.divider, paddingTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <T v="bold">
                 {tr('Keep aside for tax')}
               </T>
-              <T v="amount" style={{ fontSize: 16 }} color={taxText(c)}>
+              <T v="amount" style={{ fontFamily: fonts.display, fontSize: 20 }} color={taxText(c)}>
                 {formatEuro((estimate?.result.toPay ?? 0) + (iva303?.toPay ?? 0))}
               </T>
             </View>
@@ -188,40 +204,40 @@ export default function Home() {
       {(invoiceCount > 0 || taxReady) && (
         <Pressable
           onPress={() => router.push('/invoices')}
-          style={({ pressed }) => [{ ...softBox(c, c.card), flexDirection: 'row', alignItems: 'center', gap: 12 }, cardShadow(c), pressed && pressedStyle]}
+          style={({ pressed }) => [{ backgroundColor: c.card, borderRadius: radius.lg, padding: 16, minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 14 }, cardShadow(c), pressed && pressedStyle]}
           accessibilityRole="button"
         >
-          <View style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="invoice" color={c.icon} size={20} />
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="invoice" color={c.icon} size={22} />
           </View>
           <View style={{ flex: 1 }}>
-            <T v="bold" style={{ fontSize: 14 }}>
+            <T v="bold">
               {tr('Invoices')}
             </T>
             <T v="sub">
               {unpaid.length ? tr('{n} unpaid · {sum}', { n: unpaid.length, sum: formatEuro(unpaidSum) }) : invoiceCount ? tr('All paid') : tr('Log your invoices to fill in Modelo 130 and 303')}
             </T>
           </View>
-          <Icon name="chevronRight" color={c.muted} size={16} />
+          <Icon name="chevronRight" color={c.muted} size={18} />
         </Pressable>
       )}
 
       {goals.length > 0 && (
-        <Pressable onPress={() => router.push('/goals')} style={({ pressed }) => [{ ...softBox(c, c.saveSoft), gap: 8 }, pressed && pressedStyle]} accessibilityRole="button">
-          <T v="bold" style={{ fontSize: 14 }}>
-            {tr('Savings goals')}
-          </T>
+        <Pressable
+          onPress={() => router.push('/goals')}
+          style={({ pressed }) => [{ backgroundColor: c.card, borderRadius: radius.lg, padding: 20, gap: 12 }, cardShadow(c), pressed && pressedStyle]}
+          accessibilityRole="button"
+        >
+          <T v="h3">{tr('Savings goals')}</T>
           {goals.slice(0, 3).map((g) => {
             const p = goalProgress(g, currentMonth);
             return (
               <View key={g.id} style={{ gap: 4 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <T v="sub" color={c.ink}>
-                    {g.name}
-                  </T>
-                  <T v="sub">{p.pct}%</T>
+                  <T v="body">{g.name}</T>
+                  <T v="amount">{p.pct}%</T>
                 </View>
-                <View style={{ height: 6, borderRadius: 6, backgroundColor: c.card, overflow: 'hidden' }}>
+                <View style={{ height: 8, borderRadius: 6, backgroundColor: c.divider, overflow: 'hidden' }}>
                   <View style={{ width: `${p.pct}%`, height: '100%', backgroundColor: c.save }} />
                 </View>
               </View>
@@ -231,10 +247,11 @@ export default function Home() {
       )}
 
       <SectionHead title={tr('Recent spending')} action={tr('See all')} onAction={() => router.navigate('/budget')} />
-      <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
+      <Card style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
         {recent.length === 0 ? (
-          <View style={{ paddingVertical: 12, gap: 8 }}>
-            <T v="sub">{tr('Nothing spent yet this month. Tap + to add your first expense.')}</T>
+          <View style={{ paddingVertical: 16, gap: 12 }}>
+            <T v="sub">{tr('Nothing spent yet this month. Add what you buy to see where your money goes.')}</T>
+            <OutlineButton label={tr('Add spending')} onPress={() => openSheet({ kind: 'oneOffs' })} />
           </View>
         ) : (
           recent.map((e, i) => (
@@ -254,7 +271,7 @@ export default function Home() {
       <SectionHead title={tr('Saved per month')} />
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 4 }}>
-          <T v="sub">Total {formatEuro(totalSaved)}</T>
+          <T v="sub">{tr('Total {x}', { x: formatEuro(totalSaved) })}</T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 92 }}>
           {trend.map((t, i) => {
@@ -270,7 +287,7 @@ export default function Home() {
                     borderTopRightRadius: 6,
                     borderBottomLeftRadius: 3,
                     borderBottomRightRadius: 3,
-                    backgroundColor: now ? c.save : t.saved === null ? c.line : c.saveSoft,
+                    backgroundColor: now ? c.pine : t.saved === null ? c.line : CHART_PAST,
                   }}
                 />
                 <T v="sub" style={{ fontSize: 14 }}>
@@ -283,12 +300,10 @@ export default function Home() {
       </Card>
 
       {business > 0 && (
-        <View style={softBox(c, c.saveSoft)}>
-          <T v="bold" color={c.save} style={{ fontSize: 14 }}>
-            Business expenses this month: {formatEuro(business)}
-          </T>
+        <Card style={{ gap: 4 }}>
+          <T v="bold">{tr('Business expenses this month: {x}', { x: formatEuro(business) })}</T>
           <T v="sub">{tr('These feed the Tax tab automatically.')}</T>
-        </View>
+        </Card>
       )}
     </Screen>
   );
@@ -298,17 +313,17 @@ function TaxLine({ code, title, amount }: { code: string; title: string; amount:
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: c.tax, alignItems: 'center', justifyContent: 'center' }}>
-        <T style={{ fontFamily: fonts.display, fontSize: 14, color: '#fff' }}>{code}</T>
+      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.tax, alignItems: 'center', justifyContent: 'center' }}>
+        <T maxScale={1.15} style={{ fontFamily: fonts.display, fontSize: 14, color: c.onCta }}>
+          {code}
+        </T>
       </View>
-      <T v="bold" style={{ flex: 1, fontSize: 14 }}>
+      <T v="bold" style={{ flex: 1 }}>
         {title}
       </T>
       <View style={{ alignItems: 'flex-end' }}>
-        <T v="amount" style={{ fontSize: 16 }}>
-          {formatEuro(amount)}
-        </T>
-        <T v="sub" style={{ fontSize: 14 }}>
+        <T v="amount">{formatEuro(amount)}</T>
+        <T v="label">
           {tr('estimate')}
         </T>
       </View>
@@ -319,9 +334,9 @@ function TaxLine({ code, title, amount }: { code: string; title: string; amount:
 function Legend({ color, label }: { color: string; label: string }) {
   const { c } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
-      <T v="sub" color={c.onPineMuted} style={{ fontSize: 14 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: color }} />
+      <T v="sub" color="#FFFFFF" style={{ flexShrink: 1 }}>
         {label}
       </T>
     </View>

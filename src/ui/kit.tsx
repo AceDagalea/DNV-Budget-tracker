@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleProp, StyleSheet, Switch, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Rect, SvgXml } from 'react-native-svg';
@@ -6,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { categoryById } from '../lib/categories';
 import { Icon } from './Icon';
 import { PAGE_MAX, useWide } from './layout';
-import { tr } from '../i18n';
+import { getLanguage, tr } from '../i18n';
 import { colors as cuenta, shape } from './cuenta-theme';
 import { MAX_SCALE_BIG, Palette, TAP_MIN, cardShadow, fonts, radius, useTheme } from './theme';
 
@@ -48,8 +49,18 @@ const MIN_TEXT = 12;
  * All app text. Sizes follow cuenta-theme.ts (makeType): body 16, secondary 15, labels 14,
  * and every size is multiplied by Settings > Text size.
  */
-export function T({ v = 'body', color, style, maxScale, ...rest }: TextProps & { v?: Variant; color?: string; maxScale?: number }) {
+export function T({
+  v = 'body',
+  color,
+  style,
+  maxScale,
+  fit,
+  ...rest
+}: TextProps & { v?: Variant; color?: string; maxScale?: number; fit?: boolean }) {
   const { c, scale: textScale } = useTheme();
+  // fit: keep one line and shrink the text to the width available (big amounts, titles). Works the same
+  // on phones and the web, where adjustsFontSizeToFit does nothing.
+  const [width, setWidth] = useState(0);
   // maxScale: where space is fixed (the bottom nav), stop growing past this Text size.
   const scale = maxScale ? Math.min(textScale, maxScale) : textScale;
   const base: Record<Variant, TextStyle> = {
@@ -64,13 +75,47 @@ export function T({ v = 'body', color, style, maxScale, ...rest }: TextProps & {
     amount: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22, color: c.ink, fontVariant: ['tabular-nums'] },
   };
   const flat = StyleSheet.flatten([base[v], color ? { color } : null, style]) as TextStyle;
-  const size = Math.max(flat.fontSize ?? 16, MIN_TEXT);
+  let size = Math.max(flat.fontSize ?? 16, MIN_TEXT) * scale;
+  if (fit && width > 0 && typeof rest.children === 'string') {
+    // Manrope/Instrument Sans average about 0.6 of the size per character in figures.
+    const needed = rest.children.length * 0.6 * size;
+    if (needed > width) size = Math.max(MIN_TEXT, (size * width) / needed);
+  }
   // Keep the line height in step with the size, so bigger text never clips.
   const ratio = flat.lineHeight && flat.fontSize ? flat.lineHeight / flat.fontSize : undefined;
-  const scaled: TextStyle = { ...flat, fontSize: size * scale, lineHeight: ratio ? Math.max(ratio, 1.1) * size * scale : undefined };
+  const scaled: TextStyle = { ...flat, fontSize: size, lineHeight: ratio ? Math.max(ratio, 1.1) * size : undefined };
   // Big display text stops growing with the phone's own text setting at 130%, so numbers stay on the card.
   const cap = v === 'big' || v === 'title' ? { maxFontSizeMultiplier: MAX_SCALE_BIG } : null;
+  if (fit)
+    return (
+      <View style={{ alignSelf: 'stretch' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <Text {...cap} {...rest} numberOfLines={1} style={scaled} />
+      </View>
+    );
   return <Text {...cap} {...rest} style={scaled} />;
+}
+
+/**
+ * Page title. In English, the Spanish name sits above it as a small Teja label (Impuestos, Presupuesto, Ajustes),
+ * so people learn the words they'll see on official forms. In Spanish the title already is that word.
+ */
+export function PageTitle({ title, es, right }: { title: string; es: string; right?: ReactNode }) {
+  const showKicker = getLanguage() === 'en';
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
+      <View style={{ flex: 1 }} accessible accessibilityRole="header">
+        {showKicker && (
+          <T v="kicker">
+            {es}
+          </T>
+        )}
+        <T v="title" fit>
+          {title}
+        </T>
+      </View>
+      {right}
+    </View>
+  );
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -416,6 +461,24 @@ export function IconButton({ icon, onPress, label }: { icon: string; onPress: ()
     </Pressable>
   );
 }
+
+/** 48px close button for sheets and dialogs. */
+export function CloseButton({ onPress }: { onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [{ width: TAP_MIN, height: TAP_MIN, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: c.card }, cardShadow(c), pressed && pressedStyle]}
+      accessibilityRole="button"
+      accessibilityLabel={tr('Close')}
+    >
+      <Icon name="close" color={c.ink} size={22} />
+    </Pressable>
+  );
+}
+
+/** Dimmed backdrop behind bottom sheets (Tinta at 45%). */
+export const SHEET_BACKDROP = 'rgba(27,31,59,0.45)';
 
 export const softBox = (c: Palette, bg: string): ViewStyle => ({ backgroundColor: bg, borderRadius: 20, padding: 14 });
 

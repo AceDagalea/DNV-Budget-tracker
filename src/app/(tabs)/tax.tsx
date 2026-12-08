@@ -87,7 +87,7 @@ function Modelo130View() {
         <T v="label" color={c.onPineMuted}>
           Q{quarter} estimate{running ? ' so far' : ''} · due {due}
         </T>
-        <T v="big" color="#fff" adjustsFontSizeToFit numberOfLines={1}>
+        <T v="big" color="#fff" fit>
           {track ? formatEuro(track.result.toPay) : '—'}
         </T>
         <T v="sub" color={c.onPineMuted}>

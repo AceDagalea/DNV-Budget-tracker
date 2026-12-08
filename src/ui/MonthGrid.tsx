@@ -4,8 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { monthLabel, monthShort } from '../lib/budget';
 import { Icon } from './Icon';
-import { Pill, T } from './kit';
-import { cardShadow, fonts, useTheme } from './theme';
+import { CloseButton, Pill, SHEET_BACKDROP, T } from './kit';
+import { TAP_MIN, cardShadow, fonts, useTheme } from './theme';
 import { tr } from '../i18n';
 
 /** A small note shown under a month in the grid, e.g. what was saved. */
@@ -49,7 +49,7 @@ export function YearMonthGrid({
         <Pressable
           onPress={() => setYear(year - 1)}
           hitSlop={6}
-          style={{ padding: 12 }}
+          style={{ width: TAP_MIN, height: TAP_MIN, alignItems: 'center', justifyContent: 'center' }}
           accessibilityRole="button"
           accessibilityLabel={`Show ${year - 1}`}
         >
@@ -62,7 +62,7 @@ export function YearMonthGrid({
           onPress={() => canNext && setYear(year + 1)}
           disabled={!canNext}
           hitSlop={6}
-          style={{ padding: 12, opacity: canNext ? 1 : 0.3 }}
+          style={{ width: TAP_MIN, height: TAP_MIN, alignItems: 'center', justifyContent: 'center', opacity: canNext ? 1 : 0.3 }}
           accessibilityRole="button"
           accessibilityLabel={`Show ${year + 1}`}
         >
@@ -92,26 +92,25 @@ export function YearMonthGrid({
                       justifyContent: 'center',
                       paddingVertical: 8,
                       gap: 2,
-                      backgroundColor: on ? c.accent : c.card,
+                      backgroundColor: on ? c.selectedBg : c.card,
                       borderWidth: 2,
-                      borderColor: now && !on ? c.accent : 'transparent',
-                      opacity: locked ? 0.35 : pressed ? 0.7 : 1,
+                      borderColor: on ? c.selected : c.line,
+                      opacity: locked ? 0.4 : pressed ? 0.7 : 1,
                     },
-                    !on && !locked && cardShadow(c),
                   ]}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on, disabled: locked }}
                   accessibilityLabel={`${monthLabel(m)}${now ? ', this month' : ''}${mark ? `, ${mark.text}` : ''}`}
                 >
-                  <T v="bold" color={on ? '#fff' : locked ? c.muted : c.ink} style={{ fontSize: 16 }}>
+                  <T v="bold" color={locked ? c.muted : c.ink} style={{ fontFamily: on ? fonts.bodyBold : fonts.bodySemi }}>
                     {monthShort(m)}
                   </T>
                   {mark ? (
-                    <T style={{ fontFamily: fonts.bodyBold, fontSize: 14 }} color={on ? '#fff' : mark.color ?? c.muted}>
+                    <T style={{ fontFamily: fonts.bodyBold, fontSize: 14, fontVariant: ['tabular-nums'] }} color={mark.color ?? c.muted}>
                       {mark.text}
                     </T>
                   ) : now ? (
-                    <T style={{ fontFamily: fonts.bodyBold, fontSize: 14 }} color={on ? '#fff' : c.accent}>
+                    <T style={{ fontFamily: fonts.bodyBold, fontSize: 14 }} color={c.accent}>
                       {tr('Now')}
                     </T>
                   ) : null}
@@ -148,7 +147,7 @@ export function MonthSheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel={tr('Close')} />
+      <Pressable style={{ flex: 1, backgroundColor: SHEET_BACKDROP }} onPress={onClose} accessibilityLabel={tr('Close')} />
       <View
         style={{
           backgroundColor: c.page,
@@ -162,12 +161,10 @@ export function MonthSheet({
       >
         <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T v="title" style={{ fontSize: 24 }}>
-            {title}
+          <T v="title" style={{ fontSize: 28, lineHeight: 34 }}>
+            {tr(title)}
           </T>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Close')}>
-            <Icon name="close" color={c.muted} size={22} />
-          </Pressable>
+          <CloseButton onPress={onClose} />
         </View>
         <YearMonthGrid {...grid} />
         {footer}
@@ -189,8 +186,9 @@ export function MonthButton({ month, onPress, compact }: { month: string; onPres
           gap: 8,
           backgroundColor: c.card,
           borderRadius: compact ? 99 : 14,
+          minHeight: TAP_MIN,
           paddingVertical: compact ? 8 : 12,
-          paddingHorizontal: compact ? 12 : 14,
+          paddingHorizontal: 14,
         },
         cardShadow(c),
       ]}
@@ -198,7 +196,7 @@ export function MonthButton({ month, onPress, compact }: { month: string; onPres
       accessibilityLabel={`${monthLabel(month)}, change month`}
     >
       <Icon name="calendar" color={c.icon} size={compact ? 16 : 18} />
-      <T v="bold" style={{ fontSize: compact ? 13 : 15, flex: compact ? undefined : 1 }}>
+      <T v="bold" style={{ flex: compact ? undefined : 1 }}>
         {monthLabel(month)}
       </T>
       <Icon name="chevronDown" color={c.muted} size={compact ? 14 : 16} />

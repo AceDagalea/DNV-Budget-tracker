@@ -280,7 +280,7 @@ export default function Onboarding() {
                   <T v="label" color={c.onPineMuted}>
                     {tr('All set')}
                   </T>
-                  <T v="big" color={s.leftover < 0 ? '#FFB4A2' : '#fff'} adjustsFontSizeToFit numberOfLines={1}>
+                  <T v="big" color={s.leftover < 0 ? '#FFB4A2' : '#fff'} fit>
                     {formatEuro(s.leftover)}
                   </T>
                 </View>

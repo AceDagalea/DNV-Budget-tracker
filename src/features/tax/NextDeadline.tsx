@@ -4,7 +4,7 @@ import { longDate, tr } from '../../i18n';
 import { daysBetween, upcomingDeadlines } from '../../lib/tax/deadlines';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
-import { T, softBox } from '../../ui/kit';
+import { Card, T } from '../../ui/kit';
 import { taxText, useTheme } from '../../ui/theme';
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -22,10 +22,12 @@ export function NextDeadline({ compact }: { compact?: boolean }) {
   const open = today >= next.opens;
   const urgent = open && days <= 7;
   return (
-    <View style={[softBox(c, urgent ? c.danger + '1A' : c.taxSoft), { flexDirection: 'row', gap: 12, alignItems: 'center' }]}>
-      <Icon name="calendar" color={urgent ? c.danger : taxText(c)} size={22} />
+    <Card style={[{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 16 }, urgent && { borderColor: c.danger, borderWidth: 2 }]}>
+      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: urgent ? c.danger + '1A' : c.taxSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="calendar" color={urgent ? c.danger : taxText(c)} size={22} />
+      </View>
       <View style={{ flex: 1 }}>
-        <T v="bold" style={{ fontSize: 14 }}>
+        <T v="bold">
           {open
             ? tr('Q{q} filing is open: {days} days left', { q: next.quarter, days })
             : tr('Next filing: Q{q}, opens {date}', { q: next.quarter, date: longDate(next.opens) })}
@@ -35,6 +37,6 @@ export function NextDeadline({ compact }: { compact?: boolean }) {
           {!compact && open ? ` · ${tr('direct debit by {date}', { date: longDate(next.directDebitBy) })}` : ''}
         </T>
       </View>
-    </View>
+    </Card>
   );
 }

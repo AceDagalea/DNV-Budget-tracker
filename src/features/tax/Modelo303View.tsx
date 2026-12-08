@@ -45,7 +45,7 @@ export function Modelo303View() {
         <T v="label" color={c.onPineMuted}>
           {tr('IVA Q{q} {year} · estimate', { q: quarter, year })}
         </T>
-        <T v="big" color="#fff" adjustsFontSizeToFit numberOfLines={1}>
+        <T v="big" color="#fff" fit>
           {formatEuro(r.result >= 0 ? r.toPay : -r.toOffsetOrRefund)}
         </T>
         <T v="sub" color={c.onPineMuted}>

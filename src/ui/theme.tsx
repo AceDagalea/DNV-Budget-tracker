@@ -121,11 +121,12 @@ export const ThemeContext = createContext<Theme>({ c: CUENTA, scale: 1 });
 export const useTheme = () => useContext(ThemeContext);
 
 /** Each person's colour, by the order of the incomes: Teja first, Azulejo second, then others. */
-export function personColor(c: Palette, index: number): { solid: string; soft: string } {
-  if (index === 0) return { solid: c.ian, soft: c.ianSoft };
-  if (index === 1) return { solid: c.ana, soft: c.anaSoft };
+export function personColor(c: Palette, index: number): { solid: string; soft: string; text: string } {
+  // `text` is the person's colour dark enough to read on `soft` (WCAG AA).
+  if (index === 0) return { solid: c.ian, soft: c.ianSoft, text: c.accent };
+  if (index === 1) return { solid: c.ana, soft: c.anaSoft, text: c.ana };
   const extra = ['#6A4BD6', '#1E7A46', '#B8336A', '#0E7490'][(index - 2) % 4];
-  return { solid: extra, soft: extra + '1F' };
+  return { solid: extra, soft: extra + '1F', text: extra };
 }
 
 /** White card edge: 1px border plus a very soft shadow (cuenta-theme card). */

@@ -11,9 +11,9 @@ import { formatEuro, formatEuroShort } from '../../lib/money';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
 import { MonthButton, MonthMark, MonthSheet } from '../../ui/MonthGrid';
-import { Avatar, Card, OutlineButton, Pill, PrimaryButton, Ring, Screen, Seg, T } from '../../ui/kit';
+import { Avatar, Card, CloseButton, Hero, IconButton, OutlineButton, PageTitle, Pill, PrimaryButton, Ring, SHEET_BACKDROP, Screen, Seg, T } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
-import { cardShadow, fonts, personColor, useTheme } from '../../ui/theme';
+import { TAP_MIN, fonts, personColor, useTheme } from '../../ui/theme';
 
 const TABS: { key: ListKind; label: string }[] = [
   { key: 'oneOffs', label: 'Spending' },
@@ -26,6 +26,37 @@ const HINT: Record<ListKind, string> = {
   incomes: 'Monthly income after tax, per person.',
 };
 const ADD_LABEL: Record<ListKind, string> = { oneOffs: '+ Add spending', expenses: '+ Add a bill', incomes: '+ Add income' };
+/** What to do next when a list is empty. */
+const EMPTY: Record<ListKind, string> = {
+  oneOffs: 'No spending in {m} yet. Add what you buy to see where your money goes.',
+  expenses: 'No bills yet. Add rent, electricity and anything else you pay every month, or tap one of the usual bills below.',
+  incomes: 'Add your {m} income to see how much you can save.',
+};
+
+/** One line on the blue hero: label on the left, amount on the right. */
+function HeroFigure({ label, value, first }: { label: string; value: string; first?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 44,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: 'rgba(255,255,255,0.18)',
+      }}
+    >
+      <T v="sub" color={c.onPineMuted}>
+        {label}
+      </T>
+      <T v="amount" color="#fff">
+        {value}
+      </T>
+    </View>
+  );
+}
 
 export default function Budget() {
   const { c } = useTheme();
@@ -52,54 +83,71 @@ export default function Budget() {
   const list = record ? [...record[tab]] : [];
   if (tab === 'oneOffs') list.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   const s = record ? summarize(budgetRecord(prefs, record)) : null;
+  const monthName = monthLabel(month).split(' ')[0];
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T v="title">{tr('Budget')}</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <MonthButton compact month={month} onPress={() => setPickerOpen(true)} />
-          <Pressable
-            onPress={() => setHistoryOpen(true)}
-            hitSlop={6}
-            style={[{ backgroundColor: c.card, borderRadius: 99, padding: 9 }, cardShadow(c)]}
-            accessibilityRole="button"
-            accessibilityLabel={tr('History of all months')}
-          >
-            <Icon name="history" color={c.ink} size={16} />
-          </Pressable>
+      <PageTitle es="Presupuesto" title={tr('Budget')} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <MonthButton month={month} onPress={() => setPickerOpen(true)} />
         </View>
+        <IconButton icon="history" label={tr('History of all months')} onPress={() => setHistoryOpen(true)} />
       </View>
 
       {!record ? (
         <Card style={{ gap: 10, alignItems: 'stretch' }}>
-          <T v="h3">Nothing for {monthLabel(month)} yet</T>
+          <T v="h3">{tr('Nothing for {m} yet', { m: monthLabel(month) })}</T>
           <T v="sub">
-            {future ? 'This month hasn’t started.' : 'Start it with the same incomes and bills as the nearest month, or from scratch.'}
+            {tr(future ? 'This month hasn’t started yet. Pick this month or an earlier one to add to it.' : 'Start it with the same incomes and bills as the nearest month, or from scratch.')}
           </T>
           {!future && (
             <>
-              <PrimaryButton label={tr('Copy incomes and bills')} onPress={() => addMonth(month, 'copy')} />
+              <PrimaryButton accent label={tr('Copy incomes and bills')} onPress={() => addMonth(month, 'copy')} />
               <PrimaryButton ghost label={tr('Start empty')} onPress={() => addMonth(month, 'empty')} />
             </>
           )}
         </Card>
       ) : (
         <>
+          {s && (
+            <Hero strip>
+              <T v="label" color={c.onPineMuted}>
+                {tr('Left to save in {m}', { m: monthName })}
+              </T>
+              {s.income === 0 ? (
+                <T v="h3" color="#fff" style={{ marginTop: 4 }}>
+                  {tr('Add your {month} income to see how much you can save', { month: monthName })}
+                </T>
+              ) : (
+                <T v="big" color={s.leftover < 0 ? '#FFB4A2' : '#fff'} fit>
+                  {formatEuro(s.leftover)}
+                </T>
+              )}
+              <View style={{ marginTop: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, paddingHorizontal: 14 }}>
+                <HeroFigure label={tr('Income')} value={formatEuro(s.income)} first />
+                <HeroFigure label={tr('Bills')} value={`−${formatEuro(s.expenses)}`} />
+                <HeroFigure label={tr('Spending')} value={`−${formatEuro(s.oneOff)}`} />
+              </View>
+            </Hero>
+          )}
           <Seg options={TABS} value={tab} onChange={setTab} />
-          <View
-            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4, marginHorizontal: 2 }}
-          >
-            <T v="label">{tr('Total')}</T>
-            <T v="amount" style={{ fontSize: 20 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, marginHorizontal: 2 }}>
+            <T v="h3">{tr(TABS.find((t) => t.key === tab)!.label)}</T>
+            <T v="amount" style={{ fontFamily: fonts.display, fontSize: 22 }} accessibilityLabel={`${tr('Total')} ${formatEuro(sum(record[tab]))}`}>
               {formatEuro(sum(record[tab]))}
             </T>
           </View>
           <T v="sub" style={{ marginHorizontal: 2 }}>
             {tr(HINT[tab])}
           </T>
+          {list.length === 0 && (
+            <Card style={{ gap: 12 }}>
+              <T v="body">{tr(EMPTY[tab], { m: monthName })}</T>
+            </Card>
+          )}
           {list.length > 0 && (
-            <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
+            <Card style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
               {list.map((item, i) =>
                 tab === 'incomes' ? (
                   <Pressable
@@ -108,16 +156,17 @@ export default function Budget() {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 11,
+                      gap: 12,
+                      minHeight: 64,
                       paddingVertical: 12,
                       borderTopWidth: i ? 1 : 0,
-                      borderTopColor: c.line,
+                      borderTopColor: c.divider,
                     }}
                     accessibilityRole="button"
                     accessibilityLabel={`${item.name}, ${formatEuro(item.amount)}, edit`}
                   >
-                    <Avatar name={item.name} color={personColor(c, Math.max(0, people.indexOf(item.name))).solid} size={34} />
-                    <T v="bold" style={{ flex: 1, fontSize: 14 }} numberOfLines={1}>
+                    <Avatar name={item.name} color={personColor(c, Math.max(0, people.indexOf(item.name))).solid} size={40} />
+                    <T v="bold" style={{ flex: 1 }} numberOfLines={2}>
                       {item.name}
                     </T>
                     <T v="amount">{formatEuro(item.amount)}</T>
@@ -141,7 +190,11 @@ export default function Budget() {
               {tr('Tap an item to edit or delete it')}
             </T>
           )}
-          <OutlineButton label={tr(ADD_LABEL[tab])} onPress={() => openSheet({ kind: tab, month })} />
+          {list.length === 0 ? (
+            <PrimaryButton accent label={tr(ADD_LABEL[tab])} onPress={() => openSheet({ kind: tab, month })} />
+          ) : (
+            <OutlineButton label={tr(ADD_LABEL[tab])} onPress={() => openSheet({ kind: tab, month })} />
+          )}
           {tab === 'expenses' && (() => {
             const missing = DEFAULT_BILLS.filter((b) => !record[tab].some((e) => e.name.toLowerCase() === tr(b.name).toLowerCase()));
             if (!missing.length) return null;
@@ -168,14 +221,6 @@ export default function Budget() {
               </View>
             );
           })()}
-          {s && (
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 2, marginTop: 4 }}>
-              <T v="sub">{tr('Left to save in {m}', { m: monthLabel(month).split(' ')[0] })}</T>
-              <T v="bold" color={s.leftover < 0 ? c.danger : c.save}>
-                {formatEuro(s.leftover)}
-              </T>
-            </View>
-          )}
         </>
       )}
 
@@ -190,7 +235,7 @@ export default function Budget() {
         }}
         onClose={() => setPickerOpen(false)}
         footer={
-          <T v="sub" style={{ textAlign: 'center', fontSize: 14 }}>
+          <T v="sub" style={{ textAlign: 'center' }}>
             {tr('Amounts show what was left to save that month.')}
           </T>
         }
@@ -239,7 +284,7 @@ function HistorySheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel={tr('Close')} />
+      <Pressable style={{ flex: 1, backgroundColor: SHEET_BACKDROP }} onPress={onClose} accessibilityLabel={tr('Close')} />
       <View
         style={{
           maxHeight: '82%',
@@ -253,17 +298,15 @@ function HistorySheet({
         <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginBottom: 10 }} />
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T v="title" style={{ fontSize: 24 }}>
+            <T v="title" style={{ fontSize: 28, lineHeight: 34 }}>
               {tr('History')}
             </T>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Close')}>
-              <Icon name="close" color={c.muted} size={22} />
-            </Pressable>
+            <CloseButton onPress={onClose} />
           </View>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1 }}>
               <T v="label">{tr('Saved in total')}</T>
-              <T style={{ fontFamily: fonts.display, fontSize: 26, letterSpacing: -0.6 }} color={total < 0 ? c.danger : c.save}>
+              <T style={{ fontFamily: fonts.display, fontSize: 28, fontVariant: ['tabular-nums'] }} color={total < 0 ? c.danger : c.save}>
                 {formatEuro(total)}
               </T>
               <T v="sub">
@@ -272,7 +315,7 @@ function HistorySheet({
             </View>
             <Ring size={56} track={c.line} parts={[[Math.max(total, 0), c.save]]} />
           </Card>
-          <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
+          <Card style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
             {rows.map((r, i) => {
               const on = r.month === selected;
               return (
@@ -281,22 +324,27 @@ function HistorySheet({
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 10,
-                    paddingVertical: 11,
+                    gap: 8,
+                    paddingVertical: 12,
                     borderTopWidth: i ? 1 : 0,
-                    borderTopColor: c.line,
+                    borderTopColor: c.divider,
                   }}
                 >
-                  <Pressable onPress={() => onPick(r.month)} style={{ flex: 1, gap: 6 }} accessibilityRole="button">
+                  <Pressable
+                    onPress={() => onPick(r.month)}
+                    style={[{ flex: 1, gap: 6, borderRadius: 12, padding: 8, borderWidth: 2, borderColor: on ? c.selected : 'transparent' }, on && { backgroundColor: c.selectedBg }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                  >
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <T v="bold" style={{ fontSize: 14 }} color={on ? c.accent : c.ink}>
+                      <T v="bold" style={{ fontFamily: on ? fonts.bodyBold : fonts.bodySemi }}>
                         {monthLabel(r.month)}
                       </T>
-                      <T v="amount" style={{ fontSize: 14 }} color={r.leftover < 0 ? c.danger : c.ink}>
+                      <T v="amount" color={r.leftover < 0 ? c.danger : c.ink}>
                         {formatEuro(r.leftover)}
                       </T>
                     </View>
-                    <View style={{ height: 6, borderRadius: 9, backgroundColor: c.line, overflow: 'hidden' }}>
+                    <View style={{ height: 8, borderRadius: 9, backgroundColor: c.divider, overflow: 'hidden' }}>
                       <View
                         style={{
                           width: `${(Math.abs(r.leftover) / best) * 100}%`,
@@ -306,24 +354,23 @@ function HistorySheet({
                         }}
                       />
                     </View>
-                    <T v="sub" style={{ fontSize: 14 }}>
+                    <T v="sub">
                       {tr('In {i} · bills {b} · spending {s}', { i: formatEuro(r.income), b: formatEuro(r.expenses), s: formatEuro(r.oneOff) })}
                     </T>
                   </Pressable>
                   <Pressable
                     onPress={() => remove(r.month)}
-                    hitSlop={8}
-                    style={{ padding: 6 }}
+                    style={({ pressed }) => [{ width: TAP_MIN, height: TAP_MIN, alignItems: 'center', justifyContent: 'center', borderRadius: 12 }, pressed && { backgroundColor: c.divider }]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Delete ${monthLabel(r.month)}`}
+                    accessibilityLabel={tr('Delete {m}', { m: monthLabel(r.month) })}
                   >
-                    <Icon name="trash" color={c.muted} size={18} />
+                    <Icon name="trash" color={c.muted} size={20} />
                   </Pressable>
                 </View>
               );
             })}
           </Card>
-          <OutlineButton label={`+ Add ${monthLabel(shiftMonth(earliest, -1))}`} onPress={() => onPick(shiftMonth(earliest, -1))} />
+          <OutlineButton label={tr('+ Add {m}', { m: monthLabel(shiftMonth(earliest, -1)) })} onPress={() => onPick(shiftMonth(earliest, -1))} />
           <T v="sub" style={{ textAlign: 'center' }}>
             {tr('To go further back, tap the month at the top and pick any year.')}
           </T>

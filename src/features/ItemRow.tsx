@@ -46,31 +46,32 @@ export function ItemRow({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 11,
-        paddingVertical: 10,
+        gap: 12,
+        minHeight: 64,
+        paddingVertical: 12,
         borderTopWidth: first ? 0 : 1,
-        borderTopColor: c.line,
+        borderTopColor: c.divider,
       }}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${item.name}, ${formatEuro(item.amount)}${onPress ? ', edit' : ''}`}
     >
       <CategoryIcon id={item.category ?? guessCategory(item.name)} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T v="bold" numberOfLines={1} style={{ fontSize: 14 }}>
+        <T v="bold" numberOfLines={2}>
           {item.name}
         </T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 3 }}>
           {showPayer && people.length > 0 && (
             <Chip
               label={payer ? item.paidFrom! : tr('Shared')}
-              color={payer ? payer.solid : c.muted}
-              bg={payer ? payer.soft : c.line}
+              color={payer ? payer.text : c.muted}
+              bg={payer ? payer.soft : c.divider}
             />
           )}
           {item.deductiblePercent ? (
             <Chip label={tr('{p}% business · {x}', { p: item.deductiblePercent, x: formatEuro(deductibleAmount(item)) })} color={c.save} bg={c.saveSoft} />
           ) : null}
-          {sub ? <Chip label={sub} /> : null}
+          {sub ? <Chip label={tr(sub)} /> : null}
         </View>
       </View>
       <T v="amount">{formatEuro(item.amount)}</T>

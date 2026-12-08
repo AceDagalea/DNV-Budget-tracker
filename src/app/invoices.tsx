@@ -48,7 +48,7 @@ export default function Invoices() {
         <T v="label" color={c.onPineMuted}>
           {tr('Invoiced in Q{q} {year}', { q, year })}
         </T>
-        <T v="big" color="#fff" adjustsFontSizeToFit numberOfLines={1}>
+        <T v="big" color="#fff" fit>
           {formatEuro(totals.base)}
         </T>
         <T v="sub" color={c.onPineMuted}>
