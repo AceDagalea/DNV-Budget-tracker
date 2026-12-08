@@ -118,7 +118,7 @@ export default function Onboarding() {
                 Bienvenido a Autónomo+
               </T>
               <T v="title" color="#fff" style={{ fontSize: 32, lineHeight: 38, marginTop: 4 }}>
-                Your money and taxes, sorted.
+                {tr('Your money and taxes, sorted.')}
               </T>
               <T color={c.onPine} style={{ marginTop: 8 }}>
                 See what&apos;s left each month, log business expenses as you spend, and always know what your next Modelo 130 will be.
@@ -148,7 +148,7 @@ export default function Onboarding() {
               </View>
             ))}
             <T v="label" style={{ marginTop: 6 }}>
-              Pick your colours
+              {tr('Pick your colours')}
             </T>
             <SchemePicker />
           </>
@@ -280,7 +280,7 @@ export default function Onboarding() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <View style={{ flex: 1 }}>
                   <T v="label" color={c.onPineMuted}>
-                    All set
+                    {tr('All set')}
                   </T>
                   <T v="big" color={s.leftover < 0 ? '#FFB4A2' : '#fff'} adjustsFontSizeToFit numberOfLines={1}>
                     {formatEuro(s.leftover)}
@@ -304,7 +304,7 @@ export default function Onboarding() {
               {preview.expenses.length === 1 ? '' : 's'}.
             </T>
             <T v="sub" style={{ marginHorizontal: 2 }}>
-              Tap the coral + at the bottom any time to add spending, a bill or an income.
+              {tr('Tap the coral + at the bottom any time to add spending, a bill or an income.')}
             </T>
             {offerImport && (
               <Pressable
@@ -314,11 +314,10 @@ export default function Onboarding() {
               >
                 <T v="bold">{tr('Already filed Modelo 130 this year?')}</T>
                 <T v="sub">
-                  Import those forms and the Tax tab is right for the whole year, without adding the earlier months. Your budget can
-                  start from this month.
+                  {tr('Import those forms and the Tax tab is right for the whole year, without adding the earlier months. Your budget can start from this month.')}
                 </T>
                 <T v="bold" color={c.accent} style={{ fontSize: 14, marginTop: 4 }}>
-                  Import filed forms
+                  {tr('Import filed forms')}
                 </T>
               </Pressable>
             )}

@@ -96,7 +96,7 @@ export default function Budget() {
             </T>
           </View>
           <T v="sub" style={{ marginHorizontal: 2 }}>
-            {HINT[tab]}
+            {tr(HINT[tab])}
           </T>
           {list.length > 0 && (
             <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
@@ -138,10 +138,10 @@ export default function Budget() {
           )}
           {list.length > 0 && (
             <T v="sub" style={{ textAlign: 'center' }}>
-              Tap an item to edit or delete it
+              {tr('Tap an item to edit or delete it')}
             </T>
           )}
-          <OutlineButton label={ADD_LABEL[tab]} onPress={() => openSheet({ kind: tab, month })} />
+          <OutlineButton label={tr(ADD_LABEL[tab])} onPress={() => openSheet({ kind: tab, month })} />
           {tab === 'expenses' && (() => {
             const missing = DEFAULT_BILLS.filter((b) => !record[tab].some((e) => e.name.toLowerCase() === tr(b.name).toLowerCase()));
             if (!missing.length) return null;
@@ -170,7 +170,7 @@ export default function Budget() {
           })()}
           {s && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 2, marginTop: 4 }}>
-              <T v="sub">Left to save in {monthLabel(month).split(' ')[0]}</T>
+              <T v="sub">{tr('Left to save in {m}', { m: monthLabel(month).split(' ')[0] })}</T>
               <T v="bold" color={s.leftover < 0 ? c.danger : c.save}>
                 {formatEuro(s.leftover)}
               </T>
@@ -191,7 +191,7 @@ export default function Budget() {
         onClose={() => setPickerOpen(false)}
         footer={
           <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
-            Amounts show what was left to save that month.
+            {tr('Amounts show what was left to save that month.')}
           </T>
         }
       />
@@ -233,7 +233,7 @@ function HistorySheet({
   const remove = (m: string) => {
     const before = data;
     deleteMonth(m);
-    toast(m === currentMonth ? `${monthLabel(m)} cleared` : `${monthLabel(m)} deleted`, () => replaceData(before));
+    toast(tr(m === currentMonth ? '{m} cleared' : '{m} deleted', { m: monthLabel(m) }), () => replaceData(before));
     if (m === selected) onPick(currentMonth);
   };
 
@@ -254,7 +254,7 @@ function HistorySheet({
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <T v="title" style={{ fontSize: 24 }}>
-              History
+              {tr('History')}
             </T>
             <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Close')}>
               <Icon name="close" color={c.muted} size={22} />
@@ -267,7 +267,7 @@ function HistorySheet({
                 {formatEuro(total)}
               </T>
               <T v="sub">
-                Over {rows.length} month{rows.length === 1 ? '' : 's'}
+                {tr(rows.length === 1 ? 'Over 1 month' : 'Over {n} months', { n: rows.length })}
               </T>
             </View>
             <Ring size={56} track={c.line} parts={[[Math.max(total, 0), c.save]]} />
@@ -307,7 +307,7 @@ function HistorySheet({
                       />
                     </View>
                     <T v="sub" style={{ fontSize: 12 }}>
-                      In {formatEuro(r.income)} · bills {formatEuro(r.expenses)} · spending {formatEuro(r.oneOff)}
+                      {tr('In {i} · bills {b} · spending {s}', { i: formatEuro(r.income), b: formatEuro(r.expenses), s: formatEuro(r.oneOff) })}
                     </T>
                   </Pressable>
                   <Pressable
@@ -325,7 +325,7 @@ function HistorySheet({
           </Card>
           <OutlineButton label={`+ Add ${monthLabel(shiftMonth(earliest, -1))}`} onPress={() => onPick(shiftMonth(earliest, -1))} />
           <T v="sub" style={{ textAlign: 'center' }}>
-            To go further back, tap the month at the top and pick any year.
+            {tr('To go further back, tap the month at the top and pick any year.')}
           </T>
         </ScrollView>
       </View>

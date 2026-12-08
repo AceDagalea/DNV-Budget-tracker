@@ -49,7 +49,7 @@ export default function ScanSetup() {
   const set = (update: Partial<ScannerConfig>) => setConfig({ ...config, ...update });
   const save = async () => {
     await saveScannerConfig(config);
-    toast('Scanning saved');
+    toast(tr('Scanning saved'));
     router.back();
   };
 

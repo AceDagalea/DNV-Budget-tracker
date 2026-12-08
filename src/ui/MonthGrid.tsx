@@ -112,7 +112,7 @@ export function YearMonthGrid({
                     </T>
                   ) : now ? (
                     <T style={{ fontFamily: fonts.bodyBold, fontSize: 11 }} color={on ? '#fff' : c.accent}>
-                      Now
+                      {tr('Now')}
                     </T>
                   ) : null}
                 </Pressable>

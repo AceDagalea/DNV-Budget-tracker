@@ -130,7 +130,7 @@ export function AmountField({
       />
       {error && (
         <T v="sub" color={c.danger} style={{ marginTop: 4 }}>
-          Enter an amount like 1200 or 1.200,50
+          {tr('Enter an amount like 1200 or 1.200,50')}
         </T>
       )}
     </View>

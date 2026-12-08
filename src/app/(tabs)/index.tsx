@@ -87,19 +87,19 @@ export default function Home() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
           <PillLight onPress={() => router.navigate('/budget')}>{monthLabel(currentMonth)} ▾</PillLight>
           <PillLight>
-            Day {today.getDate()} of {daysInMonth}
+            {tr('Day {d} of {n}', { d: today.getDate(), n: daysInMonth })}
           </PillLight>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={{ flex: 1 }}>
             <T v="label" color={c.onPineMuted}>
-              Left to save
+              {tr('Left to save')}
             </T>
             <T v="big" color={s.leftover < 0 ? '#FFB4A2' : '#fff'} adjustsFontSizeToFit numberOfLines={1}>
               {formatEuro(s.leftover)}
             </T>
             <T v="sub" color={c.onPineMuted}>
-              of {formatEuro(s.income)} {partner ? 'combined income' : 'income'}
+              {tr(partner ? 'of {x} combined income' : 'of {x} income', { x: formatEuro(s.income) })}
             </T>
           </View>
           <View style={{ width: 96, height: 96 }}>
@@ -118,8 +118,8 @@ export default function Home() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 }}>
-          <Legend color={c.onPineMuted} label={`Bills ${formatEuro(s.expenses)}`} />
-          <Legend color={c.tax} label={`Spending ${formatEuro(s.oneOff)}`} />
+          <Legend color={c.onPineMuted} label={tr('Bills {x}', { x: formatEuro(s.expenses) })} />
+          <Legend color={c.tax} label={tr('Spending {x}', { x: formatEuro(s.oneOff) })} />
           <Legend color={c.save} label={tr('Saved')} />
         </View>
       </Hero>
@@ -145,7 +145,7 @@ export default function Home() {
               >
                 <Avatar name={p.name} color={col.solid} />
                 <T v="sub" style={{ marginTop: 10 }}>
-                  {p.name} has left
+                  {tr('{name} has left', { name: p.name })}
                 </T>
                 <T style={{ fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.4 }} color={p.left < 0 ? c.danger : c.ink}>
                   {formatEuro(p.left)}

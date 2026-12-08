@@ -142,14 +142,14 @@ export default function ReceiptScreen() {
     const before = data;
     saveItem(month, 'oneOffs', item);
     router.back();
-    toast(`Added ${finalName} · ${formatEuro(total)}`, () => replaceData(before));
+    toast(tr('Added {name} · {x}', { name: finalName, x: formatEuro(total) }), () => replaceData(before));
   };
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <IconButton icon="chevronLeft" label={tr('Back')} onPress={() => router.back()} />
       <T v="title" style={{ flex: 1 }}>
-        Scan receipt
+        {tr('Scan receipt')}
       </T>
       {mode && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={taxText(c)} bg={c.taxSoft} />}
     </View>
@@ -172,12 +172,11 @@ export default function ReceiptScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Icon name="receipt" color={c.accent} size={26} />
                 <T v="h3" style={{ flex: 1 }}>
-                  Add groceries from a photo
+                  {tr('Add groceries from a photo')}
                 </T>
               </View>
               <T v="sub">
-                Lay the receipt flat, fit the whole thing in the frame, and avoid shadows. You can check and fix everything before
-                it's saved.
+                {tr('Lay the receipt flat, fit the whole thing in the frame, and avoid shadows. You can check and fix everything before it’s saved.')}
               </T>
             </Card>
 
@@ -280,11 +279,11 @@ export default function ReceiptScreen() {
         {mismatch && (
           <View style={softBox(c, c.taxSoft)}>
             <T v="bold" style={{ fontSize: 14 }}>
-              The lines add up to {formatEuro(linesSum)}, not {formatEuro(total ?? 0)}.
+              {tr('The lines add up to {a}, not {b}.', { a: formatEuro(linesSum), b: formatEuro(total ?? 0) })}
             </T>
             <T v="sub">{tr('Check the photo. A missed discount or a misread price is the usual cause.')}</T>
             <View style={{ flexDirection: 'row', marginTop: 8 }}>
-              <Pill label={`Use ${formatEuro(linesSum)}`} onPress={() => setTotal(linesSum)} />
+              <Pill label={tr('Use {x}', { x: formatEuro(linesSum) })} onPress={() => setTotal(linesSum)} />
             </View>
           </View>
         )}
@@ -300,7 +299,7 @@ export default function ReceiptScreen() {
         {people.length > 0 && (
           <>
             <T v="label" style={{ marginTop: 4 }}>
-              Paid by
+              {tr('Paid by')}
             </T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Pill label={tr('Shared')} on={!paidFrom} onPress={() => setPaidFrom(undefined)} />
@@ -315,7 +314,7 @@ export default function ReceiptScreen() {
       <Card style={{ gap: 2, paddingVertical: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
           <T v="label" style={{ flex: 1 }}>
-            Receipt lines
+            {tr('Receipt lines')}
           </T>
           <Pressable
             onPress={() => setLines((ls) => [...ls, { key: newId(), name: '', amount: '' }])}
@@ -383,7 +382,7 @@ export default function ReceiptScreen() {
           {problem}
         </T>
       )}
-      <PrimaryButton label={`Save ${total ? formatEuro(total) : ''} as spending`} onPress={save} />
+      <PrimaryButton label={tr('Save {x} as spending', { x: total ? formatEuro(total) : '' })} onPress={save} />
       <PrimaryButton ghost label={tr('Scan another')} onPress={() => setStep({ at: 'start' })} />
     </Screen>
   );

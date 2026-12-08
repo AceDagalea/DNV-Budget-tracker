@@ -108,7 +108,7 @@ export default function Modelo130Import() {
     // Box 06 is retenciones from 1 January; keep the larger of what's set and what was filed.
     setTax({ filed, retenciones: Math.max(tax.retenciones, parsed['06']) });
     router.back();
-    toast(`Q${q} ${SUPPORTED_YEAR} Modelo 130 saved`);
+    toast(tr('Q{q} {year} Modelo 130 saved', { q, year: SUPPORTED_YEAR }));
   };
 
   const header = (

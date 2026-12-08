@@ -5,6 +5,7 @@ import { guessCategory } from '../lib/categories';
 import { formatEuro } from '../lib/money';
 import { CategoryIcon, Chip, T } from '../ui/kit';
 import { personColor, useTheme } from '../ui/theme';
+import { tr } from '../i18n';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -61,13 +62,13 @@ export function ItemRow({
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 3 }}>
           {showPayer && people.length > 0 && (
             <Chip
-              label={payer ? item.paidFrom! : 'Shared'}
+              label={payer ? item.paidFrom! : tr('Shared')}
               color={payer ? payer.solid : c.muted}
               bg={payer ? payer.soft : c.line}
             />
           )}
           {item.deductiblePercent ? (
-            <Chip label={`${item.deductiblePercent}% business · ${formatEuro(deductibleAmount(item))}`} color={c.save} bg={c.saveSoft} />
+            <Chip label={tr('{p}% business · {x}', { p: item.deductiblePercent, x: formatEuro(deductibleAmount(item)) })} color={c.save} bg={c.saveSoft} />
           ) : null}
           {sub ? <Chip label={sub} /> : null}
         </View>

@@ -190,7 +190,7 @@ function Modelo130View() {
             </T>
           )}
           <T v="sub">
-            File between {filingWindow(year, quarter)}.{running ? ' Updates as you add income and expenses.' : ''}
+            {tr('File between {w}.', { w: filingWindow(year, quarter) })}{running ? ' ' + tr('Updates as you add income and expenses.') : ''}
           </T>
           <Pressable onPress={() => setShowBoxes(!showBoxes)} accessibilityRole="button" style={{ paddingTop: 6 }}>
             <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
@@ -212,21 +212,20 @@ function Modelo130View() {
         <View style={[softBox(c, c.card), { gap: 6 }]}>
           {track.missingMonths.length > 0 && (
             <T v="sub" color={c.ink}>
-              No data for {track.missingMonths.map((m) => monthLabel(m).split(' ')[0]).join(', ')}. Add those months on the Budget tab, or
-              they count as zero.
-              {quarter > 1 && ' If you already filed earlier quarters, import those forms instead.'}
+              {tr('No data for {months}. Add those months on the Budget tab, or they count as zero.', { months: track.missingMonths.map((m) => monthLabel(m).split(' ')[0]).join(', ') })}
+              {quarter > 1 && ' ' + tr('If you already filed earlier quarters, import those forms instead.')}
             </T>
           )}
           {track.missingMonths.length > 0 && quarter > 1 && (
             <Pressable onPress={() => router.push('/modelo130-import')} accessibilityRole="button" style={{ paddingTop: 2 }}>
               <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
-                Import a filed Modelo 130
+                {tr('Import a filed Modelo 130')}
               </T>
             </Pressable>
           )}
           {track.previousSources.includes('estimated') && (
             <T v="sub" color={c.ink}>
-              Earlier quarters are estimated from your data. Enter what you actually filed below for an exact result.
+              {tr('Earlier quarters are estimated from your data. Enter what you actually filed below for an exact result.')}
             </T>
           )}
           {track.prevYearUnsure && (
@@ -493,7 +492,7 @@ function FiledQuarters({
         <Icon name="camera" color={c.accent} size={20} />
         <View style={{ flex: 1 }}>
           <T v="bold" style={{ fontSize: 14 }}>
-            Import a filed form
+            {tr('Import a filed form')}
           </T>
           <T v="sub" style={{ fontSize: 12 }}>
             PDF or photo. Fills in every box, including income and expenses so far this year.
@@ -510,14 +509,14 @@ function FiledQuarters({
                 <T v="h3">Q{q}</T>
                 {f?.box01 !== undefined && (
                   <T v="sub" style={{ fontSize: 12 }}>
-                    Imported · income {formatEuro(f.box01)} to date
+                    {tr('Imported · income {x} to date', { x: formatEuro(f.box01) })}
                   </T>
                 )}
               </View>
               {f && (
                 <Pressable onPress={() => update(q, null)} accessibilityRole="button">
                   <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
-                    Clear
+                    {tr('Clear')}
                   </T>
                 </Pressable>
               )}
@@ -525,7 +524,7 @@ function FiledQuarters({
             {(['box07', 'box15', 'box19'] as const).map((box) => (
               <View key={box} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <T v="sub" style={{ width: 56, fontSize: 14 }}>
-                  Box {box.slice(3)}
+                  {tr('Box {n}', { n: box.slice(3) })}
                 </T>
                 <View style={{ flex: 1 }}>
                   <SignedAmount

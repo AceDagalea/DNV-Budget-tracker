@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { T } from './kit';
 import { fonts, useTheme } from './theme';
+import { tr } from '../i18n';
 
 type ToastFn = (message: string, undo?: () => void) => void;
 const ToastContext = createContext<ToastFn>(() => {});
@@ -73,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 hitSlop={10}
               >
                 <T v="bold" color={c.accent} style={{ fontFamily: fonts.bodyHeavy, fontSize: 13 }}>
-                  Undo
+                  {tr('Undo')}
                 </T>
               </Pressable>
             )}

@@ -56,7 +56,7 @@ export default function Settings() {
     const before = data;
     resetAll();
     setConfirmReset(false);
-    toast('All data deleted', () => replaceData(before));
+    toast(tr('All data deleted'), () => replaceData(before));
   };
 
   return (
@@ -268,7 +268,7 @@ export default function Settings() {
         <Row icon="info" color="#7D8D8A" title={tr('Version')} value={VERSION} />
       </Group>
       <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
-        Your data stays on this phone. Tax figures are estimates, not tax advice.
+        {tr('Your data stays on this phone. Tax figures are estimates, not tax advice.')}
       </T>
     </Screen>
   );

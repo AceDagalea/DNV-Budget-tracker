@@ -150,8 +150,8 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     saveItem(month, kind, item);
     tap('success');
     onClose();
-    const where = month !== currentMonth ? ` to ${monthLabel(month)}` : '';
-    toast(`${editing ? 'Saved' : 'Added'} ${finalName} · ${formatEuro(cents)}${where}`, () => replaceData(before));
+    const where = month !== currentMonth ? ' ' + tr('to {m}', { m: monthLabel(month) }) : '';
+    toast(tr(editing ? 'Saved {name} · {x}' : 'Added {name} · {x}', { name: finalName, x: formatEuro(cents) }) + where, () => replaceData(before));
   };
 
   const remove = () => {
@@ -159,7 +159,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     const before = data;
     deleteItem(sourceMonth, originalKind, editing.id);
     onClose();
-    toast(`Deleted ${editing.name}`, () => replaceData(before));
+    toast(tr('Deleted {name}', { name: editing.name }), () => replaceData(before));
   };
 
   return (
@@ -185,12 +185,12 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
             }}
           />
           <Seg
-            options={(['oneOffs', 'expenses', 'incomes'] as ListKind[]).map((k) => ({ key: k, label: KIND_LABEL[k] }))}
+            options={(['oneOffs', 'expenses', 'incomes'] as ListKind[]).map((k) => ({ key: k, label: tr(KIND_LABEL[k]) }))}
             value={kind}
             onChange={setKind}
           />
           <T v="sub" style={{ textAlign: 'center' }}>
-            {KIND_HINT[kind]}
+            {tr(KIND_HINT[kind])}
             {month !== currentMonth ? ` · ${month}` : ''}
           </T>
 
@@ -217,10 +217,10 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
               <Icon name="camera" color={c.accent} size={20} />
               <View style={{ flex: 1 }}>
                 <T v="bold" style={{ fontSize: 14 }}>
-                  Scan a receipt
+                  {tr('Scan a receipt')}
                 </T>
                 <T v="sub" style={{ fontSize: 12 }}>
-                  Fills in the shop, date, total and every line
+                  {tr('Fills in the shop, date, total and every line')}
                 </T>
               </View>
               <Icon name="chevronRight" color={c.muted} size={16} />
@@ -253,7 +253,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
           </View>
           {shake === 'Enter an amount' && (
             <T v="sub" color={c.danger} style={{ textAlign: 'center', marginTop: -8 }}>
-              Enter an amount
+              {tr('Enter an amount')}
             </T>
           )}
 
@@ -470,7 +470,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
           {editing ? (
             <Pressable onPress={remove} style={{ padding: 10, alignItems: 'center' }} accessibilityRole="button">
               <T v="bold" color={c.danger}>
-                Delete
+                {tr('Delete')}
               </T>
             </Pressable>
           ) : (
