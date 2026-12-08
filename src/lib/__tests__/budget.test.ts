@@ -7,6 +7,7 @@ import {
   history,
   monthKey,
   monthLabel,
+  monthShort,
   nearestMonth,
   parsePercent,
   parseStored,
@@ -27,6 +28,8 @@ describe('months', () => {
     expect(monthKey(new Date(2026, 0, 15))).toBe('2026-01');
     expect(monthKey(new Date(2026, 10, 28))).toBe('2026-11');
     expect(monthLabel('2026-11')).toBe('November 2026');
+    expect(monthShort('2026-03')).toBe('Mar');
+    expect(monthShort('2026-12')).toBe('Dec');
   });
 
   it('starts a new month empty when there is no earlier data', () => {

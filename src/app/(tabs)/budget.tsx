@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
 import { ListKind, history, partnerOn, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
-import { formatEuro } from '../../lib/money';
+import { formatEuro, formatEuroShort } from '../../lib/money';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
+import { MonthButton, MonthMark, MonthSheet } from '../../ui/MonthGrid';
 import { Avatar, Card, OutlineButton, PrimaryButton, Ring, Screen, Seg, T } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
 import { cardShadow, fonts, personColor, useTheme } from '../../ui/theme';
@@ -31,6 +32,15 @@ export default function Budget() {
   const [month, setMonth] = useState(currentMonth);
   const [tab, setTab] = useState<ListKind>('oneOffs');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const marks = useMemo(() => {
+    const out: Record<string, MonthMark> = {};
+    for (const [key, rec] of Object.entries(data.months)) {
+      const left = summarize(rec).leftover;
+      out[key] = { text: formatEuroShort(left), color: left < 0 ? c.danger : c.save };
+    }
+    return out;
+  }, [data.months, c]);
   const record = data.months[month];
   const today = new Date();
   const future = month > currentMonth;
@@ -45,27 +55,16 @@ export default function Budget() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T v="title">Budget</T>
-        <View style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 99 }, cardShadow(c)]}>
-          <Pressable onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={6} style={{ padding: 8 }} accessibilityLabel="Previous month">
-            <Icon name="chevronLeft" color={c.ink} size={16} />
-          </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <MonthButton compact month={month} onPress={() => setPickerOpen(true)} />
           <Pressable
             onPress={() => setHistoryOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={`${monthLabel(month)}, show all months`}
-          >
-            <T v="bold" style={{ fontSize: 13 }}>
-              {monthLabel(month)}
-            </T>
-          </Pressable>
-          <Pressable
-            onPress={() => setMonth(shiftMonth(month, 1))}
-            disabled={month >= currentMonth}
             hitSlop={6}
-            style={{ padding: 8, opacity: month >= currentMonth ? 0.3 : 1 }}
-            accessibilityLabel="Next month"
+            style={[{ backgroundColor: c.card, borderRadius: 99, padding: 9 }, cardShadow(c)]}
+            accessibilityRole="button"
+            accessibilityLabel="History of all months"
           >
-            <Icon name="chevronRight" color={c.ink} size={16} />
+            <Icon name="history" color={c.ink} size={16} />
           </Pressable>
         </View>
       </View>
@@ -151,6 +150,23 @@ export default function Budget() {
           )}
         </>
       )}
+
+      <MonthSheet
+        visible={pickerOpen}
+        selected={month}
+        currentMonth={currentMonth}
+        marks={marks}
+        onPick={(m) => {
+          setMonth(m);
+          setPickerOpen(false);
+        }}
+        onClose={() => setPickerOpen(false)}
+        footer={
+          <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
+            Amounts show what was left to save that month.
+          </T>
+        }
+      />
 
       <HistorySheet
         visible={historyOpen}
@@ -281,7 +297,7 @@ function HistorySheet({
           </Card>
           <OutlineButton label={`+ Add ${monthLabel(shiftMonth(earliest, -1))}`} onPress={() => onPick(shiftMonth(earliest, -1))} />
           <T v="sub" style={{ textAlign: 'center' }}>
-            Use ‹ on the month to go back further.
+            To go further back, tap the month at the top and pick any year.
           </T>
         </ScrollView>
       </View>

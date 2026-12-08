@@ -97,6 +97,11 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+/** Three-letter month name for a "YYYY-MM" key, e.g. "2026-03" -> "Mar". */
+export function monthShort(key: string): string {
+  return MONTH_NAMES[Number(key.split('-')[1]) - 1].slice(0, 3);
+}
+
 export function monthLabel(key: string): string {
   const [y, m] = key.split('-').map(Number);
   return `${MONTH_NAMES[m - 1]} ${y}`;

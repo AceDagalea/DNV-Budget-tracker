@@ -47,6 +47,15 @@ export function formatEuro(cents: Cents): string {
   return `${sign}€${whole}.${frac}`;
 }
 
+/** Short euro amount for tight spaces, whole euros: 42000 -> "€420", 123456 -> "€1.2k", -8000 -> "-€80". */
+export function formatEuroShort(cents: Cents): string {
+  const sign = cents < 0 ? '-' : '';
+  const euros = Math.round(Math.abs(cents) / 100);
+  if (euros < 1000) return `${sign}€${euros}`;
+  const k = euros / 1000;
+  return `${sign}€${k < 10 ? k.toFixed(1).replace(/\.0$/, '') : Math.round(k)}k`;
+}
+
 /** Cents to a plain editable string, e.g. 4550 -> "45.50". */
 export function centsToInput(cents: Cents): string {
   return (cents / 100).toFixed(2);

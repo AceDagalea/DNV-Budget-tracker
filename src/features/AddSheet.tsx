@@ -4,11 +4,12 @@ import { router } from 'expo-router';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, partnerOn, parsePercent, recentItems, shiftMonth } from '../lib/budget';
+import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, partnerOn, parsePercent, recentItems } from '../lib/budget';
 import { CATEGORIES, SUGGESTIONS, guessCategory } from '../lib/categories';
 import { formatEuro, parseAmount } from '../lib/money';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
+import { MonthButton, YearMonthGrid } from '../ui/MonthGrid';
 import { CategoryIcon, Chip, Pill, PrimaryButton, Seg, T, ToggleRow } from '../ui/kit';
 import { useToast } from '../ui/Toast';
 import { cardShadow, fonts, personColor, useTheme } from '../ui/theme';
@@ -470,40 +471,23 @@ function ReceiptLines({ receipt }: { receipt: ReceiptDetails }) {
   );
 }
 
-/** Pick which month the item goes into: arrows for a month at a time, or jump back to this month. */
+/** Pick which month the item goes into: tap to open the whole year, then tap a month. */
 function MonthPicker({ month, currentMonth, onChange }: { month: string; currentMonth: string; onChange: (m: string) => void }) {
-  const { c } = useTheme();
-  const atNow = month >= currentMonth;
+  const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 8 }}>
       <T v="label">Month</T>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: c.card, borderRadius: 14 }, cardShadow(c)]}>
-          <Pressable
-            onPress={() => onChange(shiftMonth(month, -1))}
-            hitSlop={6}
-            style={{ padding: 12 }}
-            accessibilityRole="button"
-            accessibilityLabel="Previous month"
-          >
-            <Icon name="chevronLeft" color={c.ink} size={18} />
-          </Pressable>
-          <T v="bold" style={{ flex: 1, textAlign: 'center' }} accessibilityLabel={`Month: ${monthLabel(month)}`}>
-            {monthLabel(month)}
-          </T>
-          <Pressable
-            onPress={() => onChange(shiftMonth(month, 1))}
-            disabled={atNow}
-            hitSlop={6}
-            style={{ padding: 12, opacity: atNow ? 0.3 : 1 }}
-            accessibilityRole="button"
-            accessibilityLabel="Next month"
-          >
-            <Icon name="chevronRight" color={c.ink} size={18} />
-          </Pressable>
-        </View>
-        {month !== currentMonth && <Pill label="This month" onPress={() => onChange(currentMonth)} />}
-      </View>
+      <MonthButton month={month} onPress={() => setOpen((o) => !o)} />
+      {open && (
+        <YearMonthGrid
+          selected={month}
+          currentMonth={currentMonth}
+          onPick={(m) => {
+            onChange(m);
+            setOpen(false);
+          }}
+        />
+      )}
     </View>
   );
 }

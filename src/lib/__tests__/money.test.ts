@@ -1,4 +1,4 @@
-import { formatEuro, parseAmount, centsToInput } from '../money';
+import { formatEuro, formatEuroShort, parseAmount, centsToInput } from '../money';
 
 describe('parseAmount', () => {
   it.each([
@@ -33,5 +33,16 @@ describe('formatEuro', () => {
 describe('centsToInput', () => {
   it('round-trips through parseAmount', () => {
     for (const c of [0, 1, 99, 4550, 123456]) expect(parseAmount(centsToInput(c))).toBe(c);
+  });
+});
+
+describe('formatEuroShort', () => {
+  it('rounds to whole euros and shortens thousands', () => {
+    expect(formatEuroShort(42049)).toBe('€420');
+    expect(formatEuroShort(123456)).toBe('€1.2k');
+    expect(formatEuroShort(100000)).toBe('€1k');
+    expect(formatEuroShort(1534000)).toBe('€15k');
+    expect(formatEuroShort(-8000)).toBe('-€80');
+    expect(formatEuroShort(0)).toBe('€0');
   });
 });
