@@ -44,7 +44,7 @@ export default function Invoices() {
   return (
     <Screen>
       <PageHeader title={tr('Invoices')} />
-      <Hero>
+      <Hero strip>
         <T v="label" color={c.onPineMuted}>
           {tr('Invoiced in Q{q} {year}', { q, year })}
         </T>

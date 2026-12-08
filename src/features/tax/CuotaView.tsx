@@ -62,7 +62,7 @@ export function CuotaView() {
 
   return (
     <>
-      <Hero>
+      <Hero strip>
         <T v="label" color={c.onPineMuted}>
           {tr('Your income bracket for {year}', { year })}
         </T>
@@ -87,7 +87,7 @@ export function CuotaView() {
         </View>
       )}
       <Card style={{ gap: 4 }}>
-        <T v="label" style={{ marginBottom: 4 }}>
+        <T v="h3" style={{ marginBottom: 4 }}>
           {tr('How it’s worked out')}
         </T>
         <Line label={tr('Income, projected for the year')} value={formatEuro(r.projectedIncome)} />
@@ -105,18 +105,18 @@ export function CuotaView() {
         {TRAMOS_2026.map((t) => {
           const on = t === r.tramo;
           return (
-            <View key={label(t)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3, paddingHorizontal: 6, borderRadius: 8, backgroundColor: on ? c.accentSoft : 'transparent' }}>
-              <T v={on ? 'bold' : 'sub'} style={{ fontSize: 16 }}>
+            <View key={label(t)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10, borderWidth: 2, borderColor: on ? c.selected : 'transparent', backgroundColor: on ? c.selectedBg : 'transparent' }}>
+              <T v={on ? 'bold' : 'sub'} >
                 {label(t)}: {t.to ? tr('up to {x}', { x: formatEuro(t.to) }) : tr('over {x}', { x: formatEuro(t.from - 1) })}
               </T>
-              <T v={on ? 'bold' : 'sub'} style={{ fontSize: 16 }}>
+              <T v={on ? 'bold' : 'sub'} >
                 {formatEuro(cuotaFor(t.baseMin))}
               </T>
             </View>
           );
         })}
       </Card>
-      <T v="sub" style={{ textAlign: 'center', fontSize: 14 }}>
+      <T v="sub" style={{ textAlign: 'center' }}>
         {tr('Brackets and bases from the 2026 cotización order (BOE-A-2026-7296), total rate 31.5%. Estimate only; flat-rate and other reductions aren’t included.')}
       </T>
     </>

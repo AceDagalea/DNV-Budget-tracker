@@ -480,7 +480,12 @@ export function CloseButton({ onPress }: { onPress: () => void }) {
 /** Dimmed backdrop behind bottom sheets (Tinta at 45%). */
 export const SHEET_BACKDROP = 'rgba(27,31,59,0.45)';
 
-export const softBox = (c: Palette, bg: string): ViewStyle => ({ backgroundColor: bg, borderRadius: 20, padding: 14 });
+/**
+ * A note or call-out box. Cuenta cards are always white with the 1px border, so the tint argument is kept
+ * only for older call sites; meaning comes from the words and icons inside.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const softBox = (c: Palette, _bg?: string): ViewStyle => ({ ...cardShadow(c), backgroundColor: c.card, borderRadius: radius.lg, padding: 16 });
 
 const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, minHeight: 56, paddingVertical: 12, paddingHorizontal: 14, gap: 12 },

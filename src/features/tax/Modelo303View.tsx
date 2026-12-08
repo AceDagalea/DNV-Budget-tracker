@@ -12,7 +12,7 @@ import { useBudget } from '../../state/BudgetContext';
 import { AmountField, Field } from '../../ui/fields';
 import { Card, Hero, OutlineButton, T, softBox } from '../../ui/kit';
 import { Line } from '../../ui/rows';
-import { fonts, taxText, useTheme } from '../../ui/theme';
+import { TAP_MIN, fonts, taxText, useTheme } from '../../ui/theme';
 import { QuarterPicker } from './QuarterPicker';
 
 export function Modelo303View() {
@@ -31,7 +31,7 @@ export function Modelo303View() {
         <T v="sub">
           {regime === 'exempt'
             ? tr('With only IVA-exempt work (art. 20) you don’t file Modelo 303, and IVA on your costs is part of the expense for Modelo 130.')
-            : tr('Retailers under recargo de equivalencia don’t file Modelo 303 for that activity: suppliers charge the recargo instead. Change the IVA setting on the IRPF 130 tab if this is wrong.')}
+            : tr('Retailers under recargo de equivalencia don’t file Modelo 303 for that activity: suppliers charge the recargo instead. Change the IVA setting on the Income tax tab if this is wrong.')}
         </T>
       </View>
     );
@@ -41,7 +41,7 @@ export function Modelo303View() {
 
   return (
     <>
-      <Hero>
+      <Hero strip>
         <T v="label" color={c.onPineMuted}>
           {tr('IVA Q{q} {year} · estimate', { q: quarter, year })}
         </T>
@@ -63,7 +63,7 @@ export function Modelo303View() {
       </Hero>
 
       <Card style={{ gap: 4 }}>
-        <T v="label" style={{ marginBottom: 4 }}>
+        <T v="h3" style={{ marginBottom: 4 }}>
           {tr('How it’s worked out')}
         </T>
         <Line label={tr('IVA you charged ({n} invoices)', { n: r.invoiceCount })} value={formatEuro(r.devengado)} />
@@ -75,8 +75,13 @@ export function Modelo303View() {
             {tr('{x} left to offset in later quarters.', { x: formatEuro(r.offsetLeft) })}
           </T>
         )}
-        <Pressable onPress={() => setShowBoxes(!showBoxes)} accessibilityRole="button" style={{ paddingTop: 8 }}>
-          <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
+        <Pressable
+          onPress={() => setShowBoxes(!showBoxes)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showBoxes }}
+          style={({ pressed }) => [{ minHeight: TAP_MIN, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}
+        >
+          <T v="bold" color={c.accent} >
             {showBoxes ? tr('Hide the form, box by box') : tr('Show the form, box by box')}
           </T>
         </Pressable>
@@ -86,8 +91,8 @@ export function Modelo303View() {
               <T v="sub" style={{ width: 30, fontVariant: ['tabular-nums'] }}>
                 {k}
               </T>
-              <T style={{ flex: 1, fontSize: 16 }}>{tr(label)}</T>
-              <T v="amount" style={{ fontSize: 16 }}>
+              <T style={{ flex: 1 }}>{tr(label)}</T>
+              <T v="amount" >
                 {formatEuro(r.boxes[k])}
               </T>
             </View>
@@ -113,7 +118,7 @@ export function Modelo303View() {
         </Field>
       </Card>
 
-      <T v="sub" style={{ textAlign: 'center', fontSize: 14, fontFamily: fonts.body }}>
+      <T v="sub" style={{ textAlign: 'center', fontFamily: fonts.body }}>
         {tr('Estimate based on the AEAT Modelo 303 instructions for 2026. Not covered: purchases from other EU countries or imports, investment goods, prorrata, monthly filing. Check with your gestor before filing.')}
       </T>
     </>

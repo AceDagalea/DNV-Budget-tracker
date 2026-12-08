@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { tr } from '../i18n';
 import { Cents, centsToInput, parseAmount } from '../lib/money';
-import { Pill, T } from './kit';
+import { Pill, T, selectedBox } from './kit';
 import { fonts, radius, useTheme } from './theme';
 
 /** A row of pills where exactly one is selected. */
@@ -22,6 +22,53 @@ export function Choice<K extends string>({
       {options.map((o) => (
         <Pill key={o.value} label={tr(o.label)} on={o.value === value} onPress={() => onChange(o.value)} />
       ))}
+    </View>
+  );
+}
+
+/**
+ * A list of options, one per row, each with a plain-English line under it
+ * ("Simplificada: Most common. Best if unsure."). Selected = 2px Azulejo border, light blue fill and a filled dot.
+ */
+export function OptionList<K extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: K; label: string; hint?: string }[];
+  value: K | undefined;
+  onChange: (v: K) => void;
+  label: string;
+}) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            style={({ pressed }) => [selectedBox(c, on), { flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && !on && { opacity: 0.75 }]}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={o.hint ? `${o.label}. ${o.hint}` : o.label}
+          >
+            <View
+              style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? c.selected : c.muted, alignItems: 'center', justifyContent: 'center' }}
+            >
+              {on && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.selected }} />}
+            </View>
+            <View style={{ flex: 1 }}>
+              <T v="bold" style={{ fontFamily: on ? fonts.bodyBold : fonts.bodySemi }}>
+                {o.label}
+              </T>
+              {o.hint ? <T v="sub">{o.hint}</T> : null}
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

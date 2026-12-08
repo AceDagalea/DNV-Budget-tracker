@@ -7,15 +7,15 @@ import { formatEuro } from '../../lib/money';
 import { FiledQuarter, Quarter, SUPPORTED_YEAR, filingWindow } from '../../lib/tax/modelo130';
 import { TaxSettings, TrackerResult, YesNoUnsure, blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
-import { AmountField, Choice, Field } from '../../ui/fields';
+import { AmountField, Choice, Field, OptionList } from '../../ui/fields';
 import { Icon } from '../../ui/Icon';
 import { CuotaView } from '../../features/tax/CuotaView';
 import { Modelo303View } from '../../features/tax/Modelo303View';
 import { NextDeadline } from '../../features/tax/NextDeadline';
 import { YearView } from '../../features/tax/YearView';
 import { tr } from '../../i18n';
-import { Card, Chip, Hero, SectionHead, Screen, Seg, T, ToggleRow, softBox } from '../../ui/kit';
-import { fonts, taxText, useTheme } from '../../ui/theme';
+import { Card, Chip, Hero, OutlineButton, PageTitle, Screen, Seg, T, ToggleRow, pressedStyle, selectedBox, softBox } from '../../ui/kit';
+import { TAP_MIN, fonts, radius, taxText, useTheme } from '../../ui/theme';
 
 const yesNo = [
   { value: 'no' as const, label: 'No' },
@@ -25,26 +25,34 @@ const yesNo = [
 
 type TaxView = '130' | '303' | 'cuota' | 'year';
 
+/** One plain line under the tabs, so the Spanish tax names always come with an explanation. */
+const VIEW_HINT: Record<TaxView, string> = {
+  '130': 'Modelo 130: the advance on your income tax (IRPF) you pay every quarter.',
+  '303': 'Modelo 303: the IVA you charged minus the IVA you paid, every quarter.',
+  cuota: 'Cuota de autónomo: your monthly social security payment.',
+  year: 'The whole year at a glance, and a pack for your gestor.',
+};
+
 export default function TaxTab() {
   const { ready } = useBudget();
   const [view, setView] = useState<TaxView>('130');
   if (!ready) return null;
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T v="title">{tr('Tax')}</T>
-        <Chip label={`${SUPPORTED_YEAR}`} />
-      </View>
+      <PageTitle es="Impuestos" title={tr('Tax')} right={<Chip label={`${SUPPORTED_YEAR}`} />} />
       <Seg<TaxView>
         options={[
-          { key: '130', label: 'IRPF 130' },
-          { key: '303', label: 'IVA 303' },
-          { key: 'cuota', label: tr('Cuota') },
-          { key: 'year', label: tr('Year') },
+          { key: '130', label: 'Income tax' },
+          { key: '303', label: 'IVA' },
+          { key: 'cuota', label: 'Cuota' },
+          { key: 'year', label: 'Year' },
         ]}
         value={view}
         onChange={setView}
       />
+      <T v="sub" style={{ marginHorizontal: 2 }}>
+        {tr(VIEW_HINT[view])}
+      </T>
       <NextDeadline />
       {view === '130' && <Modelo130View />}
       {view === '303' && <Modelo303View />}
@@ -80,43 +88,66 @@ function Modelo130View() {
   const filedUpTo: Quarter = year < initial.year ? 4 : year === initial.year ? initial.quarter : 1;
   const filedHere = quarter < 4 ? tax.filed[quarter as 1 | 2 | 3] : undefined;
 
+  const steps = setupSteps(tax, filedUpTo);
+  const left = steps.filter((st) => !st.done).length;
+
   return (
     <>
-
-      <Hero>
+      <Hero strip>
         <T v="label" color={c.onPineMuted}>
-          Q{quarter} estimate{running ? ' so far' : ''} · due {due}
+          {tr(running ? 'Q{q} estimate so far · due {due}' : 'Q{q} estimate · due {due}', { q: quarter, due })}
         </T>
-        <T v="big" color="#fff" fit>
-          {track ? formatEuro(track.result.toPay) : '—'}
-        </T>
-        <T v="sub" color={c.onPineMuted}>
-          {track ? basedOn(track, tax.autonomoIncome ?? '') : 'Finish the setup below to see your estimate'}
-        </T>
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
+        {track ? (
+          <>
+            <T v="big" color="#fff" fit>
+              {formatEuro(track.result.toPay)}
+            </T>
+            <T v="sub" color={c.onPineMuted}>
+              {basedOn(track, tax.autonomoIncome ?? '')}
+            </T>
+          </>
+        ) : (
+          <View style={{ gap: 4, marginTop: 4 }}>
+            <T v="h3" color="#fff">
+              {tr(left === 1 ? '1 step left' : '{n} steps left', { n: left })}
+            </T>
+            <T v="sub" color={c.onPineMuted}>
+              {tr('Finish the tax setup below to see what to pay. It takes about two minutes.')}
+            </T>
+          </View>
+        )}
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 16 }} accessibilityRole="tablist">
           {([1, 2, 3, 4] as Quarter[]).map((q) => {
             const on = q === quarter;
             const filed = q < 4 && !!tax.filed[q as 1 | 2 | 3];
+            const isNow = q === initial.quarter && year === initial.year;
+            const past = year < initial.year || (year === initial.year && q < initial.quarter);
+            const status = filed ? tr('Paid') : isNow ? tr('Now') : past ? tr('Not entered') : tr('Later');
             return (
               <Pressable
                 key={q}
                 onPress={() => setQuarter(q)}
-                style={{
+                style={({ pressed }) => ({
                   flex: 1,
+                  minHeight: 60,
                   borderRadius: 12,
-                  paddingVertical: 7,
+                  paddingVertical: 8,
+                  paddingHorizontal: 2,
                   alignItems: 'center',
-                  backgroundColor: on ? c.accent : 'rgba(255,255,255,0.1)',
-                }}
+                  justifyContent: 'center',
+                  borderWidth: 2,
+                  borderColor: on ? '#FFFFFF' : 'transparent',
+                  backgroundColor: on ? '#FFFFFF' : pressed ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.12)',
+                })}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`Quarter ${q}`}
+                accessibilityLabel={`${tr('Quarter {q}', { q })}, ${status}`}
               >
-                <T v="bold" color="#fff" style={{ fontSize: 16 }}>
+                <T v="bold" maxScale={1.15} color={on ? c.ink : '#fff'} style={{ fontFamily: fonts.bodyBold }}>
                   Q{q}
                 </T>
-                <T color={on ? '#fff' : c.onPineMuted} style={{ fontFamily: fonts.bodySemi, fontSize: 14 }}>
-                  {filed ? 'Filed' : q === initial.quarter && year === initial.year ? 'Now' : q < initial.quarter ? 'Past' : 'Later'}
+                <T maxScale={1.15} numberOfLines={2} color={on ? c.ink : c.onPineMuted} style={{ fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 15, textAlign: 'center' }}>
+                  {status}
                 </T>
               </Pressable>
             );
@@ -125,131 +156,398 @@ function Modelo130View() {
       </Hero>
 
       {filedHere && (
-        <View style={softBox(c, c.saveSoft)}>
-          <T v="bold">You filed Q{quarter}: box 19 was {formatEuro(filedHere.box19)}</T>
-          <T v="sub">
-            {filedHere.box01 !== undefined
-              ? 'The working below is rebuilt from that form. Later quarters use what you filed.'
-              : 'Later quarters use what you filed. Import the form to see this quarter box by box.'}
-          </T>
-        </View>
+        <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+          <Tick />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T v="bold">{tr('You paid Q{q}: box 19 was {x}', { q: quarter, x: formatEuro(filedHere.box19) })}</T>
+            <T v="sub">
+              {tr(
+                filedHere.box01 !== undefined
+                  ? 'The working below is rebuilt from that form. Later quarters use what you filed.'
+                  : 'Later quarters use what you filed. Import the form to see this quarter box by box.',
+              )}
+            </T>
+          </View>
+        </Card>
       )}
 
       {!filedHere && quarter < filedUpTo && (
         <Pressable
           onPress={() => router.push('/modelo130-import')}
-          style={[softBox(c, c.accentSoft), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
+          style={({ pressed }) => [softBox(c), { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72 }, pressed && pressedStyle]}
           accessibilityRole="button"
         >
-          <Icon name="tabTax" color={c.icon} size={22} />
-          <View style={{ flex: 1 }}>
-            <T v="bold">Already filed Q{quarter}? Upload your Modelo 130</T>
-            <T v="sub" style={{ fontSize: 14 }}>
-              PDF or photo. Replaces the estimate with what you filed, no need to add those months.
-            </T>
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="tabTax" color={c.icon} size={22} />
           </View>
-          <Icon name="chevronRight" color={c.muted} size={16} />
+          <View style={{ flex: 1 }}>
+            <T v="bold">{tr('Already paid Q{q}? Upload your Modelo 130', { q: quarter })}</T>
+            <T v="sub">{tr('PDF or photo. Replaces the estimate with what you filed, no need to add those months.')}</T>
+          </View>
+          <Icon name="chevronRight" color={c.muted} size={18} />
         </Pressable>
       )}
 
-      {blocked.length > 0 && (
-        <View style={[softBox(c, c.taxSoft), { gap: 10 }]}>
-          {blocked.map((b) => (
-            <View key={b.title}>
-              <T v="bold" color={taxText(c)}>
-                {b.title}
-              </T>
-              <T v="sub">{b.detail}</T>
-            </View>
-          ))}
-        </View>
+      {blocked.length > 0 && blocked.some((b) => !b.title.startsWith('Choose')) && (
+        <Card style={{ gap: 12, borderColor: c.tax, borderWidth: 2 }}>
+          {blocked
+            .filter((b) => !b.title.startsWith('Choose'))
+            .map((b) => (
+              <View key={b.title} style={{ flexDirection: 'row', gap: 12 }}>
+                <Icon name="info" color={taxText(c)} size={22} />
+                <View style={{ flex: 1 }}>
+                  <T v="bold">{tr(b.title)}</T>
+                  <T v="sub">{tr(b.detail)}</T>
+                </View>
+              </View>
+            ))}
+        </Card>
       )}
 
       {track && (
-        <Card style={{ gap: 6 }}>
-          <T v="label" style={{ marginBottom: 4 }}>
-            How it&apos;s worked out
-          </T>
+        <Card style={{ gap: 10 }}>
+          <T v="h3">{tr('How it’s worked out')}</T>
           <Line label={tr('Autónomo income this year')} value={track.income} />
           <Line label={tr('Business expenses')} value={-track.expenses} />
           <Line label={tr('Hard-to-justify allowance')} value={-track.result.allowance} />
-          <Line label={`${Math.round(track.result.rate * 100)}% of profit`} value={track.result.box04} />
+          <Line label={tr('{p}% of profit', { p: Math.round(track.result.rate * 100) })} value={track.result.box04} />
           <Line label={tr('Paid in earlier quarters')} value={-track.result.box05} />
-          {track.result.box06 > 0 && <Line label={tr('Retenciones')} value={-track.result.box06} />}
+          {track.result.box06 > 0 && <Line label={tr('Retenciones (tax your clients held back)')} value={-track.result.box06} />}
           {track.result.box13 > 0 && <Line label={tr('Low-income reduction')} value={-track.result.box13} />}
           {track.result.box15 > 0 && <Line label={tr('Earlier negative results')} value={-track.result.box15} />}
           <Line label={tr('To pay (box 19)')} value={track.result.toPay} strong />
           {track.result.toDeductLater > 0 && (
             <T v="sub" color={c.save}>
-              Negative result: {formatEuro(track.result.toDeductLater)} can be deducted in a later quarter.
+              {tr('Negative result: {x} can be deducted in a later quarter.', { x: formatEuro(track.result.toDeductLater) })}
             </T>
           )}
           {quarter === 4 && track.result.box19 < 0 && (
             <T v="sub" color={c.save}>
-              A negative Q4 result is settled in the annual tax return (Renta).
+              {tr('A negative Q4 result is settled in the annual tax return (Renta).')}
             </T>
           )}
           <T v="sub">
-            {tr('File between {w}.', { w: filingWindow(year, quarter) })}{running ? ' ' + tr('Updates as you add income and expenses.') : ''}
+            {tr('File between {w}.', { w: filingWindow(year, quarter) })}
+            {running ? ' ' + tr('Updates as you add income and expenses.') : ''}
           </T>
-          <Pressable onPress={() => setShowBoxes(!showBoxes)} accessibilityRole="button" style={{ paddingTop: 6 }}>
-            <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
-              {showBoxes ? 'Hide' : 'Show'} the form, box by box
+          <Pressable
+            onPress={() => setShowBoxes(!showBoxes)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showBoxes }}
+            style={({ pressed }) => [{ minHeight: TAP_MIN, flexDirection: 'row', alignItems: 'center', gap: 8 }, pressed && { opacity: 0.6 }]}
+          >
+            <T v="bold" color={c.accent}>
+              {tr(showBoxes ? 'Hide the form, box by box' : 'Show the form, box by box')}
             </T>
+            <Icon name={showBoxes ? 'chevronDown' : 'chevronRight'} color={c.accent} size={18} />
           </Pressable>
           {showBoxes && <Boxes r={track.result} />}
         </Card>
       )}
 
       {track && running && track.result.toPay > 0 && (
-        <View style={softBox(c, c.accentSoft)}>
-          <T v="bold">Set aside about {formatEuro(Math.ceil(track.result.toPay / 3 / 100) * 100)} a month</T>
-          <T v="sub">So the Q{quarter} payment isn&apos;t a surprise.</T>
-        </View>
+        <Card style={{ gap: 4 }}>
+          <T v="bold">{tr('Set aside about {x} a month', { x: formatEuro(Math.ceil(track.result.toPay / 3 / 100) * 100) })}</T>
+          <T v="sub">{tr('So the Q{q} payment isn’t a surprise.', { q: quarter })}</T>
+        </Card>
       )}
 
       {track && (track.missingMonths.length > 0 || track.prevYearUnsure || track.previousSources.includes('estimated')) && (
-        <View style={[softBox(c, c.card), { gap: 6 }]}>
+        <Card style={{ gap: 8 }}>
           {track.missingMonths.length > 0 && (
-            <T v="sub" color={c.ink}>
-              {tr('No data for {months}. Add those months on the Budget tab, or they count as zero.', { months: track.missingMonths.map((m) => monthLabel(m).split(' ')[0]).join(', ') })}
+            <T v="body">
+              {tr('No data for {months}. Add those months on the Budget tab, or they count as zero.', {
+                months: track.missingMonths.map((m) => monthLabel(m).split(' ')[0]).join(', '),
+              })}
               {quarter > 1 && ' ' + tr('If you already filed earlier quarters, import those forms instead.')}
             </T>
           )}
           {track.missingMonths.length > 0 && quarter > 1 && (
-            <Pressable onPress={() => router.push('/modelo130-import')} accessibilityRole="button" style={{ paddingTop: 2 }}>
-              <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
-                {tr('Import a filed Modelo 130')}
-              </T>
-            </Pressable>
+            <OutlineButton label={tr('Import a filed Modelo 130')} onPress={() => router.push('/modelo130-import')} />
           )}
           {track.previousSources.includes('estimated') && (
-            <T v="sub" color={c.ink}>
-              {tr('Earlier quarters are estimated from your data. Enter what you actually filed below for an exact result.')}
-            </T>
+            <T v="body">{tr('Earlier quarters are estimated from your data. Enter what you actually filed below for an exact result.')}</T>
           )}
-          {track.prevYearUnsure && (
-            <T v="sub" color={c.ink}>
-              Last year&apos;s profit isn&apos;t set, so no low-income reduction is applied.
-            </T>
-          )}
-        </View>
+          {track.prevYearUnsure && <T v="body">{tr('Last year’s profit isn’t set, so no low-income reduction is applied.')}</T>}
+        </Card>
       )}
 
-      <SectionHead title={tr('Tax setup')} />
-      <Settings tax={tax} setTax={setTax} incomeNames={incomeNames} />
-      {filedUpTo > 1 && (
-        <>
-          <SectionHead title={tr('Already filed this year')} />
-          <FiledQuarters tax={tax} setTax={setTax} upTo={filedUpTo} />
-        </>
-      )}
+      <SetupChecklist steps={steps} left={left} tax={tax} setTax={setTax} incomeNames={incomeNames} upTo={filedUpTo} />
 
-      <T v="sub" style={{ textAlign: 'center', fontSize: 14 }}>
-        Estimate only, not tax advice. Based on the Tax Agency&apos;s Modelo 130 instructions and Real Decreto-ley 43/2026 (10% / €3,000
-        allowance in Q4 2026). Amounts should exclude IVA. Check with your gestor before filing.
+      <T v="sub" style={{ textAlign: 'center' }}>
+        {tr(
+          'Estimate only, not tax advice. Based on the Tax Agency’s Modelo 130 instructions and Real Decreto-ley 43/2026 (10% / 3.000 € allowance in Q4 2026). Amounts should exclude IVA. Check with your gestor before filing.',
+        )}
       </T>
     </>
+  );
+}
+
+type StepKey = 'income' | 'iva' | 'profit' | 'filed';
+type Step = { key: StepKey; title: string; done: boolean };
+
+/** The setup as numbered steps. Only reads the settings: whether each step is done comes from what's already saved. */
+function setupSteps(tax: TaxSettings, filedUpTo: Quarter): Step[] {
+  const steps: Step[] = [
+    { key: 'income', title: tr('Choose your self-employed income'), done: tax.incomeFrom === 'invoices' || !!tax.autonomoIncome },
+    { key: 'iva', title: tr('Tell us about IVA'), done: tax.ivaRegime !== undefined },
+    { key: 'profit', title: tr('How your tax is worked out'), done: tax.prevYear.kind !== 'unsure' },
+  ];
+  if (filedUpTo > 1) {
+    const past = ([1, 2, 3] as const).filter((q) => q < filedUpTo);
+    steps.push({
+      key: 'filed',
+      title: past.length === 1 ? tr('Q1: paid or not?') : tr('Q1–Q{n}: paid or not?', { n: past.length }),
+      done: past.every((q) => !!tax.filed[q]),
+    });
+  }
+  return steps;
+}
+
+function Tick({ size = 28 }: { size?: number }) {
+  const { c } = useTheme();
+  return (
+    <View
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.save, alignItems: 'center', justifyContent: 'center' }}
+      accessibilityLabel={tr('Done')}
+    >
+      <Icon name="check" color="#fff" size={size * 0.6} strokeWidth={3} />
+    </View>
+  );
+}
+
+/** "N steps left" and a numbered checklist: done steps get a green tick, the current step is open. */
+function SetupChecklist({
+  steps,
+  left,
+  tax,
+  setTax,
+  incomeNames,
+  upTo,
+}: {
+  steps: Step[];
+  left: number;
+  tax: TaxSettings;
+  setTax: (u: Partial<TaxSettings>) => void;
+  incomeNames: string[];
+  upTo: Quarter;
+}) {
+  const { c } = useTheme();
+  const current = steps.find((st) => !st.done)?.key;
+  // The current step is open; tapping a step opens or closes it.
+  const [open, setOpen] = useState<StepKey | 'more' | null | undefined>(undefined);
+  const openKey = open === undefined ? current : open;
+  const [moreOpen, setMoreOpen] = useState(false);
+  return (
+    <>
+      <View style={{ marginTop: 8, marginHorizontal: 2, gap: 2 }}>
+        <T v="h3">{tr('Tax setup')}</T>
+        <T v="bold" color={left ? c.accent : c.save}>
+          {left === 0 ? tr('All done. Change anything here at any time.') : tr(left === 1 ? '1 step left' : '{n} steps left', { n: left })}
+        </T>
+      </View>
+      <Card style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
+        {steps.map((st, i) => {
+          const isOpen = openKey === st.key;
+          const isCurrent = st.key === current;
+          return (
+            <View key={st.key} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: c.divider }}>
+              <Pressable
+                onPress={() => setOpen(isOpen ? null : st.key)}
+                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 }, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isOpen }}
+                accessibilityLabel={`${tr('Step {n}', { n: i + 1 })}: ${st.title}${st.done ? `, ${tr('Done')}` : ''}`}
+              >
+                {st.done ? (
+                  <Tick />
+                ) : (
+                  <View
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 14,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: isCurrent ? c.selected : 'transparent',
+                      borderWidth: 2,
+                      borderColor: isCurrent ? c.selected : c.muted,
+                    }}
+                  >
+                    <T maxScale={1.15} style={{ fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 18 }} color={isCurrent ? '#fff' : c.muted}>
+                      {i + 1}
+                    </T>
+                  </View>
+                )}
+                <T v="bold" style={{ flex: 1, fontFamily: isCurrent ? fonts.bodyBold : fonts.bodySemi }} color={st.done ? c.muted : c.ink}>
+                  {st.title}
+                </T>
+                <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} color={c.muted} size={18} />
+              </Pressable>
+              {isOpen && (
+                <View style={{ gap: 18, paddingBottom: 18, paddingLeft: 40 }}>
+                  {st.key === 'income' && <IncomeStep tax={tax} setTax={setTax} incomeNames={incomeNames} />}
+                  {st.key === 'iva' && <IvaStep tax={tax} setTax={setTax} />}
+                  {st.key === 'profit' && <ProfitStep tax={tax} setTax={setTax} />}
+                  {st.key === 'filed' && <FiledQuarters tax={tax} setTax={setTax} upTo={upTo} />}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </Card>
+
+      <Pressable
+        onPress={() => setMoreOpen(!moreOpen)}
+        style={({ pressed }) => [softBox(c), { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }, pressed && pressedStyle]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: moreOpen }}
+      >
+        <View style={{ flex: 1 }}>
+          <T v="bold">{tr('More options')}</T>
+          <T v="sub">{tr('Retenciones, special rates and cases the app can’t calculate. Most people can skip this.')}</T>
+        </View>
+        <Icon name={moreOpen ? 'chevronDown' : 'chevronRight'} color={c.muted} size={18} />
+      </Pressable>
+      {moreOpen && <MoreOptions tax={tax} setTax={setTax} />}
+    </>
+  );
+}
+
+type StepProps = { tax: TaxSettings; setTax: (u: Partial<TaxSettings>) => void };
+
+function IncomeStep({ tax, setTax, incomeNames }: StepProps & { incomeNames: string[] }) {
+  return (
+    <>
+      <Field label={tr('Where your income comes from')}>
+        <OptionList
+          label={tr('Where your income comes from')}
+          options={[
+            { value: 'budget', label: tr('Budget income'), hint: tr('The income you enter each month on the Budget tab.') },
+            {
+              value: 'invoices',
+              label: tr('My invoices'),
+              hint: tr('Most accurate: income counts on the invoice date and retenciones fill in by themselves.'),
+            },
+          ]}
+          value={tax.incomeFrom ?? (tax.autonomoIncome ? 'budget' : undefined)}
+          onChange={(v) => setTax({ incomeFrom: v as 'budget' | 'invoices' })}
+        />
+      </Field>
+      {tax.incomeFrom !== 'invoices' && (
+        <Field label={tr('Which income is your autónomo income?')} help={tr('Only this income counts toward Modelo 130.')}>
+          {incomeNames.length === 0 ? (
+            <T v="sub">{tr('Add your income on the Budget tab first.')}</T>
+          ) : (
+            <Choice options={incomeNames.map((n) => ({ value: n, label: n }))} value={tax.autonomoIncome} onChange={(v) => setTax({ autonomoIncome: v })} />
+          )}
+        </Field>
+      )}
+    </>
+  );
+}
+
+function IvaStep({ tax, setTax }: StepProps) {
+  return (
+    <Field label={tr('Do you charge IVA?')}>
+      <OptionList
+        label={tr('Do you charge IVA?')}
+        options={[
+          { value: 'general', label: tr('I charge IVA'), hint: tr('Most common. You file Modelo 303 every quarter.') },
+          { value: 'exempt', label: tr('Exempt activity'), hint: tr('For example health care or regulated teaching (art. 20). No Modelo 303.') },
+          { value: 'recargo', label: tr('Recargo de equivalencia'), hint: tr('Shops selling to the public. Your suppliers charge the IVA for you.') },
+        ]}
+        value={tax.ivaRegime}
+        onChange={(v) => setTax({ ivaRegime: v as TaxSettings['ivaRegime'] })}
+      />
+    </Field>
+  );
+}
+
+function ProfitStep({ tax, setTax }: StepProps) {
+  return (
+    <>
+      <Field label={tr('Method')}>
+        <OptionList
+          label={tr('Method')}
+          options={[
+            { value: 'simplificada', label: 'Simplificada', hint: tr('Most common. Best if unsure.') },
+            { value: 'normal', label: 'Normal', hint: tr('For businesses with over 600.000 € a year in sales.') },
+            { value: 'modulos', label: 'Módulos', hint: tr('Fixed amounts by type of business. Uses Modelo 131, which the app doesn’t do.') },
+          ]}
+          value={tax.method}
+          onChange={(v) => setTax({ method: v })}
+        />
+      </Field>
+      <Field
+        label={tr('Last year’s net activity profit')}
+        help={tr('Your 2025 profit from the activity (rendimiento neto). 12.000 € or less lowers each payment by 25–100 €.')}
+      >
+        <OptionList
+          label={tr('Last year’s net activity profit')}
+          options={[
+            { value: 'amount', label: tr('Enter amount') },
+            { value: 'none', label: tr('No activity last year') },
+            { value: 'unsure', label: tr('Not sure'), hint: tr('No reduction is applied until you enter it.') },
+          ]}
+          value={tax.prevYear.kind}
+          onChange={(v) =>
+            setTax({
+              prevYear: v === 'amount' ? { kind: 'amount', amount: tax.prevYear.kind === 'amount' ? tax.prevYear.amount : 0 } : { kind: v },
+            })
+          }
+        />
+        {tax.prevYear.kind === 'amount' && (
+          <AmountField label={tr('Last year’s net profit')} value={tax.prevYear.amount} onChange={(v) => setTax({ prevYear: { kind: 'amount', amount: v ?? 0 } })} />
+        )}
+      </Field>
+    </>
+  );
+}
+
+function MoreOptions({ tax, setTax }: StepProps) {
+  return (
+    <Card style={{ gap: 18 }}>
+      {tax.incomeFrom !== 'invoices' && (
+        <Field label={tr('Retenciones so far this year')} help={tr('Retenciones: tax your clients held back from your invoices. Usually 0 € for foreign clients.')}>
+          <AmountField label={tr('Retenciones')} value={tax.retenciones} onChange={(v) => setTax({ retenciones: v ?? 0 })} />
+        </Field>
+      )}
+      <ToggleRow
+        title={tr('I chose the art. 26 reduction')}
+        sub={tr('Instead of the hard-to-justify allowance')}
+        value={tax.art26Reduction}
+        onChange={(v) => setTax({ art26Reduction: v })}
+      />
+      <Field label={tr('Reduced 8% rate')} help={tr('Only for activity in Ceuta or Melilla, or La Palma in Q3–Q4 2026.')}>
+        <Choice
+          options={[
+            { value: 'none', label: 'No' },
+            { value: 'ceutaMelilla', label: 'Ceuta / Melilla' },
+            { value: 'laPalma', label: 'La Palma' },
+          ]}
+          value={tax.reducedRate}
+          onChange={(v) => setTax({ reducedRate: v })}
+        />
+      </Field>
+      <T v="h3">{tr('Can the app calculate your case?')}</T>
+      <Question
+        label={tr('Is your activity agricultural, livestock, forestry or fishing?')}
+        value={tax.agricultural}
+        onChange={(v) => setTax({ agricultural: v })}
+      />
+      <Question
+        label={tr('Did you register as autónomo after March this year?')}
+        value={tax.startedAfterQ1}
+        onChange={(v) => setTax({ startedAfterQ1: v })}
+      />
+      <Question
+        label={tr('Was at least 70% of last year’s professional income subject to retención?')}
+        help={tr('If yes, you may not need to file Modelo 130 at all.')}
+        value={tax.seventyPercentRule}
+        onChange={(v) => setTax({ seventyPercentRule: v })}
+      />
+    </Card>
   );
 }
 
@@ -261,16 +559,16 @@ function Line({ label, value, strong }: { label: string; value: number; strong?:
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        gap: 8,
-        paddingTop: strong ? 8 : 0,
+        gap: 12,
+        paddingTop: strong ? 12 : 0,
         borderTopWidth: strong ? 1 : 0,
-        borderTopColor: c.line,
+        borderTopColor: c.divider,
       }}
     >
-      <T v={strong ? 'bold' : 'sub'} style={{ flexShrink: 1, fontSize: 14 }} color={strong ? c.ink : c.muted}>
+      <T v={strong ? 'bold' : 'sub'} style={{ flexShrink: 1 }} color={strong ? c.ink : c.muted}>
         {label}
       </T>
-      <T v="amount" style={{ fontSize: 14 }} color={strong ? taxText(c) : c.ink}>
+      <T v="amount" style={strong ? { fontFamily: fonts.display, fontSize: 20 } : undefined} color={strong ? taxText(c) : c.ink}>
         {formatEuro(value)}
       </T>
     </View>
@@ -297,142 +595,19 @@ function Boxes({ r }: { r: ReturnType<typeof trackQuarter>['result'] }) {
   ];
   return (
     <View style={{ gap: 6, marginTop: 4 }}>
-      <T v="sub">{r.allowanceRule}. Box 02 includes it.</T>
+      <T v="sub">{tr('{rule}. Box 02 includes it.', { rule: r.allowanceRule })}</T>
       {rows.map(([n, label, v]) => (
         <View key={n} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           <T v="sub" style={{ width: 24, fontVariant: ['tabular-nums'] }}>
             {n}
           </T>
-          <T style={{ flex: 1, fontSize: 16 }}>{label}</T>
-          <T v="amount" style={{ fontSize: 16 }}>
+          <T style={{ flex: 1 }}>{label}</T>
+          <T v="amount">
             {formatEuro(v)}
           </T>
         </View>
       ))}
     </View>
-  );
-}
-
-function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: Partial<TaxSettings>) => void; incomeNames: string[] }) {
-  const prevKind = tax.prevYear.kind;
-  return (
-    <Card style={{ gap: 18 }}>
-      <Field label={tr('Where your income comes from')} help={tr('Invoices are the most accurate: income counts on the invoice date and retenciones fill in by themselves.')}>
-        <Choice
-          options={[
-            { value: 'budget', label: tr('Budget income') },
-            { value: 'invoices', label: tr('My invoices') },
-          ]}
-          value={tax.incomeFrom ?? 'budget'}
-          onChange={(v) => setTax({ incomeFrom: v as 'budget' | 'invoices' })}
-        />
-      </Field>
-      <Field label={tr('IVA')} help={tr('Most autónomos charge IVA and file Modelo 303. Exempt activities (art. 20, e.g. health or regulated teaching) don’t.')}>
-        <Choice
-          options={[
-            { value: 'general', label: tr('I charge IVA') },
-            { value: 'exempt', label: tr('Exempt activity') },
-            { value: 'recargo', label: tr('Recargo de equivalencia') },
-          ]}
-          value={tax.ivaRegime ?? 'general'}
-          onChange={(v) => setTax({ ivaRegime: v as TaxSettings['ivaRegime'] })}
-        />
-      </Field>
-      {tax.incomeFrom !== 'invoices' && (
-      <Field label={tr('Which income is your autónomo income?')} help="Only this income counts toward Modelo 130.">
-        {incomeNames.length === 0 ? (
-          <T v="sub">{tr('Add your income on the Budget tab first.')}</T>
-        ) : (
-          <Choice
-            options={incomeNames.map((n) => ({ value: n, label: n }))}
-            value={tax.autonomoIncome}
-            onChange={(v) => setTax({ autonomoIncome: v })}
-          />
-        )}
-      </Field>
-      )}
-
-      <Field label={tr('Method')} help="Most autónomos use estimación directa simplificada.">
-        <Choice
-          options={[
-            { value: 'simplificada', label: 'Simplificada' },
-            { value: 'normal', label: 'Normal' },
-            { value: 'modulos', label: 'Módulos' },
-          ]}
-          value={tax.method}
-          onChange={(v) => setTax({ method: v })}
-        />
-      </Field>
-
-      <Field
-        label={tr('Last year’s net activity profit')}
-        help="Your 2025 rendimiento neto from the activity. €12,000 or less lowers each payment by €25–€100."
-      >
-        <Choice
-          options={[
-            { value: 'amount', label: 'Enter amount' },
-            { value: 'none', label: 'No activity last year' },
-            { value: 'unsure', label: 'Not sure' },
-          ]}
-          value={prevKind}
-          onChange={(v) =>
-            setTax({
-              prevYear: v === 'amount' ? { kind: 'amount', amount: tax.prevYear.kind === 'amount' ? tax.prevYear.amount : 0 } : { kind: v },
-            })
-          }
-        />
-        {tax.prevYear.kind === 'amount' && (
-          <AmountField
-            label={tr('Last year’s net profit')}
-            value={tax.prevYear.amount}
-            onChange={(v) => setTax({ prevYear: { kind: 'amount', amount: v ?? 0 } })}
-          />
-        )}
-      </Field>
-
-      {tax.incomeFrom !== 'invoices' && (
-      <Field label={tr('Retenciones so far this year')} help="Tax your clients withheld on your invoices. Usually €0 for foreign clients.">
-        <AmountField label={tr('Retenciones')} value={tax.retenciones} onChange={(v) => setTax({ retenciones: v ?? 0 })} />
-      </Field>
-      )}
-
-      <ToggleRow
-        title={tr('I chose the art. 26 reduction')}
-        sub={tr('Instead of the hard-to-justify allowance')}
-        value={tax.art26Reduction}
-        onChange={(v) => setTax({ art26Reduction: v })}
-      />
-
-      <Field label={tr('Reduced 8% rate')} help="Only for activity in Ceuta or Melilla, or La Palma in Q3–Q4 2026.">
-        <Choice
-          options={[
-            { value: 'none', label: 'No' },
-            { value: 'ceutaMelilla', label: 'Ceuta / Melilla' },
-            { value: 'laPalma', label: 'La Palma' },
-          ]}
-          value={tax.reducedRate}
-          onChange={(v) => setTax({ reducedRate: v })}
-        />
-      </Field>
-
-      <T v="h3">{tr('Can the app calculate your case?')}</T>
-      <Question
-        label={tr('Is your activity agricultural, livestock, forestry or fishing?')}
-        value={tax.agricultural}
-        onChange={(v) => setTax({ agricultural: v })}
-      />
-      <Question
-        label={tr('Did you register as autónomo after March this year?')}
-        value={tax.startedAfterQ1}
-        onChange={(v) => setTax({ startedAfterQ1: v })}
-      />
-      <Question
-        label={tr('Was at least 70% of last year’s professional income subject to retención?')}
-        help="If yes, you may not need to file Modelo 130 at all."
-        value={tax.seventyPercentRule}
-        onChange={(v) => setTax({ seventyPercentRule: v })}
-      />
-    </Card>
   );
 }
 
@@ -458,11 +633,15 @@ function Question({
 function basedOn(track: TrackerResult, who: string): string {
   const month = (key: string) => monthLabel(key).split(' ')[0];
   const last = track.months[track.months.length - 1];
-  if (!track.seededFrom) return `Based on ${who}'s income and business expenses, January–${month(last)}`;
+  if (!track.seededFrom) return tr('Based on {who}’s income and business expenses, January–{m}', { who, m: month(last) });
   const { quarter, throughMonth } = track.seededFrom;
-  if (throughMonth >= last) return `Based on ${who}'s filed Q${quarter} Modelo 130, January–${month(throughMonth)}`;
+  if (throughMonth >= last) return tr('Based on {who}’s filed Q{q} Modelo 130, January–{m}', { who, q: quarter, m: month(throughMonth) });
   const next = track.months[track.months.indexOf(throughMonth) + 1];
-  return `January–${month(throughMonth)} from the filed Q${quarter} form, ${month(next)}${next === last ? '' : `–${month(last)}`} from your budget`;
+  return tr('January–{m} from the filed Q{q} form, {rest} from your budget', {
+    m: month(throughMonth),
+    q: quarter,
+    rest: next === last ? month(next) : `${month(next)}–${month(last)}`,
+  });
 }
 
 function FiledQuarters({
@@ -483,39 +662,41 @@ function FiledQuarters({
     setTax({ filed });
   };
   return (
-    <Card style={{ gap: 12 }}>
+    <View style={{ gap: 12 }}>
       <Pressable
         onPress={() => router.push('/modelo130-import')}
-        style={[softBox(c, c.accentSoft), { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
+        style={({ pressed }) => [selectedBox(c, false), { flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && pressedStyle]}
         accessibilityRole="button"
       >
-        <Icon name="camera" color={c.icon} size={20} />
+        <Icon name="camera" color={c.icon} size={22} />
         <View style={{ flex: 1 }}>
-          <T v="bold" style={{ fontSize: 14 }}>
-            {tr('Import a filed form')}
-          </T>
-          <T v="sub" style={{ fontSize: 14 }}>
-            PDF or photo. Fills in every box, including income and expenses so far this year.
-          </T>
+          <T v="bold">{tr('Import a filed form')}</T>
+          <T v="sub">{tr('PDF or photo. Fills in every box, including income and expenses so far this year.')}</T>
         </View>
       </Pressable>
       <T v="sub">{tr('Or copy boxes 07, 15 and 19 from the Modelo 130 forms you filed. Leave a quarter empty to estimate it from your data.')}</T>
       {quarters.map((q) => {
         const f = tax.filed[q];
         return (
-          <View key={q} style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.line }}>
+          <View key={q} style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.divider }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View>
-                <T v="h3">Q{q}</T>
+                <T v="h3">
+                  Q{q} · {f ? tr('Paid') : tr('Not entered')}
+                </T>
                 {f?.box01 !== undefined && (
-                  <T v="sub" style={{ fontSize: 14 }}>
+                  <T v="sub">
                     {tr('Imported · income {x} to date', { x: formatEuro(f.box01) })}
                   </T>
                 )}
               </View>
               {f && (
-                <Pressable onPress={() => update(q, null)} accessibilityRole="button">
-                  <T v="bold" color={c.accent} style={{ fontSize: 14 }}>
+                <Pressable
+                  onPress={() => update(q, null)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [{ minHeight: TAP_MIN, justifyContent: 'center', paddingHorizontal: 8 }, pressed && { opacity: 0.6 }]}
+                >
+                  <T v="bold" color={c.accent}>
                     {tr('Clear')}
                   </T>
                 </Pressable>
@@ -523,7 +704,7 @@ function FiledQuarters({
             </View>
             {(['box07', 'box15', 'box19'] as const).map((box) => (
               <View key={box} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <T v="sub" style={{ width: 56, fontSize: 14 }}>
+                <T v="label" style={{ width: 64 }}>
                   {tr('Box {n}', { n: box.slice(3) })}
                 </T>
                 <View style={{ flex: 1 }}>
@@ -538,7 +719,7 @@ function FiledQuarters({
           </View>
         );
       })}
-    </Card>
+    </View>
   );
 }
 
@@ -551,12 +732,12 @@ function SignedAmount({ value, onChange, label }: { value: number | null; onChan
       <Pressable
         onPress={() => value !== null && onChange(-value)}
         style={{
-          width: 40,
-          height: 46,
-          borderRadius: 14,
-          borderWidth: 1.5,
+          width: TAP_MIN,
+          height: 52,
+          borderRadius: radius.md,
+          borderWidth: negative ? 2 : 1,
           borderColor: negative ? c.danger : c.line,
-          backgroundColor: negative ? c.danger : c.page,
+          backgroundColor: negative ? c.danger : c.card,
           alignItems: 'center',
           justifyContent: 'center',
         }}

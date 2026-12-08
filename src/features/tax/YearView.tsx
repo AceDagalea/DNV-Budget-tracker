@@ -81,7 +81,7 @@ export function YearView() {
         <T v="label">{tr('By quarter')}</T>
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T v="bold" style={{ fontSize: 14 }}>
+            <T v="bold" >
               Q{i + 1}
             </T>
             <T v="sub">
