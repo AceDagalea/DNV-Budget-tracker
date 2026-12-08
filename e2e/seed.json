@@ -1,0 +1,9 @@
+{"version":1,"months":{
+"2026-11":{"month":"2026-11","incomes":[{"id":"i1","name":"Ian","amount":320000,"category":"work"},{"id":"i2","name":"Ana","amount":210000,"category":"work"}],
+"expenses":[{"id":"e1","name":"Rent","amount":115000,"category":"home"},{"id":"e2","name":"Electricity","amount":8640,"category":"bills"},{"id":"e3","name":"Internet","amount":4500,"category":"bills","deductiblePercent":50},{"id":"e4","name":"Gym","amount":3990,"paidFrom":"Ana","category":"health"}],
+"oneOffs":[{"id":"o1","name":"Groceries","amount":14230,"category":"food","date":"2026-11-05"}]},
+"2026-12":{"month":"2026-12","incomes":[{"id":"i1","name":"Ian","amount":320000,"category":"work"},{"id":"i2","name":"Ana","amount":210000,"category":"work"}],
+"expenses":[{"id":"e1","name":"Rent","amount":115000,"category":"home"},{"id":"e2","name":"Electricity","amount":8640,"category":"bills"},{"id":"e3","name":"Internet","amount":4500,"category":"bills","deductiblePercent":50},{"id":"e4","name":"Gym","amount":3990,"paidFrom":"Ana","category":"health"},{"id":"e5","name":"Cuota autónomo","amount":8700,"category":"work","paidFrom":"Ian","deductiblePercent":100}],
+"oneOffs":[{"id":"o1","name":"Groceries","amount":8640,"category":"food","date":"2026-12-03"},{"id":"o2","name":"Fuel","amount":6200,"category":"transport","date":"2026-12-05","paidFrom":"Ian","deductiblePercent":50},{"id":"o3","name":"Dinner out","amount":5480,"category":"fun","date":"2026-12-06"}]}},
+"tax":{"autonomoIncome":"Ian","method":"simplificada","art26Reduction":false,"prevYear":{"kind":"amount","amount":2800000},"reducedRate":"none","retenciones":0,"filed":{},"agricultural":"no","seventyPercentRule":"no","startedAfterQ1":"no"},
+"prefs":{"appearance":"light","split":"income","onboarded":true,"me":"Ian","partner":true,"theme":"mediterraneo"}}

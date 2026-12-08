@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "Cuenta",
+    "slug": "dnv-budget-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dnvbudget.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1B1F3B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.dnvbudget.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "Cuenta",
+      "shortName": "Cuenta",
+      "themeColor": "#1B1F3B",
+      "backgroundColor": "#F4EFE6"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of a receipt to add your shopping.",
+          "cameraPermission": "Take a photo of a receipt to add your shopping."
+        }
+      ],
+      "expo-sharing",
+      "expo-localization",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock Cuenta with Face ID."
+        }
+      ],
+      [
+        "expo-notifications",
+        {}
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#F4EFE6"
+        }
+      ]
+    ],
+    "scheme": "dnvbudget"
+  }
+}
