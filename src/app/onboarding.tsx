@@ -10,6 +10,7 @@ import { useBudget } from '../state/BudgetContext';
 import { Icon, LogoMark } from '../ui/Icon';
 import { SchemePicker } from '../ui/SchemePicker';
 import { Field, TextField } from '../ui/fields';
+import { useSync } from '../state/SyncContext';
 import { Hero, PrimaryButton, Ring, T, ToggleRow } from '../ui/kit';
 import { cardShadow, useTheme } from '../ui/theme';
 
@@ -29,6 +30,7 @@ export default function Onboarding() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { data, currentMonth, tax, setTax, prefs, setPrefs, replaceData } = useBudget();
+  const sync = useSync();
   const record = data.months[currentMonth] ?? emptyMonth(currentMonth);
   const [step, setStep] = useState(0);
 
@@ -309,6 +311,9 @@ export default function Onboarding() {
             <PrimaryButton label={step === 3 ? 'Go to Home' : 'Continue'} onPress={next} />
           </View>
           {step < 3 && <PrimaryButton ghost label="Skip for now" onPress={skip} />}
+          {step === 0 && sync.status.kind !== 'unconfigured' && (
+            <PrimaryButton ghost label="Already have an account? Sign in" onPress={() => router.push('/account')} />
+          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

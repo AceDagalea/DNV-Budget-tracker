@@ -8,6 +8,7 @@ import { useColorScheme, View } from 'react-native';
 
 import { AddSheetProvider } from '../features/AddSheet';
 import { BudgetProvider, useBudget } from '../state/BudgetContext';
+import { SyncProvider } from '../state/SyncContext';
 import { ToastProvider } from '../ui/Toast';
 import { SchemeId, ThemeContext, palette } from '../ui/theme';
 
@@ -45,7 +46,9 @@ export default function RootLayout() {
   if (!loaded) return null;
   return (
     <BudgetProvider>
-      <Themed />
+      <SyncProvider>
+        <Themed />
+      </SyncProvider>
     </BudgetProvider>
   );
 }

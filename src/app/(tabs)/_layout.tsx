@@ -1,12 +1,14 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs, router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { useBudget } from '../../state/BudgetContext';
-import { Icon } from '../../ui/Icon';
+import { useSync } from '../../state/SyncContext';
+import { Icon, LogoMark } from '../../ui/Icon';
 import { T } from '../../ui/kit';
+import { SIDEBAR_WIDTH, useWide } from '../../ui/layout';
 import { fonts, useTheme } from '../../ui/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -89,14 +91,95 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
   );
 }
 
+/** Sidebar for wide screens (the web app on a computer). Same tabs, plus a big Add button and the sync state. */
+function SideBar({ state, navigateToTab }: BottomTabBarProps) {
+  const { c } = useTheme();
+  const openSheet = useAddSheet();
+  const sync = useSync();
+  const syncText = {
+    unconfigured: 'Only on this device',
+    signedOut: 'Sign in to sync',
+    noHousehold: 'Finish sync setup',
+    locked: 'Unlock to sync',
+    ready: sync.error ? 'Not synced' : sync.syncing ? 'Syncing…' : 'Synced',
+  }[sync.status.kind];
+  const syncOk = sync.status.kind === 'ready' && !sync.error;
+  return (
+    <View style={{ width: SIDEBAR_WIDTH, backgroundColor: c.bar, paddingVertical: 24, paddingHorizontal: 14, gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, marginBottom: 18 }}>
+        <LogoMark size={34} bg={c.pine} sun={c.tax} />
+        <T style={{ fontFamily: fonts.display, fontSize: 20, color: c.onBar, letterSpacing: -0.4 }}>Autónomo+</T>
+      </View>
+      <Pressable
+        onPress={() => openSheet()}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          backgroundColor: c.accent,
+          borderRadius: 14,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          marginBottom: 14,
+          opacity: pressed ? 0.85 : 1,
+        })}
+        accessibilityRole="button"
+        accessibilityLabel="Add"
+      >
+        <Icon name="plus" color="#fff" size={20} strokeWidth={2.6} />
+        <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: '#fff' }}>Add</T>
+      </Pressable>
+      {state.routes.map((route, index) => {
+        const meta = TABS[route.name];
+        if (!meta) return null;
+        const focused = state.index === index;
+        return (
+          <Pressable
+            key={route.key}
+            onPress={() => !focused && navigateToTab(route.key)}
+            style={(st) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              paddingVertical: 11,
+              paddingHorizontal: 12,
+              borderRadius: 12,
+              // react-native-web adds `hovered` for the mouse.
+              backgroundColor: focused ? c.onBar + '1A' : (st as { hovered?: boolean }).hovered || st.pressed ? c.onBar + '0D' : 'transparent',
+            })}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={meta.label}
+          >
+            <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={21} />
+            <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: focused ? c.onBar : c.onBarMuted }}>{meta.label}</T>
+          </Pressable>
+        );
+      })}
+      <View style={{ flex: 1 }} />
+      <Pressable
+        onPress={() => router.push('/account')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: c.onBar + '0D' }}
+        accessibilityRole="button"
+        accessibilityLabel={`Account and sync: ${syncText}`}
+      >
+        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: syncOk ? c.save : c.onBarMuted }} />
+        <T style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.onBar, flex: 1 }}>{syncText}</T>
+        <Icon name="sync" color={c.onBarMuted} size={16} />
+      </Pressable>
+    </View>
+  );
+}
+
 export default function TabsLayout() {
   const { prefs } = useBudget();
   const { c } = useTheme();
+  const wide = useWide();
   if (!prefs.onboarded) return <Redirect href="/onboarding" />;
   return (
     <Tabs
-      tabBar={(props) => <FloatingTabBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.page } }}
+      tabBar={(props) => (wide ? <SideBar {...props} /> : <FloatingTabBar {...props} />)}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.page }, tabBarPosition: wide ? 'left' : 'bottom' }}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="budget" />

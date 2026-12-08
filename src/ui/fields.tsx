@@ -53,7 +53,7 @@ export function TextField({
   placeholder?: string;
   label: string;
   onBlur?: () => void;
-  keyboardType?: 'decimal-pad' | 'default';
+  keyboardType?: 'decimal-pad' | 'default' | 'email-address' | 'number-pad';
   error?: boolean;
   /** Hide what's typed, for keys and passwords. */
   secure?: boolean;

@@ -7,6 +7,7 @@ import { Prefs, emptyMonth, partnerOn } from '../../lib/budget';
 import { isPremium } from '../../lib/premium';
 import { ScannerMode, loadScannerConfig } from '../../lib/scan/scanner';
 import { useBudget } from '../../state/BudgetContext';
+import { useSync } from '../../state/SyncContext';
 import { Icon } from '../../ui/Icon';
 import { SchemePicker } from '../../ui/SchemePicker';
 import { Choice } from '../../ui/fields';
@@ -29,6 +30,14 @@ export default function Settings() {
     }, []),
   );
   const premium = isPremium(prefs);
+  const sync = useSync();
+  const syncLabel = {
+    unconfigured: 'Off',
+    signedOut: 'Off',
+    noHousehold: 'Set up',
+    locked: 'Locked',
+    ready: sync.error ? 'Not synced' : 'On',
+  }[sync.status.kind];
   const record = data.months[currentMonth] ?? emptyMonth(currentMonth);
 
   const names = useMemo(() => {
@@ -172,7 +181,14 @@ export default function Settings() {
       </Group>
 
       <Group title="Your data">
-        <Row icon="sync" color="#3D8EF0" title="Sync with partner" value="Coming later" />
+        <Row
+          icon="sync"
+          color="#3D8EF0"
+          title="Account & sync"
+          sub="Your phone, your partner’s phone and the web app, with the same data. Encrypted on your device."
+          value={syncLabel}
+          onPress={() => router.push('/account')}
+        />
         <Row icon="shield" color="#0F9BB5" title="Export a backup" sub="Share all your data as a text file." onPress={exportData} />
         <Row
           icon="trash"
@@ -187,7 +203,7 @@ export default function Settings() {
         <Row icon="info" color="#7D8D8A" title="Version" value={VERSION} />
       </Group>
       <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
-        Your data stays on this phone. Tax figures are estimates, not tax advice.
+        {sync.status.kind === 'ready' ? 'Your data is on this device and encrypted in the cloud.' : 'Your data stays on this device.'} Tax figures are estimates, not tax advice.
       </T>
     </Screen>
   );

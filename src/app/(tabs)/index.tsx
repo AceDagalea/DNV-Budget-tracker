@@ -9,6 +9,7 @@ import { filingWindow } from '../../lib/tax/modelo130';
 import { blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
 import { LogoMark } from '../../ui/Icon';
+import { useWide } from '../../ui/layout';
 import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox } from '../../ui/kit';
 import { fonts, personColor, useTheme } from '../../ui/theme';
 
@@ -16,6 +17,7 @@ export default function Home() {
   const { c } = useTheme();
   const { data, currentMonth, prefs, tax } = useBudget();
   const openSheet = useAddSheet();
+  const wide = useWide();
   const record = data.months[currentMonth] ?? emptyMonth(currentMonth);
   const s = summarize(record);
   const { people } = perPerson(record, prefs.split);
@@ -39,14 +41,19 @@ export default function Home() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <LogoMark size={32} bg={c.pine} sun={c.tax} />
-          <T style={{ fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3 }}>
-            Autónomo<T style={{ fontFamily: fonts.display, fontSize: 18 }} color={c.accent}>
-              +
+        {wide ? (
+          // The sidebar already shows the logo on wide screens.
+          <T v="title">Home</T>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <LogoMark size={32} bg={c.pine} sun={c.tax} />
+            <T style={{ fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3 }}>
+              Autónomo<T style={{ fontFamily: fonts.display, fontSize: 18 }} color={c.accent}>
+                +
+              </T>
             </T>
-          </T>
-        </View>
+          </View>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row' }}>
             {(partner ? names : []).slice(0, 3).map((n, i) => (

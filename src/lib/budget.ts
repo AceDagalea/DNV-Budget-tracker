@@ -187,16 +187,33 @@ export function newId(): string {
   return `${Date.now().toString(36)}-${counter.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function copyItems(items: LineItem[]): LineItem[] {
-  return items.map((i) => ({ ...i, id: newId() }));
+/**
+ * Copied items get an id made from the original's id and the new month, not a random one.
+ * Two synced phones that both open a new month then make the same copies with the same ids,
+ * so the month doesn't end up with every fixed expense twice.
+ */
+export function copiedId(sourceId: string, month: string): string {
+  // FNV-1a, twice with different seeds, for a 64-bit id that stays short.
+  const text = `${sourceId}>${month}`;
+  let h1 = 0x811c9dc5, h2 = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193);
+    h2 = Math.imul(h2 ^ ch, 0x01000193) ^ (h2 >>> 15);
+  }
+  return `c${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
+}
+
+function copyItems(items: LineItem[], month: string): LineItem[] {
+  return items.map((i) => ({ ...i, id: copiedId(i.id, month) }));
 }
 
 function withNewMonth(data: BudgetData, month: string, source?: MonthRecord): BudgetData {
   // Income and fixed expenses carry over; one-off expenses belong to their own month only.
   const record: MonthRecord = {
     month,
-    incomes: source ? copyItems(source.incomes) : [],
-    expenses: source ? copyItems(source.expenses) : [],
+    incomes: source ? copyItems(source.incomes, month) : [],
+    expenses: source ? copyItems(source.expenses, month) : [],
     oneOffs: [],
   };
   return { ...data, months: { ...data.months, [month]: record } };

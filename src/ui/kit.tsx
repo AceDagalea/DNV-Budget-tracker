@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { categoryById } from '../lib/categories';
 import { Icon } from './Icon';
+import { PAGE_MAX, useWide } from './layout';
 import { MAX_SCALE_BIG, Palette, cardShadow, fonts, radius, useTheme } from './theme';
 
 /** Pressed look shared by every tappable surface: a touch dimmer and a touch smaller. */
@@ -16,7 +17,11 @@ export const TAB_BAR_SPACE = 110;
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const pad = { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE, paddingHorizontal: 16 };
+  const wide = useWide();
+  // On a wide screen there's no floating tab bar, and the page is a centred column.
+  const pad = wide
+    ? { paddingTop: 32, paddingBottom: 48, paddingHorizontal: 32, width: '100%' as const, maxWidth: PAGE_MAX, alignSelf: 'center' as const }
+    : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE, paddingHorizontal: 16 };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.page }, pad]}>{children}</View>;
   return (
     <ScrollView
