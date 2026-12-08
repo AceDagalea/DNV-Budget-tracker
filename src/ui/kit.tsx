@@ -273,15 +273,18 @@ export function ToggleRow({
   sub,
   value,
   onChange,
+  card,
 }: {
   title: string;
   sub?: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  /** Standalone, as its own white card. Leave off inside a card. */
+  card?: boolean;
 }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.toggle, { backgroundColor: c.card }, cardShadow(c)]}>
+    <View style={[styles.toggle, card && [{ backgroundColor: c.card, paddingHorizontal: 16 }, cardShadow(c)]]}>
       <View style={{ flex: 1 }}>
         <T v="bold">{title}</T>
         {sub && <T v="sub">{sub}</T>}
@@ -488,5 +491,5 @@ export const SHEET_BACKDROP = 'rgba(27,31,59,0.45)';
 export const softBox = (c: Palette, _bg?: string): ViewStyle => ({ ...cardShadow(c), backgroundColor: c.card, borderRadius: radius.lg, padding: 16 });
 
 const styles = StyleSheet.create({
-  toggle: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, minHeight: 56, paddingVertical: 12, paddingHorizontal: 14, gap: 12 },
+  toggle: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, minHeight: 56, paddingVertical: 12, gap: 12 },
 });

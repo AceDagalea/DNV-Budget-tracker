@@ -402,7 +402,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
 
               {showBusiness && (
                 <>
-                  <ToggleRow
+                  <ToggleRow card
                     title={tr('Business expense')}
                     sub={`Counts towards ${tax.autonomoIncome ?? 'your'}'s Modelo 130`}
                     value={business !== null}

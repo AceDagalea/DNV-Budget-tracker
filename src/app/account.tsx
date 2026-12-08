@@ -109,7 +109,7 @@ function SignIn() {
         />
       )}
       {isWeb && (
-        <ToggleRow
+        <ToggleRow card
           title={tr('Remember this browser')}
           sub={tr('Only on your own computer. Otherwise you sign in again when the tab closes.')}
           value={remember}

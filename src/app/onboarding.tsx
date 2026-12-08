@@ -168,8 +168,8 @@ export default function Onboarding() {
                 keyboardType="decimal-pad"
               />
             </Field>
-            <ToggleRow title={tr('I’m autónomo')} sub={tr('Turns on the Tax tab and business expenses')} value={autonomo} onChange={setAutonomo} />
-            <ToggleRow
+            <ToggleRow card title={tr('I’m autónomo')} sub={tr('Turns on the Tax tab and business expenses')} value={autonomo} onChange={setAutonomo} />
+            <ToggleRow card
               title={tr('Share a budget with a partner')}
               sub={tr('Optional. Adds their income and splits shared bills fairly')}
               value={withPartner}
