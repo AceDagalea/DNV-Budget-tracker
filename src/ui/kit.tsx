@@ -7,14 +7,16 @@ import { categoryById } from '../lib/categories';
 import { Icon } from './Icon';
 import { PAGE_MAX, useWide } from './layout';
 import { tr } from '../i18n';
-import { colors as cuenta } from './cuenta-theme';
+import { colors as cuenta, shape } from './cuenta-theme';
 import { MAX_SCALE_BIG, Palette, TAP_MIN, cardShadow, fonts, radius, useTheme } from './theme';
 
 /** Pressed look shared by every tappable surface: a touch dimmer and a touch smaller. */
 export const pressedStyle = { opacity: 0.85, transform: [{ scale: 0.98 }] };
 
-/** Space the floating tab bar takes at the bottom of every tab screen. */
-export const TAB_BAR_SPACE = 110;
+/** Height of the floating bottom nav (cuenta-theme shape.navHeight). */
+export const NAV_HEIGHT = shape.navHeight;
+/** Bottom padding for every scrolling screen: nav height + 32, plus the phone's gesture bar (added in Screen). */
+export const TAB_BAR_SPACE = NAV_HEIGHT + 32;
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const { c } = useTheme();
@@ -23,7 +25,7 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   // On a wide screen there's no floating tab bar, and the page is a centred column.
   const pad = wide
     ? { paddingTop: 32, paddingBottom: 48, paddingHorizontal: 32, width: '100%' as const, maxWidth: PAGE_MAX, alignSelf: 'center' as const }
-    : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE, paddingHorizontal: 16 };
+    : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + TAB_BAR_SPACE, paddingHorizontal: shape.screenPad };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.page }, pad]}>{children}</View>;
   return (
     <ScrollView
@@ -46,8 +48,10 @@ const MIN_TEXT = 12;
  * All app text. Sizes follow cuenta-theme.ts (makeType): body 16, secondary 15, labels 14,
  * and every size is multiplied by Settings > Text size.
  */
-export function T({ v = 'body', color, style, ...rest }: TextProps & { v?: Variant; color?: string }) {
-  const { c, scale } = useTheme();
+export function T({ v = 'body', color, style, maxScale, ...rest }: TextProps & { v?: Variant; color?: string; maxScale?: number }) {
+  const { c, scale: textScale } = useTheme();
+  // maxScale: where space is fixed (the bottom nav), stop growing past this Text size.
+  const scale = maxScale ? Math.min(textScale, maxScale) : textScale;
   const base: Record<Variant, TextStyle> = {
     kicker: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, color: c.accent },
     title: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, color: c.ink },

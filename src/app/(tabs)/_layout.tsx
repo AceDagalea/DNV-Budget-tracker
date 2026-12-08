@@ -7,7 +7,7 @@ import { useAddSheet } from '../../features/AddSheet';
 import { useBudget } from '../../state/BudgetContext';
 import { useSync } from '../../state/SyncContext';
 import { Icon } from '../../ui/Icon';
-import { T, Wordmark } from '../../ui/kit';
+import { NAV_HEIGHT, T, Wordmark } from '../../ui/kit';
 import { SIDEBAR_WIDTH, useWide } from '../../ui/layout';
 import { fonts, useTheme } from '../../ui/theme';
 import { tr } from '../../i18n';
@@ -21,7 +21,7 @@ const TABS: Record<string, { label: string; icon: string }> = {
   settings: { label: 'Settings', icon: 'tabSettings' },
 };
 
-/** Floating dark tab bar with the + button in the middle. */
+/** Floating Tinta pill: Home, Budget, +, Tax, Settings. The active item is saffron; the + is a 56px saffron square. */
 function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -33,58 +33,64 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
         left: 12,
         right: 12,
         bottom: Math.max(insets.bottom, 12),
-        height: 66,
-        borderRadius: 24,
+        height: NAV_HEIGHT,
+        borderRadius: 22,
         backgroundColor: c.bar,
         flexDirection: 'row',
         alignItems: 'center',
         shadowColor: c.shadow,
-        shadowOpacity: 0.35,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 10 },
-        elevation: 10,
+        shadowOpacity: 0.2,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 6 },
+        elevation: 8,
       }}
     >
       {state.routes.map((route, index) => {
         if (route.name === 'add')
           return (
-            <View key={route.key} style={{ flex: 1, alignItems: 'center' }}>
+            <View key={route.key} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' }}>
               <Pressable
                 onPress={() => openSheet()}
-                style={{
-                  width: 50,
-                  height: 50,
-                  borderRadius: 17,
-                  backgroundColor: c.accent,
+                style={({ pressed }) => ({
+                  width: 56,
+                  height: 56,
+                  borderRadius: 18,
+                  backgroundColor: c.cta,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  shadowColor: c.accent,
-                  shadowOpacity: 0.45,
-                  shadowRadius: 12,
-                  shadowOffset: { width: 0, height: 6 },
-                  elevation: 6,
-                }}
+                  opacity: pressed ? 0.85 : 1,
+                  transform: [{ scale: pressed ? 0.96 : 1 }],
+                })}
                 accessibilityRole="button"
                 accessibilityLabel={tr('Add')}
               >
-                <Icon name="plus" color="#fff" size={26} strokeWidth={2.6} />
+                <Icon name="plus" color={c.onCta} size={28} strokeWidth={2.8} />
               </Pressable>
             </View>
           );
         const meta = TABS[route.name];
         if (!meta) return null;
         const focused = state.index === index;
+        const color = focused ? c.cta : c.onBarMuted;
         return (
           <Pressable
             key={route.key}
             onPress={() => !focused && navigateToTab(route.key)}
-            style={{ flex: 1, alignItems: 'center', gap: 3 }}
+            style={{ flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 4 }}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={tr(meta.label)}
           >
-            <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={23} />
-            <T style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
+            <Icon name={meta.icon} color={color} size={24} strokeWidth={focused ? 2.4 : 2} />
+            {/* Labels grow with Text size only up to 115%, so all five still fit side by side. */}
+            <T
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              maxScale={1.15}
+              style={{ fontFamily: focused ? fonts.bodyBold : fonts.bodySemi, fontSize: 12, lineHeight: 16, color }}
+            >
+              {tr(meta.label)}
+            </T>
           </Pressable>
         );
       })}
