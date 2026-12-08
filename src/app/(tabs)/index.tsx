@@ -5,12 +5,16 @@ import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
 import { budgetData, budgetRecord, emptyMonth, monthLabel, partnerOn, perPerson, savingsTrend, sumDeductible, summarize } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
-import { filingWindow } from '../../lib/tax/modelo130';
+import { NextDeadline } from '../../features/tax/NextDeadline';
+import { tr } from '../../i18n';
+import { goalProgress } from '../../lib/goals';
+import { invoiceTotals } from '../../lib/invoices/calc';
+import { computeModelo303 } from '../../lib/tax/modelo303';
 import { blockers, defaultPeriod, trackQuarter } from '../../lib/tax/tracker';
 import { useBudget } from '../../state/BudgetContext';
-import { LogoMark } from '../../ui/Icon';
+import { Icon, LogoMark } from '../../ui/Icon';
 import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox } from '../../ui/kit';
-import { fonts, personColor, useTheme } from '../../ui/theme';
+import { cardShadow, fonts, personColor, taxText, useTheme } from '../../ui/theme';
 
 export default function Home() {
   const { c } = useTheme();
@@ -33,8 +37,13 @@ export default function Home() {
   const business = sumDeductible(record.expenses) + sumDeductible(record.oneOffs);
 
   const period = defaultPeriod(today);
-  const taxReady = !!tax.autonomoIncome && blockers(tax, period.year).length === 0;
+  const taxReady = (!!tax.autonomoIncome || tax.incomeFrom === 'invoices') && blockers(tax, period.year).length === 0;
   const estimate = taxReady ? trackQuarter(data, tax, period.year, period.quarter, today) : null;
+  const iva303 = (taxReady || (data.invoices ?? []).length > 0) && (tax.ivaRegime ?? 'general') === 'general' ? computeModelo303(data, period.year, period.quarter, tax.ivaCarryIn ?? 0) : null;
+  const invoiceCount = (data.invoices ?? []).length;
+  const unpaid = (data.invoices ?? []).filter((i) => i.status === 'issued' && !i.paidDate);
+  const unpaidSum = unpaid.reduce((t, i) => t + invoiceTotals(i).toPay, 0);
+  const goals = data.goals ?? [];
 
   return (
     <Screen>
@@ -135,35 +144,72 @@ export default function Home() {
         </View>
       )}
 
-      {estimate && (
+      {(estimate || iva303) && (
         <>
-          <SectionHead title="Coming up" />
+          <SectionHead title={tr('Tax this quarter')} action={tr('Details')} onAction={() => router.navigate('/tax')} />
+          <NextDeadline compact />
           <Pressable
             onPress={() => router.navigate('/tax')}
-            style={({ pressed }) => [{ ...softBox(c, c.taxSoft), flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && pressedStyle]}
+            style={({ pressed }) => [{ ...softBox(c, c.taxSoft), gap: 8 }, pressed && pressedStyle]}
             accessibilityRole="button"
           >
-            <View
-              style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: c.tax, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <T style={{ fontFamily: fonts.display, fontSize: 12, color: '#fff' }}>130</T>
-            </View>
-            <View style={{ flex: 1 }}>
+            {estimate && <TaxLine code="130" title={tr('Income tax · Q{q}', { q: estimate.quarter })} amount={estimate.result.toPay} />}
+            {iva303 && <TaxLine code="303" title={tr('IVA · Q{q}', { q: iva303.quarter })} amount={iva303.toPay} />}
+            <View style={{ borderTopWidth: 1, borderTopColor: c.tax + '55', paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between' }}>
               <T v="bold" style={{ fontSize: 14 }}>
-                Modelo 130 · Q{estimate.quarter}
+                {tr('Keep aside for tax')}
               </T>
-              <T v="sub">Due {filingWindow(estimate.year, estimate.quarter).split('–')[1]}</T>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <T v="amount" style={{ fontSize: 16 }}>
-                {formatEuro(estimate.result.toPay)}
-              </T>
-              <T v="sub" style={{ fontSize: 12 }}>
-                estimate
+              <T v="amount" style={{ fontSize: 16 }} color={taxText(c)}>
+                {formatEuro((estimate?.result.toPay ?? 0) + (iva303?.toPay ?? 0))}
               </T>
             </View>
           </Pressable>
         </>
+      )}
+
+      {(invoiceCount > 0 || taxReady) && (
+        <Pressable
+          onPress={() => router.push('/invoices')}
+          style={({ pressed }) => [{ ...softBox(c, c.card), flexDirection: 'row', alignItems: 'center', gap: 12 }, cardShadow(c), pressed && pressedStyle]}
+          accessibilityRole="button"
+        >
+          <View style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="invoice" color={c.accent} size={20} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T v="bold" style={{ fontSize: 14 }}>
+              {tr('Invoices')}
+            </T>
+            <T v="sub">
+              {unpaid.length ? tr('{n} unpaid · {sum}', { n: unpaid.length, sum: formatEuro(unpaidSum) }) : invoiceCount ? tr('All paid') : tr('Log your invoices to fill in Modelo 130 and 303')}
+            </T>
+          </View>
+          <Icon name="chevronRight" color={c.muted} size={16} />
+        </Pressable>
+      )}
+
+      {goals.length > 0 && (
+        <Pressable onPress={() => router.push('/goals')} style={({ pressed }) => [{ ...softBox(c, c.saveSoft), gap: 8 }, pressed && pressedStyle]} accessibilityRole="button">
+          <T v="bold" style={{ fontSize: 14 }}>
+            {tr('Savings goals')}
+          </T>
+          {goals.slice(0, 3).map((g) => {
+            const p = goalProgress(g, currentMonth);
+            return (
+              <View key={g.id} style={{ gap: 4 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <T v="sub" color={c.ink}>
+                    {g.name}
+                  </T>
+                  <T v="sub">{p.pct}%</T>
+                </View>
+                <View style={{ height: 6, borderRadius: 6, backgroundColor: c.card, overflow: 'hidden' }}>
+                  <View style={{ width: `${p.pct}%`, height: '100%', backgroundColor: c.save }} />
+                </View>
+              </View>
+            );
+          })}
+        </Pressable>
       )}
 
       <SectionHead title="Recent spending" action="See all" onAction={() => router.navigate('/budget')} />
@@ -227,6 +273,28 @@ export default function Home() {
         </View>
       )}
     </Screen>
+  );
+}
+
+function TaxLine({ code, title, amount }: { code: string; title: string; amount: number }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ width: 38, height: 38, borderRadius: 14, backgroundColor: c.tax, alignItems: 'center', justifyContent: 'center' }}>
+        <T style={{ fontFamily: fonts.display, fontSize: 12, color: '#fff' }}>{code}</T>
+      </View>
+      <T v="bold" style={{ flex: 1, fontSize: 14 }}>
+        {title}
+      </T>
+      <View style={{ alignItems: 'flex-end' }}>
+        <T v="amount" style={{ fontSize: 15 }}>
+          {formatEuro(amount)}
+        </T>
+        <T v="sub" style={{ fontSize: 11 }}>
+          {tr('estimate')}
+        </T>
+      </View>
+    </View>
   );
 }
 

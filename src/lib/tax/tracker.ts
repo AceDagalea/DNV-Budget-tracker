@@ -73,7 +73,7 @@ export function blockers(s: TaxSettings, year: number): Blocker[] {
       detail:
         'Professionals with at least 70% of last year’s professional income under retención are exempt. Check with your gestor.',
     });
-  if (!s.autonomoIncome)
+  if (!s.autonomoIncome && s.incomeFrom !== 'invoices')
     out.push({ title: 'Choose your autónomo income', detail: 'Pick which income line is your self-employed income.' });
   return out;
 }

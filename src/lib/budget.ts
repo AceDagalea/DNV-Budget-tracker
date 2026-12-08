@@ -1,3 +1,4 @@
+import { getLanguage, monthName } from '../i18n';
 import type { Goal } from './goals';
 import type { BusinessProfile, Client, Invoice } from './invoices/types';
 import type { BillingRecord } from './invoices/verifactu';
@@ -154,6 +155,10 @@ export function monthShort(key: string): string {
 
 export function monthLabel(key: string): string {
   const [y, m] = key.split('-').map(Number);
+  if (getLanguage() === 'es') {
+    const name = monthName(m);
+    return `${name[0].toUpperCase()}${name.slice(1)} ${y}`;
+  }
   return `${MONTH_NAMES[m - 1]} ${y}`;
 }
 

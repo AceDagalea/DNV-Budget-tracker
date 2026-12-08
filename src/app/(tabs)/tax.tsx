@@ -9,7 +9,12 @@ import { TaxSettings, TrackerResult, YesNoUnsure, blockers, defaultPeriod, track
 import { useBudget } from '../../state/BudgetContext';
 import { AmountField, Choice, Field } from '../../ui/fields';
 import { Icon } from '../../ui/Icon';
-import { Card, Chip, Hero, SectionHead, Screen, T, ToggleRow, softBox } from '../../ui/kit';
+import { CuotaView } from '../../features/tax/CuotaView';
+import { Modelo303View } from '../../features/tax/Modelo303View';
+import { NextDeadline } from '../../features/tax/NextDeadline';
+import { YearView } from '../../features/tax/YearView';
+import { tr } from '../../i18n';
+import { Card, Chip, Hero, SectionHead, Screen, Seg, T, ToggleRow, softBox } from '../../ui/kit';
 import { fonts, taxText, useTheme } from '../../ui/theme';
 
 const yesNo = [
@@ -18,7 +23,38 @@ const yesNo = [
   { value: 'unsure' as const, label: 'Not sure' },
 ];
 
+type TaxView = '130' | '303' | 'cuota' | 'year';
+
 export default function TaxTab() {
+  const { ready } = useBudget();
+  const [view, setView] = useState<TaxView>('130');
+  if (!ready) return null;
+  return (
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T v="title">{tr('Tax')}</T>
+        <Chip label={`${SUPPORTED_YEAR}`} />
+      </View>
+      <Seg<TaxView>
+        options={[
+          { key: '130', label: 'IRPF 130' },
+          { key: '303', label: 'IVA 303' },
+          { key: 'cuota', label: tr('Cuota') },
+          { key: 'year', label: tr('Year') },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      <NextDeadline />
+      {view === '130' && <Modelo130View />}
+      {view === '303' && <Modelo303View />}
+      {view === 'cuota' && <CuotaView />}
+      {view === 'year' && <YearView />}
+    </Screen>
+  );
+}
+
+function Modelo130View() {
   const { c } = useTheme();
   const { data, tax, setTax, ready, prefs } = useBudget();
   const today = new Date();
@@ -45,11 +81,7 @@ export default function TaxTab() {
   const filedHere = quarter < 4 ? tax.filed[quarter as 1 | 2 | 3] : undefined;
 
   return (
-    <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T v="title">Tax</T>
-        <Chip label={`${year} · Modelo 130`} />
-      </View>
+    <>
 
       <Hero>
         <T v="label" color={c.onPineMuted}>
@@ -218,7 +250,7 @@ export default function TaxTab() {
         Estimate only, not tax advice. Based on the Tax Agency&apos;s Modelo 130 instructions and Real Decreto-ley 43/2026 (10% / €3,000
         allowance in Q4 2026). Amounts should exclude IVA. Check with your gestor before filing.
       </T>
-    </Screen>
+    </>
   );
 }
 
@@ -286,6 +318,28 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
   const prevKind = tax.prevYear.kind;
   return (
     <Card style={{ gap: 18 }}>
+      <Field label={tr('Where your income comes from')} help={tr('Invoices are the most accurate: income counts on the invoice date and retenciones fill in by themselves.')}>
+        <Choice
+          options={[
+            { value: 'budget', label: tr('Budget income') },
+            { value: 'invoices', label: tr('My invoices') },
+          ]}
+          value={tax.incomeFrom ?? 'budget'}
+          onChange={(v) => setTax({ incomeFrom: v as 'budget' | 'invoices' })}
+        />
+      </Field>
+      <Field label={tr('IVA')} help={tr('Most autónomos charge IVA and file Modelo 303. Exempt activities (art. 20, e.g. health or regulated teaching) don’t.')}>
+        <Choice
+          options={[
+            { value: 'general', label: tr('I charge IVA') },
+            { value: 'exempt', label: tr('Exempt activity') },
+            { value: 'recargo', label: tr('Recargo de equivalencia') },
+          ]}
+          value={tax.ivaRegime ?? 'general'}
+          onChange={(v) => setTax({ ivaRegime: v as TaxSettings['ivaRegime'] })}
+        />
+      </Field>
+      {tax.incomeFrom !== 'invoices' && (
       <Field label="Which income is your autónomo income?" help="Only this income counts toward Modelo 130.">
         {incomeNames.length === 0 ? (
           <T v="sub">Add your income on the Budget tab first.</T>
@@ -297,6 +351,7 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
           />
         )}
       </Field>
+      )}
 
       <Field label="Method" help="Most autónomos use estimación directa simplificada.">
         <Choice
@@ -336,9 +391,11 @@ function Settings({ tax, setTax, incomeNames }: { tax: TaxSettings; setTax: (u: 
         )}
       </Field>
 
+      {tax.incomeFrom !== 'invoices' && (
       <Field label="Retenciones so far this year" help="Tax your clients withheld on your invoices. Usually €0 for foreign clients.">
         <AmountField label="Retenciones" value={tax.retenciones} onChange={(v) => setTax({ retenciones: v ?? 0 })} />
       </Field>
+      )}
 
       <ToggleRow
         title="I chose the art. 26 reduction"

@@ -34,7 +34,17 @@
         }
       ],
       "expo-sharing",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock Autónomo+ with Face ID."
+        }
+      ],
+      [
+        "expo-notifications",
+        {}
+      ]
     ],
     "scheme": "dnvbudget"
   }

@@ -5,25 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { emptyMonth, summarize } from '../lib/budget';
 import { centsToInput, formatEuro, parseAmount } from '../lib/money';
-import { applyOnboarding } from '../lib/onboarding';
+import { DEFAULT_BILLS, applyOnboarding } from '../lib/onboarding';
+import { tr } from '../i18n';
 import { useBudget } from '../state/BudgetContext';
 import { Icon, LogoMark } from '../ui/Icon';
 import { SchemePicker } from '../ui/SchemePicker';
 import { Field, TextField } from '../ui/fields';
-import { Hero, PrimaryButton, Ring, T, ToggleRow } from '../ui/kit';
+import { Chip, Hero, OutlineButton, PrimaryButton, Ring, T, ToggleRow } from '../ui/kit';
 import { cardShadow, useTheme } from '../ui/theme';
 
-const COMMON_BILLS = [
-  'Rent or mortgage',
-  'Electricity',
-  'Water',
-  'Internet',
-  'Phones',
-  'Gym',
-  'Car insurance',
-  'Streaming',
-  'Autónomo fee',
-];
 
 export default function Onboarding() {
   const { c } = useTheme();
@@ -41,21 +31,27 @@ export default function Onboarding() {
   const [withPartner, setWithPartner] = useState(prefs.partner ?? !!partnerItem);
   const [partner, setPartner] = useState(partnerItem?.name ?? '');
   const [partnerIncome, setPartnerIncome] = useState(partnerItem ? centsToInput(partnerItem.amount) : '');
+  // The usual bills, ready to fill in, plus any the household already has. Removable; extra ones can be added.
+  const [billNames, setBillNames] = useState<string[]>(() => {
+    const names = DEFAULT_BILLS.map((b) => tr(b.name));
+    record.expenses.forEach((e) => !names.some((n) => n.toLowerCase() === e.name.toLowerCase()) && names.push(e.name));
+    return names;
+  });
   const [bills, setBills] = useState<Record<string, string>>(() => {
     const out: Record<string, string> = {};
-    COMMON_BILLS.forEach((b) => {
-      const found = record.expenses.find((e) => e.name.toLowerCase() === b.toLowerCase());
-      out[b] = found ? centsToInput(found.amount) : '';
-    });
+    record.expenses.forEach((e) => (out[e.name] = centsToInput(e.amount)));
     return out;
   });
+  const [newBill, setNewBill] = useState('');
+  const amountFor = (name: string) => bills[name] ?? bills[Object.keys(bills).find((k) => k.toLowerCase() === name.toLowerCase()) ?? ''] ?? '';
+  const businessOf = (name: string) => DEFAULT_BILLS.find((b) => tr(b.name).toLowerCase() === name.toLowerCase())?.businessPercent;
 
   const people = [
     { name: me.trim(), amount: parseAmount(myIncome) ?? 0 },
     ...(withPartner ? [{ name: partner.trim(), amount: parseAmount(partnerIncome) ?? 0 }] : []),
   ].filter((p) => p.name);
-  const billList = Object.entries(bills)
-    .map(([name, v]) => ({ name, amount: parseAmount(v) ?? 0 }))
+  const billList = billNames
+    .map((name) => ({ name, amount: parseAmount(amountFor(name)) ?? 0, businessPercent: businessOf(name) }))
     .filter((b) => b.amount > 0);
   const preview = applyOnboarding(data, currentMonth, { people, bills: billList }).months[currentMonth];
   const s = summarize(preview);
@@ -202,10 +198,11 @@ export default function Onboarding() {
 
         {step === 2 && (
           <>
-            <T v="title">Your regular bills</T>
-            <T v="sub">Type an amount for each bill you have. They carry over every month. Add others later with +.</T>
-            {COMMON_BILLS.map((b) => {
-              const on = (parseAmount(bills[b]) ?? 0) > 0;
+            <T v="title">{tr('Your regular bills')}</T>
+            <T v="sub">{tr('Type an amount for each bill you have; leave the rest empty. They carry over every month. Business ones are marked, and you can change the share later.')}</T>
+            {billNames.map((b) => {
+              const on = (parseAmount(amountFor(b)) ?? 0) > 0;
+              const biz = businessOf(b);
               return (
                 <View
                   key={b}
@@ -235,21 +232,45 @@ export default function Onboarding() {
                   >
                     {on && <Icon name="check" color="#fff" size={15} strokeWidth={3} />}
                   </View>
-                  <T v="bold" style={{ flex: 1 }}>
-                    {b}
-                  </T>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <T v="bold">{b}</T>
+                    {biz ? <Chip label={tr('{p}% business', { p: biz })} color={c.save} bg={c.saveSoft} /> : null}
+                  </View>
                   <View style={{ width: 110 }}>
                     <TextField
-                      value={bills[b]}
+                      value={amountFor(b)}
                       onChangeText={(v) => setBills({ ...bills, [b]: v })}
                       placeholder="€0"
                       label={`${b} amount`}
                       keyboardType="decimal-pad"
                     />
                   </View>
+                  <Pressable
+                    onPress={() => setBillNames(billNames.filter((n) => n !== b))}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr('Remove {name}', { name: b })}
+                  >
+                    <Icon name="close" color={c.muted} size={16} />
+                  </Pressable>
                 </View>
               );
             })}
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <TextField value={newBill} onChangeText={setNewBill} label={tr('Another bill')} placeholder={tr('Another bill, e.g. Coworking')} />
+              </View>
+              <View style={{ width: 90 }}>
+                <OutlineButton
+                  label={tr('Add')}
+                  onPress={() => {
+                    const n = newBill.trim();
+                    if (n && !billNames.some((x) => x.toLowerCase() === n.toLowerCase())) setBillNames([...billNames, n]);
+                    setNewBill('');
+                  }}
+                />
+              </View>
+            </View>
           </>
         )}
 

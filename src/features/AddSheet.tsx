@@ -6,8 +6,9 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, partnerOn, parsePercent, recentItems } from '../lib/budget';
-import { CATEGORIES, SUGGESTIONS, guessCategory } from '../lib/categories';
+import { CATEGORIES, SUGGESTIONS, guessCategory, guessIvaRate } from '../lib/categories';
 import { centsToKeypad, formatEuro, keypadDisplay, parseAmount } from '../lib/money';
+import { tr } from '../i18n';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { MonthButton, YearMonthGrid } from '../ui/MonthGrid';
@@ -15,7 +16,8 @@ import { CategoryIcon, Chip, Pill, PrimaryButton, Seg, T, ToggleRow } from '../u
 import { useToast } from '../ui/Toast';
 import { cardShadow, fonts, personColor, useTheme } from '../ui/theme';
 
-type OpenArgs = { kind?: ListKind; month?: string; item?: LineItem };
+/** `template` pre-fills a new item (name, category, business share, IVA) without editing an existing one. */
+type OpenArgs = { kind?: ListKind; month?: string; item?: LineItem; template?: Partial<LineItem> };
 const SheetContext = createContext<(args?: OpenArgs) => void>(() => {});
 /** Open the Add sheet: blank for a new item, or filled in to edit one. */
 export const useAddSheet = () => useContext(SheetContext);
@@ -63,19 +65,21 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
   const sourceMonth = args.month ?? currentMonth;
   const [month, setMonth] = useState(sourceMonth);
   const editing = args.item;
+  const tpl = editing ?? args.template;
   const originalKind: ListKind = args.kind ?? 'oneOffs';
 
   const [kind, setKind] = useState<ListKind>(originalKind);
   const [amount, setAmount] = useState(editing ? centsToKeypad(editing.amount) : '');
-  const [name, setName] = useState(editing?.name ?? '');
-  const [category, setCategory] = useState<string | undefined>(editing?.category);
+  const [name, setName] = useState(tpl?.name ?? '');
+  const [category, setCategory] = useState<string | undefined>(tpl?.category);
   const [paidFrom, setPaidFrom] = useState<string | undefined>(
     editing ? editing.paidFrom : originalKind === 'oneOffs' ? prefs.me : undefined,
   );
-  const [business, setBusiness] = useState<number | null>(editing?.deductiblePercent ?? null);
+  const [business, setBusiness] = useState<number | null>(tpl?.deductiblePercent ?? null);
   const [customPct, setCustomPct] = useState(
     editing?.deductiblePercent && ![100, 50, 30].includes(editing.deductiblePercent) ? String(editing.deductiblePercent) : '',
   );
+  const [ivaRate, setIvaRate] = useState<number | undefined>(tpl?.ivaRate);
   const [shake, setShake] = useState<string | null>(null);
 
   const record = data.months[month];
@@ -84,7 +88,8 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     (record?.incomes ?? []).forEach((i) => !names.includes(i.name) && names.push(i.name));
     return names;
   }, [record]);
-  const showBusiness = kind !== 'incomes' && (!!tax.autonomoIncome || !!editing?.deductiblePercent);
+  const showBusiness = kind !== 'incomes' && (!!tax.autonomoIncome || tax.incomeFrom === 'invoices' || !!editing?.deductiblePercent);
+  const showIva = showBusiness && (tax.ivaRegime ?? 'general') === 'general';
 
   const suggestions = useMemo(() => {
     const recent = recentItems(data, kind, 6).map((i) => ({
@@ -134,6 +139,8 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     if (kind !== 'incomes') {
       if (paidFrom && people.includes(paidFrom)) item.paidFrom = paidFrom;
       if (pct) item.deductiblePercent = pct;
+      if (pct && showIva) item.ivaRate = ivaRate ?? guessIvaRate(finalName);
+      else if (editing?.ivaRate !== undefined) item.ivaRate = editing.ivaRate;
       if (kind === 'oneOffs') item.date = dateIn(month, editing?.date, currentMonth);
     }
     const before = data;
@@ -399,8 +406,21 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                     title="Business expense"
                     sub={`Counts towards ${tax.autonomoIncome ?? 'your'}'s Modelo 130`}
                     value={business !== null}
-                    onChange={(v) => setBusiness(v ? 100 : null)}
+                    onChange={(v) => {
+                      setBusiness(v ? 100 : null);
+                      if (v && ivaRate === undefined) setIvaRate(guessIvaRate(name));
+                    }}
                   />
+                  {business !== null && showIva && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                      <T v="sub" style={{ marginRight: 2 }}>
+                        {tr('IVA on the receipt')}
+                      </T>
+                      {[21, 10, 4, 0].map((r) => (
+                        <Pill key={r} label={`${r}%`} on={(ivaRate ?? guessIvaRate(name)) === r} onPress={() => setIvaRate(r)} />
+                      ))}
+                    </View>
+                  )}
                   {business !== null && (
                     <View
                       style={{

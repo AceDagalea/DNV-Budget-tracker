@@ -1,9 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
+import { canLock, unlock } from '../../features/AppLock';
+import { getLanguage, tr } from '../../i18n';
 import { Prefs, emptyMonth, partnerOn } from '../../lib/budget';
+import { DEFAULT_REMINDERS, askPermission } from '../../lib/notify';
 import { isPremium } from '../../lib/premium';
 import { ScannerMode, loadScannerConfig } from '../../lib/scan/scanner';
 import { useBudget } from '../../state/BudgetContext';
@@ -29,6 +32,11 @@ export default function Settings() {
     }, []),
   );
   const premium = isPremium(prefs);
+  const reminders = prefs.reminders ?? DEFAULT_REMINDERS;
+  const [lockable, setLockable] = useState(false);
+  useEffect(() => {
+    canLock().then(setLockable);
+  }, []);
   const record = data.months[currentMonth] ?? emptyMonth(currentMonth);
 
   const names = useMemo(() => {
@@ -118,7 +126,72 @@ export default function Settings() {
         )}
       </Group>
 
+      <Group title={tr('Business')}>
+        <Row
+          icon="briefcase"
+          color={c.accent}
+          title={tr('Business details')}
+          sub={tr('Name, NIF and address for your invoices.')}
+          value={data.business?.name || tr('Not set')}
+          onPress={() => router.push('/business')}
+        />
+        <Row icon="invoice" color={c.accent} title={tr('Invoices')} value={String((data.invoices ?? []).length)} onPress={() => router.push('/invoices')} />
+        <Row icon="people" color={c.accent} title={tr('Clients')} value={String((data.clients ?? []).length)} onPress={() => router.push('/clients')} />
+        <Row icon="target" color={c.save} title={tr('Savings goals')} value={String((data.goals ?? []).length)} onPress={() => router.push('/goals')} />
+        {__DEV__ && (
+          <View style={{ paddingVertical: 10 }}>
+            <ToggleRow
+              title={tr('Invoice issuing (test)')}
+              sub={tr('Development builds only. Issuing invoices from the app stays off in store builds until records can be sent to the AEAT (Veri*factu).')}
+              value={prefs.invoiceIssuing !== false}
+              onChange={(v) => setPrefs({ invoiceIssuing: v })}
+            />
+          </View>
+        )}
+      </Group>
+
+      <Group title={tr('Reminders and privacy')}>
+        <Row icon="bell" color="#E08A00" title={tr('Tax deadline reminders')} sub={tr('A notification before each filing window closes.')}>
+          <Choice
+            options={[
+              { value: 'off', label: tr('Off') },
+              { value: '10,2', label: tr('10 and 2 days before') },
+              { value: '15,5,1', label: tr('15, 5 and 1 days before') },
+            ]}
+            value={reminders.on ? reminders.daysBefore.join(',') : 'off'}
+            onChange={async (v) => {
+              if (v === 'off') return setPrefs({ reminders: { ...reminders, on: false } });
+              if (!(await askPermission())) return toast(tr('Allow notifications for Autónomo+ in your phone settings'));
+              setPrefs({ reminders: { ...reminders, on: true, daysBefore: v.split(',').map(Number) } });
+            }}
+          />
+        </Row>
+        {lockable && (
+          <View style={{ paddingVertical: 10 }}>
+            <ToggleRow
+              title={tr('Lock with Face ID or fingerprint')}
+              sub={tr('Asks when the app opens, and after a minute away.')}
+              value={!!prefs.lock}
+              onChange={async (v) => {
+                if (v && !(await unlock())) return;
+                setPrefs({ lock: v });
+              }}
+            />
+          </View>
+        )}
+      </Group>
+
       <Group title="App">
+        <Row icon="globe" color="#3D8EF0" title={tr('Language')}>
+          <Choice
+            options={[
+              { value: 'es', label: 'Español' },
+              { value: 'en', label: 'English' },
+            ]}
+            value={prefs.language ?? getLanguage()}
+            onChange={(language) => setPrefs({ language: language as 'es' | 'en' })}
+          />
+        </Row>
         <Row icon="tag" color={c.accent} title="Colours" sub="Spain-inspired schemes, each with a dark mode.">
           <SchemePicker />
         </Row>

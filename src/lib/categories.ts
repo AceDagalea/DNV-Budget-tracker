@@ -31,6 +31,8 @@ export const SUGGESTIONS: Record<'oneOffs' | 'expenses' | 'incomes', Suggestion[
     { name: 'Internet', category: 'bills' },
     { name: 'Phones', category: 'bills' },
     { name: 'Cuota de autónomo', category: 'work', businessPercent: 100 },
+    { name: 'Gestoría', category: 'work', businessPercent: 100 },
+    { name: 'Phone and internet', category: 'bills', businessPercent: 50 },
     { name: 'Gym', category: 'health' },
   ],
   incomes: [
@@ -62,4 +64,17 @@ export function guessBusinessPercent(name: string): number | undefined {
   const n = name.toLowerCase();
   if (/aut[oó]nomo|\breta\b|cuota de aut|gestor[ií]a|\bgestor\b/.test(n)) return 100;
   return undefined;
+}
+
+/**
+ * Likely IVA rate on a business cost, as a starting point the user can change: 0 for things without
+ * IVA (the cuota, insurance and bank fees are exempt, art. 20 LIVA), 10% for restaurants and food
+ * service, 4% for books, 21% otherwise (art. 90 and 91 LIVA).
+ */
+export function guessIvaRate(name: string): number {
+  const n = name.toLowerCase();
+  if (/aut[oó]nomo|cuota|\breta\b|seguro|insurance|banco|bank|comisi[oó]n|alquiler de vivienda|tasa|impuesto|ibi\b/.test(n)) return 0;
+  if (/restaurant|men[uú] del d[ií]a|comida|lunch|dinner|cena|caf[eé]|hotel|taxi|transporte|train|renfe|bus|metro|agua\b|water/.test(n)) return 10;
+  if (/libro|book|peri[oó]dico|newspaper/.test(n)) return 4;
+  return 21;
 }

@@ -4,12 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
+import { tr } from '../../i18n';
+import { DEFAULT_BILLS } from '../../lib/onboarding';
 import { ListKind, budgetData, budgetRecord, history, partnerOn, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
 import { formatEuro, formatEuroShort } from '../../lib/money';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
 import { MonthButton, MonthMark, MonthSheet } from '../../ui/MonthGrid';
-import { Avatar, Card, OutlineButton, PrimaryButton, Ring, Screen, Seg, T } from '../../ui/kit';
+import { Avatar, Card, OutlineButton, Pill, PrimaryButton, Ring, Screen, Seg, T } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
 import { cardShadow, fonts, personColor, useTheme } from '../../ui/theme';
 
@@ -140,6 +142,32 @@ export default function Budget() {
             </T>
           )}
           <OutlineButton label={ADD_LABEL[tab]} onPress={() => openSheet({ kind: tab, month })} />
+          {tab === 'expenses' && (() => {
+            const missing = DEFAULT_BILLS.filter((b) => !record[tab].some((e) => e.name.toLowerCase() === tr(b.name).toLowerCase()));
+            if (!missing.length) return null;
+            return (
+              <View style={{ gap: 8 }}>
+                <T v="label" style={{ marginHorizontal: 2 }}>
+                  {tr('Usual bills')}
+                </T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {missing.map((b) => (
+                    <Pill
+                      key={b.name}
+                      label={`+ ${tr(b.name)}`}
+                      onPress={() =>
+                        openSheet({
+                          kind: 'expenses',
+                          month,
+                          template: { name: tr(b.name), category: b.category, deductiblePercent: b.businessPercent, ivaRate: b.businessPercent ? b.ivaRate : undefined },
+                        })
+                      }
+                    />
+                  ))}
+                </View>
+              </View>
+            );
+          })()}
           {s && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 2, marginTop: 4 }}>
               <T v="sub">Left to save in {monthLabel(month).split(' ')[0]}</T>

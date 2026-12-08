@@ -1,4 +1,5 @@
 // Amounts are stored as whole cents to avoid floating point errors.
+import { getLanguage } from '../i18n';
 
 export type Cents = number;
 
@@ -44,6 +45,7 @@ export function formatEuro(cents: Cents): string {
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const frac = (abs % 100).toString().padStart(2, '0');
+  if (getLanguage() === 'es') return `${sign}${whole.replace(/,/g, '.')},${frac} €`;
   return `${sign}€${whole}.${frac}`;
 }
 
@@ -51,9 +53,11 @@ export function formatEuro(cents: Cents): string {
 export function formatEuroShort(cents: Cents): string {
   const sign = cents < 0 ? '-' : '';
   const euros = Math.round(Math.abs(cents) / 100);
-  if (euros < 1000) return `${sign}€${euros}`;
+  const es = getLanguage() === 'es';
+  if (euros < 1000) return es ? `${sign}${euros} €` : `${sign}€${euros}`;
   const k = euros / 1000;
-  return `${sign}€${k < 10 ? k.toFixed(1).replace(/\.0$/, '') : Math.round(k)}k`;
+  const n = k < 10 ? k.toFixed(1).replace(/\.0$/, '') : String(Math.round(k));
+  return es ? `${sign}${n.replace('.', ',')}k €` : `${sign}€${n}k`;
 }
 
 /** Cents to a plain editable string, e.g. 4550 -> "45.50". */
