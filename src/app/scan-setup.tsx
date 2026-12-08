@@ -17,7 +17,8 @@ const FREE_MODES: { value: ScannerMode; label: string }[] = [
   { value: 'sample', label: 'Practice' },
 ];
 const AI_MODES: { value: ScannerMode; label: string }[] = [
-  { value: 'key', label: 'AI · my API key' },
+  // The maker's own API key on the phone: development builds only (see effectiveMode).
+  ...(__DEV__ ? [{ value: 'key' as ScannerMode, label: 'AI · my API key' }] : []),
   { value: 'server', label: 'AI · scanning server' },
 ];
 

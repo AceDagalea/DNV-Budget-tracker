@@ -1,3 +1,12 @@
 name = "dnv-receipt-scanner"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+
+# Each scan costs money, so cap scans per IP address: 10 a minute.
+# Cloudflare's rate limiting binding (free; period must be 10 or 60 seconds).
+# https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
+[[ratelimits]]
+name = "SCAN_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+

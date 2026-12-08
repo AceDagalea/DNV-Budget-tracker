@@ -28,9 +28,15 @@ export type ScannerMode = 'free' | 'sample' | 'key' | 'server';
 
 export const isAiMode = (mode: ScannerMode) => mode === 'key' || mode === 'server';
 
-/** The mode actually used: AI reading only counts when Premium is on. */
-export const effectiveMode = (config: ScannerConfig, premium: boolean): ScannerMode =>
-  isAiMode(config.mode) && !premium ? 'free' : config.mode;
+/**
+ * The mode actually used: AI reading only counts when Premium is on, and "My API key" (the
+ * maker's own Anthropic key on the phone) only works in development builds, never in a store build.
+ */
+export const effectiveMode = (config: ScannerConfig, premium: boolean, dev: boolean = __DEV__): ScannerMode => {
+  if (isAiMode(config.mode) && !premium) return 'free';
+  if (config.mode === 'key' && !dev) return 'free';
+  return config.mode;
+};
 
 /** A photo or file the person picked. */
 export type Picked = { uri: string; pdf: boolean; width: number };
@@ -46,9 +52,15 @@ export type ScannerConfig = {
 
 const KEY = 'dnv-budget.receipt-scanner';
 
+/**
+ * Keys only open while the phone is unlocked, and never leave this phone: not in iCloud Keychain,
+ * not in a device backup, not on a new phone restored from one.
+ */
+const SECURE_OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+
 export async function loadScannerConfig(): Promise<ScannerConfig> {
   try {
-    const raw = await SecureStore.getItemAsync(KEY);
+    const raw = await SecureStore.getItemAsync(KEY, SECURE_OPTIONS);
     if (raw) return { mode: 'free', ...JSON.parse(raw) };
   } catch {
     // fall through to the default
@@ -57,7 +69,7 @@ export async function loadScannerConfig(): Promise<ScannerConfig> {
 }
 
 export async function saveScannerConfig(config: ScannerConfig): Promise<void> {
-  await SecureStore.setItemAsync(KEY, JSON.stringify(config));
+  await SecureStore.setItemAsync(KEY, JSON.stringify(config), SECURE_OPTIONS);
 }
 
 /** Shrink the photo before sending: smaller uploads, fewer image tokens, same readability. */

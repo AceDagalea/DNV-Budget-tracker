@@ -14,6 +14,7 @@ import {
   ensureMonth,
   monthKey,
   parseStored,
+  storedIsReadable,
   removeItem,
   upsertItem,
 } from '../lib/budget';
@@ -22,6 +23,8 @@ import { TaxSettings, defaultTaxSettings } from '../lib/tax/tracker';
 // Data is stored on the device for now. Syncing between both phones comes in a later change;
 // everything goes through this context so the storage can be swapped without touching screens.
 const STORAGE_KEY = 'dnv-budget/v1';
+/** Where saved data that couldn't be read is kept, so starting fresh never destroys it. */
+const UNREADABLE_KEY = 'dnv-budget/v1.unreadable';
 
 type BudgetContextValue = {
   ready: boolean;
@@ -51,7 +54,9 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => {
+      .then(async (raw) => {
+        // If the saved data is damaged, keep a copy before the fresh start below overwrites it.
+        if (!storedIsReadable(raw)) await AsyncStorage.setItem(UNREADABLE_KEY, raw ?? '').catch(() => {});
         const parsed = parseStored(raw);
         // People who used the app before onboarding existed already have data: don't onboard them again.
         const hasData = Object.values(parsed.months).some((m) => m.incomes.length || m.expenses.length || m.oneOffs.length);
