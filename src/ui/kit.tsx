@@ -73,16 +73,6 @@ export function T({ v = 'body', color, style, maxScale, ...rest }: TextProps & {
   return <Text {...cap} {...rest} style={scaled} />;
 }
 
-/** The "cuenta" wordmark: lowercase, Manrope 700. */
-export function Wordmark({ size = 24, color }: { size?: number; color?: string }) {
-  const { c } = useTheme();
-  return (
-    <T accessibilityRole="header" accessibilityLabel="Cuenta" style={{ fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.2, letterSpacing: -size * 0.03, color: color ?? c.ink }}>
-      cuenta
-    </T>
-  );
-}
-
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   return <View style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: 20 }, cardShadow(c), style]}>{children}</View>;

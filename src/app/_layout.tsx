@@ -4,11 +4,12 @@ import {
   InstrumentSans_600SemiBold,
   InstrumentSans_700Bold,
 } from "@expo-google-fonts/instrument-sans";
-import { Manrope_700Bold } from "@expo-google-fonts/manrope";
+import { Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { View } from "react-native";
 
 import { AddSheetProvider } from "../features/AddSheet";
@@ -59,14 +60,21 @@ function Themed() {
   );
 }
 
+// Keep the Cuenta splash up until the fonts are ready, so text never flashes in the wrong font.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
   const [loaded] = useFonts({
     Manrope_700Bold,
+    Manrope_800ExtraBold,
     InstrumentSans_400Regular,
     InstrumentSans_500Medium,
     InstrumentSans_600SemiBold,
     InstrumentSans_700Bold,
   });
+  useEffect(() => {
+    if (loaded) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded]);
   if (!loaded) return null;
   return (
     <BudgetProvider>

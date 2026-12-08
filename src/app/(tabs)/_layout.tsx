@@ -7,7 +7,8 @@ import { useAddSheet } from '../../features/AddSheet';
 import { useBudget } from '../../state/BudgetContext';
 import { useSync } from '../../state/SyncContext';
 import { Icon } from '../../ui/Icon';
-import { NAV_HEIGHT, T, Wordmark } from '../../ui/kit';
+import { NAV_HEIGHT, T } from '../../ui/kit';
+import { Lockup } from '../../ui/Logo';
 import { SIDEBAR_WIDTH, useWide } from '../../ui/layout';
 import { fonts, useTheme } from '../../ui/theme';
 import { tr } from '../../i18n';
@@ -114,7 +115,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
   return (
     <View style={{ width: SIDEBAR_WIDTH, backgroundColor: c.bar, paddingVertical: 24, paddingHorizontal: 14, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, marginBottom: 18 }}>
-        <Wordmark size={28} color={c.onBar} />
+        <Lockup size={26} onDark />
       </View>
       <Pressable
         onPress={() => openSheet()}

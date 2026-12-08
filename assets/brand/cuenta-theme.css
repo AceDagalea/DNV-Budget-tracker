@@ -1,0 +1,75 @@
+/* Cuenta design tokens and base components (web / PWA / Capacitor)
+   Fonts: add to <head>
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+*/
+
+:root {
+  /* Colours */
+  --ink: #1B1F3B;            /* main text, nav bar, primary button */
+  --cobalt: #1F4FD1;         /* hero cards, selected state */
+  --saffron: #F2B233;        /* accent: + button, active nav, key CTA */
+  --teja: #C8462C;           /* icons, bills */
+  --teja-text: #B23E25;      /* small coloured text (passes AA on --cal) */
+  --cal: #F4EFE6;            /* app background */
+  --surface: #FFFFFF;        /* cards */
+  --border: #E2DBCD;
+  --divider: #ECE6DA;
+  --text-muted: #3C4060;
+  --on-cobalt-muted: #DCE4FB;
+  --selected-bg: #EEF2FD;
+  --nav-muted: #C9C6D6;
+
+  /* Type */
+  --font-display: 'Manrope', system-ui, sans-serif;
+  --font-ui: 'Instrument Sans', system-ui, sans-serif;
+  --text-scale: 1;           /* Settings > Text size: 1, 1.15, 1.3 */
+
+  /* Shape and spacing */
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --screen-pad: 20px;
+  --gap: 16px;
+  --tap-min: 48px;
+  --shadow-card: 0 1px 3px rgba(27, 31, 59, 0.06);
+}
+
+html { font-size: calc(16px * var(--text-scale)); }
+body { margin: 0; background: var(--cal); color: var(--ink); font-family: var(--font-ui); font-size: 1rem; line-height: 1.5; }
+
+/* Typography */
+.page-kicker { font-size: 0.875rem; font-weight: 600; color: var(--teja-text); }
+.page-title  { font-family: var(--font-display); font-size: 2.5rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.h2          { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.3; font-weight: 700; margin: 0; }
+.amount      { font-family: var(--font-display); font-size: 3rem; line-height: 1.1; font-weight: 700; }
+.muted       { color: var(--text-muted); font-size: 0.9375rem; }
+.num         { font-variant-numeric: tabular-nums; }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 20px; }
+.hero { background: var(--cobalt); color: #fff; border-radius: var(--radius-card); overflow: hidden; }
+.hero__body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 6px; }
+.hero__label { font-size: 0.875rem; font-weight: 600; color: var(--on-cobalt-muted); }
+
+/* Azulejo strip: put at the top of .hero only */
+.tile-strip {
+  height: 24px;
+  background-color: var(--cobalt);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect width='24' height='24' fill='%231F4FD1'/%3E%3Cg fill='%23F2B233'%3E%3Ccircle r='8.5'/%3E%3Ccircle cx='24' r='8.5'/%3E%3Ccircle cy='24' r='8.5'/%3E%3Ccircle cx='24' cy='24' r='8.5'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='4' fill='%23F4EFE6'/%3E%3C/svg%3E");
+}
+
+/* Buttons */
+.btn { min-height: var(--tap-min); padding: 0 20px; border-radius: var(--radius-control); font: 600 1rem var(--font-ui); border: 0; cursor: pointer; }
+.btn--primary { background: var(--ink); color: #fff; }
+.btn--accent  { background: var(--saffron); color: var(--ink); font-weight: 700; }
+.btn--quiet   { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
+
+/* Choice options (radio cards and pills) */
+.option { display: flex; align-items: center; gap: 12px; min-height: var(--tap-min); padding: 12px 14px; border: 2px solid var(--border); border-radius: var(--radius-control); background: var(--surface); text-align: left; font-family: var(--font-ui); color: var(--ink); }
+.option[aria-checked="true"], .option[aria-pressed="true"] { border-color: var(--cobalt); background: var(--selected-bg); font-weight: 700; }
+
+/* Bottom nav: leave room so content never hides behind it */
+.screen { padding: 20px var(--screen-pad) calc(100px + env(safe-area-inset-bottom)); }
+.bottom-nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); height: 68px; background: var(--ink); border-radius: 22px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
+.bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--nav-muted); font-size: 0.75rem; font-weight: 600; text-decoration: none; }
+.bottom-nav a[aria-current="page"] { color: var(--saffron); font-weight: 700; }
+.fab { width: 56px; height: 56px; margin: -28px auto 0; border-radius: 18px; background: var(--saffron); border: 3px solid var(--cal); display: grid; place-items: center; }

@@ -5,14 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.dnvbudget.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0F3D37",
+        "backgroundColor": "#1B1F3B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -21,7 +21,11 @@
       "package": "com.dnvbudget.app"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Cuenta",
+      "shortName": "Cuenta",
+      "themeColor": "#1B1F3B",
+      "backgroundColor": "#F4EFE6"
     },
     "plugins": [
       "expo-router",
@@ -44,6 +48,15 @@
       [
         "expo-notifications",
         {}
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#F4EFE6"
+        }
       ]
     ],
     "scheme": "dnvbudget"

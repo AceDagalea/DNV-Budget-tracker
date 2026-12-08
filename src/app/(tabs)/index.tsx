@@ -15,7 +15,8 @@ import { useBudget } from '../../state/BudgetContext';
 import { usePrivacy } from '../../state/privacy';
 import { Icon } from '../../ui/Icon';
 import { useWide } from '../../ui/layout';
-import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox, Wordmark } from '../../ui/kit';
+import { Avatar, Card, Hero, IconButton, OutlineButton, PillLight, Ring, Screen, SectionHead, T, pressedStyle, softBox } from '../../ui/kit';
+import { Lockup } from '../../ui/Logo';
 import { cardShadow, fonts, personColor, taxText, useTheme } from '../../ui/theme';
 
 export default function Home() {
@@ -57,7 +58,7 @@ export default function Home() {
           <T v="title">Home</T>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Wordmark size={26} />
+            <Lockup size={26} />
           </View>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

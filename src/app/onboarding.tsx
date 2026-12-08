@@ -11,7 +11,8 @@ import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { Field, TextField } from '../ui/fields';
 import { useSync } from '../state/SyncContext';
-import { Chip, Hero, OutlineButton, PrimaryButton, Ring, T, ToggleRow, Wordmark } from '../ui/kit';
+import { Chip, Hero, OutlineButton, PrimaryButton, Ring, T, ToggleRow } from '../ui/kit';
+import { Lockup } from '../ui/Logo';
 import { cardShadow, useTheme } from '../ui/theme';
 
 
@@ -112,7 +113,7 @@ export default function Onboarding() {
         {step === 0 && (
           <>
             <View style={{ alignItems: 'center', marginVertical: 14 }}>
-              <Wordmark size={48} />
+              <Lockup size={44} />
             </View>
             <Hero>
               <T v="label" color={c.onPineMuted}>
