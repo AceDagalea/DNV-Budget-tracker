@@ -6,6 +6,7 @@ import { monthLabel, monthShort } from '../lib/budget';
 import { Icon } from './Icon';
 import { Pill, T } from './kit';
 import { cardShadow, fonts, useTheme } from './theme';
+import { tr } from '../i18n';
 
 /** A small note shown under a month in the grid, e.g. what was saved. */
 export type MonthMark = { text: string; color?: string };
@@ -111,7 +112,7 @@ export function YearMonthGrid({
                     </T>
                   ) : now ? (
                     <T style={{ fontFamily: fonts.bodyBold, fontSize: 11 }} color={on ? '#fff' : c.accent}>
-                      Now
+                      {tr('Now')}
                     </T>
                   ) : null}
                 </Pressable>
@@ -123,7 +124,7 @@ export function YearMonthGrid({
 
       {yearOf(selected) !== year || selected !== currentMonth ? (
         <View style={{ alignItems: 'center' }}>
-          <Pill label="Back to this month" onPress={() => onPick(currentMonth)} />
+          <Pill label={tr('Back to this month')} onPress={() => onPick(currentMonth)} />
         </View>
       ) : null}
     </View>
@@ -147,7 +148,7 @@ export function MonthSheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel={tr('Close')} />
       <View
         style={{
           backgroundColor: c.page,
@@ -164,7 +165,7 @@ export function MonthSheet({
           <T v="title" style={{ fontSize: 24 }}>
             {title}
           </T>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Close')}>
             <Icon name="close" color={c.muted} size={22} />
           </Pressable>
         </View>

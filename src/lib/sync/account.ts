@@ -5,6 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getRandomValues } from 'expo-crypto';
 
+import { tr } from '../../i18n';
 import type { BudgetData } from '../budget';
 import {
   fromB64, inviteLookup, newDataKey, newInviteCode, normalizeInviteCode, randomBytes, setRandom, toB64, unwrapKey, wrapKey,
@@ -32,8 +33,8 @@ const DATA_KEY = 'data-key';
 export const MIN_PASSWORD = 10;
 
 export function passwordProblem(pw: string): string | null {
-  if (pw.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters. A short sentence works well.`;
-  if (/^(.)\1+$/.test(pw) || /^(0123456789|1234567890|password|contraseña)/i.test(pw)) return 'That one is too easy to guess.';
+  if (pw.length < MIN_PASSWORD) return tr('Use at least {n} characters. A short sentence works well.', { n: MIN_PASSWORD });
+  if (/^(.)\1+$/.test(pw) || /^(0123456789|1234567890|password|contraseña)/i.test(pw)) return tr('That one is too easy to guess.');
   return null;
 }
 
@@ -58,7 +59,7 @@ export class SyncAccount {
   }
 
   private need(): SupabaseClient {
-    if (!this.client) throw new Error('Sync isn’t set up in this build of the app.');
+    if (!this.client) throw new Error(tr('Sync isn’t set up in this build of the app.'));
     return this.client;
   }
 
@@ -154,7 +155,7 @@ export class SyncAccount {
     if (this.status.kind !== 'locked') return false;
     const household = this.status.household;
     const slot = await client.myKeySlot(household);
-    if (!slot) throw new Error('No key found for this account. Ask your partner for a new invite.');
+    if (!slot) throw new Error(tr('No key found for this account. Ask your partner for a new invite.'));
     await yieldToUi();
     const key = unwrapKey(slot, password);
     if (!key) return false;
@@ -171,7 +172,7 @@ export class SyncAccount {
     const invite = await client.acceptInvite(inviteLookup(code));
     await yieldToUi();
     const key = unwrapKey(invite.wrapped, normalizeInviteCode(code));
-    if (!key) throw new Error('That invite code doesn’t match. Check it and try again.');
+    if (!key) throw new Error(tr('That invite code doesn’t match. Check it and try again.'));
     await client.setKeySlot(invite.household_id, wrapKey(key, password));
     await this.keep(invite.household_id, key);
     return (this.status = { kind: 'ready', email: client.session!.email, household: invite.household_id, role: 'member' });
@@ -180,7 +181,7 @@ export class SyncAccount {
   /** Make a one-time invite code for a partner (valid 7 days). */
   async invite(): Promise<string> {
     const client = this.need();
-    if (this.status.kind !== 'ready' || !this.dataKey) throw new Error('Unlock sync first.');
+    if (this.status.kind !== 'ready' || !this.dataKey) throw new Error(tr('Unlock sync first.'));
     const code = newInviteCode();
     await yieldToUi();
     await client.createInvite(this.status.household, inviteLookup(code), wrapKey(this.dataKey, normalizeInviteCode(code)));
@@ -190,7 +191,7 @@ export class SyncAccount {
   async changePassword(password: string): Promise<void> {
     const problem = passwordProblem(password);
     if (problem) throw new Error(problem);
-    if (this.status.kind !== 'ready' || !this.dataKey) throw new Error('Unlock sync first.');
+    if (this.status.kind !== 'ready' || !this.dataKey) throw new Error(tr('Unlock sync first.'));
     await yieldToUi();
     await this.need().setKeySlot(this.status.household, wrapKey(this.dataKey, password));
   }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 
+import { tr } from '../i18n';
 import { Cents, centsToInput, parseAmount } from '../lib/money';
 import { Pill, T } from './kit';
 import { fonts, useTheme } from './theme';
@@ -19,7 +20,7 @@ export function Choice<K extends string>({
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map((o) => (
-        <Pill key={o.value} label={o.label} on={o.value === value} onPress={() => onChange(o.value)} />
+        <Pill key={o.value} label={tr(o.label)} on={o.value === value} onPress={() => onChange(o.value)} />
       ))}
     </View>
   );
@@ -129,7 +130,45 @@ export function AmountField({
       />
       {error && (
         <T v="sub" color={c.danger} style={{ marginTop: 4 }}>
-          Enter an amount like 1200 or 1.200,50
+          {tr('Enter an amount like 1200 or 1.200,50')}
+        </T>
+      )}
+    </View>
+  );
+}
+
+/** "YYYY-MM-DD" ↔ "DD/MM/YYYY" text. Returns null for an invalid date. */
+export function parseDayInput(text: string): string | null {
+  const m = text.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+export const dayToInput = (iso?: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+
+/** Date typed as DD/MM/YYYY, saved when you leave the field. */
+export function DateField({ value, onChange, label, optional }: { value?: string; onChange: (iso: string | undefined) => void; label: string; optional?: boolean }) {
+  const { c } = useTheme();
+  const [text, setText] = useState(dayToInput(value));
+  const [error, setError] = useState(false);
+  useEffect(() => setText(dayToInput(value)), [value]);
+  const commit = () => {
+    if (!text.trim() && optional) {
+      setError(false);
+      return onChange(undefined);
+    }
+    const iso = parseDayInput(text);
+    setError(iso === null);
+    if (iso) onChange(iso);
+  };
+  return (
+    <View>
+      <TextField value={text} onChangeText={setText} onBlur={commit} placeholder={tr('DD/MM/AAAA')} label={label} error={error} plain />
+      {error && (
+        <T v="sub" color={c.danger} style={{ marginTop: 4 }}>
+          {tr('Enter a date like 08/12/2026')}
         </T>
       )}
     </View>

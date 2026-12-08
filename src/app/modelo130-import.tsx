@@ -17,6 +17,7 @@ import { Choice } from '../ui/fields';
 import { Card, Chip, IconButton, OutlineButton, PrimaryButton, Screen, T, softBox } from '../ui/kit';
 import { useToast } from '../ui/Toast';
 import { cardShadow, fonts, taxText, useTheme } from '../ui/theme';
+import { tr } from '../i18n';
 
 type Step = { at: 'start' } | { at: 'scanning' } | { at: 'error'; message: string } | { at: 'review' };
 
@@ -107,12 +108,12 @@ export default function Modelo130Import() {
     // Box 06 is retenciones from 1 January; keep the larger of what's set and what was filed.
     setTax({ filed, retenciones: Math.max(tax.retenciones, parsed['06']) });
     router.back();
-    toast(`Q${q} ${SUPPORTED_YEAR} Modelo 130 saved`);
+    toast(tr('Q{q} {year} Modelo 130 saved', { q, year: SUPPORTED_YEAR }));
   };
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <IconButton icon="chevronLeft" label="Back" onPress={() => router.back()} />
+      <IconButton icon="chevronLeft" label={tr('Back')} onPress={() => router.back()} />
       <T v="title" style={{ flex: 1 }} numberOfLines={1} adjustsFontSizeToFit>
         Import Modelo 130
       </T>
@@ -128,13 +129,13 @@ export default function Modelo130Import() {
         {step.at === 'scanning' ? (
           <Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
             <ActivityIndicator color={c.accent} />
-            <T v="bold">Reading the form…</T>
+            <T v="bold">{tr('Reading the form…')}</T>
             <T v="sub">{mode === 'free' ? 'This takes a second or two.' : 'This takes about 10 to 20 seconds.'}</T>
           </Card>
         ) : (
           <>
             <Card style={{ gap: 8 }}>
-              <T v="h3">Started using the app mid-year?</T>
+              <T v="h3">{tr('Started using the app mid-year?')}</T>
               <T v="sub">
                 Upload the Modelo 130 forms you already filed this year. The app takes your income and expenses so far from the
                 latest one, so you don&apos;t need to add the earlier months by hand. Budgeting can start from today.
@@ -156,16 +157,16 @@ export default function Modelo130Import() {
 
             {config?.mode === 'sample' && (
               <Pressable onPress={() => router.push('/scan-setup')} style={softBox(c, c.taxSoft)} accessibilityRole="button">
-                <T v="bold">Practice mode</T>
-                <T v="sub">Any file shows a sample Q2 form. Tap to change how scans are read.</T>
+                <T v="bold">{tr('Practice mode')}</T>
+                <T v="sub">{tr('Any file shows a sample Q2 form. Tap to change how scans are read.')}</T>
               </Pressable>
             )}
 
-            <BigButton icon="tabTax" label="Choose the PDF" onPress={pickPdf} />
-            {!noOcr && <BigButton icon="camera" label="Take a photo" onPress={() => pickPhoto('camera')} />}
-            {!noOcr && <BigButton icon="image" label="Choose from photos" onPress={() => pickPhoto('library')} />}
-            {noOcr && <T v="sub">Photos of the form need the test build of the app or AI reading. PDFs work here.</T>}
-            {mode === 'sample' && <OutlineButton label="Try the sample form" onPress={() => run(async () => null)} />}
+            <BigButton icon="tabTax" label={tr('Choose the PDF')} onPress={pickPdf} />
+            {!noOcr && <BigButton icon="camera" label={tr('Take a photo')} onPress={() => pickPhoto('camera')} />}
+            {!noOcr && <BigButton icon="image" label={tr('Choose from photos')} onPress={() => pickPhoto('library')} />}
+            {noOcr && <T v="sub">{tr('Photos of the form need the test build of the app or AI reading. PDFs work here.')}</T>}
+            {mode === 'sample' && <OutlineButton label={tr('Try the sample form')} onPress={() => run(async () => null)} />}
           </>
         )}
       </Screen>
@@ -175,11 +176,11 @@ export default function Modelo130Import() {
   return (
     <Screen>
       {header}
-      {mode === 'sample' && <Chip label="Sample form: not read from your file" color={taxText(c)} bg={c.taxSoft} />}
+      {mode === 'sample' && <Chip label={tr('Sample form: not read from your file')} color={taxText(c)} bg={c.taxSoft} />}
 
       <Card style={{ gap: 12 }}>
         <View>
-          <T v="label">Result (box 19)</T>
+          <T v="label">{tr('Result (box 19)')}</T>
           <T v="big">{formatEuro(parsed['19'])}</T>
           <T v="sub">
             {year || 'Year not read'}
@@ -262,7 +263,7 @@ export default function Modelo130Import() {
         </T>
       )}
       <PrimaryButton label={quarter ? `Save as filed Q${quarter}` : 'Save'} onPress={save} />
-      <PrimaryButton ghost label="Import another" onPress={() => setStep({ at: 'start' })} />
+      <PrimaryButton ghost label={tr('Import another')} onPress={() => setStep({ at: 'start' })} />
     </Screen>
   );
 }

@@ -1,3 +1,4 @@
+import { getLanguage, monthName } from '../i18n';
 import type { Goal } from './goals';
 import type { BusinessProfile, Client, Invoice } from './invoices/types';
 import type { BillingRecord } from './invoices/verifactu';
@@ -101,6 +102,8 @@ export type Prefs = {
   reminders?: { on: boolean; daysBefore: number[]; hour: number };
   /** Ask for Face ID / fingerprint when the app opens. */
   lock?: boolean;
+  /** Privacy mode: show amounts as dots on this phone. */
+  hideAmounts?: boolean;
 };
 
 /** Whether the budget is shared with a partner: the setting if set, otherwise true once there are two incomes. */
@@ -154,6 +157,10 @@ export function monthShort(key: string): string {
 
 export function monthLabel(key: string): string {
   const [y, m] = key.split('-').map(Number);
+  if (getLanguage() === 'es') {
+    const name = monthName(m);
+    return `${name[0].toUpperCase()}${name.slice(1)} ${y}`;
+  }
   return `${MONTH_NAMES[m - 1]} ${y}`;
 }
 

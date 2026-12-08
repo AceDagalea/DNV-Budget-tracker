@@ -6,6 +6,7 @@
  * and Row Level Security on the server decides what each signed-in person can touch.
  * They come from EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY at build time.
  */
+import { tr } from '../../i18n';
 import type { WrappedKey } from './crypto';
 import type { PushRow, RemoteRow, SyncTransport } from './engine';
 
@@ -213,11 +214,11 @@ export class SupabaseClient {
 export function friendlyError(e: unknown): string {
   const err = e as ApiError;
   const m = String(err?.message ?? e);
-  if (/invite not valid/.test(m)) return 'That invite code isn’t valid any more. Ask for a new one (codes last 7 days and work once).';
-  if (/household full/.test(m)) return 'This budget already has two people in it.';
-  if (/otp_expired|expired|invalid.*token|Token has expired/i.test(m)) return 'That code is wrong or has expired. Ask for a new one.';
-  if (err?.status === 429 || /rate limit/i.test(m)) return 'Too many tries. Wait a minute and try again.';
-  if (/Network request failed|Failed to fetch|NetworkError/i.test(m)) return 'No connection. Your changes are safe on this device and will sync later.';
-  if (/Not signed in/.test(m)) return 'You’re signed out. Sign in again to keep syncing.';
+  if (/invite not valid/.test(m)) return tr('That invite code isn’t valid any more. Ask for a new one (codes last 7 days and work once).');
+  if (/household full/.test(m)) return tr('This budget already has two people in it.');
+  if (/otp_expired|expired|invalid.*token|Token has expired/i.test(m)) return tr('That code is wrong or has expired. Ask for a new one.');
+  if (err?.status === 429 || /rate limit/i.test(m)) return tr('Too many tries. Wait a minute and try again.');
+  if (/Network request failed|Failed to fetch|NetworkError/i.test(m)) return tr('No connection. Your changes are safe on this device and will sync later.');
+  if (/Not signed in/.test(m)) return tr('You’re signed out. Sign in again to keep syncing.');
   return m;
 }

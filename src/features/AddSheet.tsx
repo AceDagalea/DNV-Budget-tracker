@@ -6,8 +6,9 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, partnerOn, parsePercent, recentItems } from '../lib/budget';
-import { CATEGORIES, SUGGESTIONS, guessCategory } from '../lib/categories';
+import { CATEGORIES, SUGGESTIONS, guessCategory, guessIvaRate } from '../lib/categories';
 import { centsToKeypad, formatEuro, keypadDisplay, parseAmount } from '../lib/money';
+import { tr } from '../i18n';
 import { useBudget } from '../state/BudgetContext';
 import { Icon } from '../ui/Icon';
 import { MonthButton, YearMonthGrid } from '../ui/MonthGrid';
@@ -15,7 +16,8 @@ import { CategoryIcon, Chip, Pill, PrimaryButton, Seg, T, ToggleRow } from '../u
 import { useToast } from '../ui/Toast';
 import { cardShadow, fonts, personColor, useTheme } from '../ui/theme';
 
-type OpenArgs = { kind?: ListKind; month?: string; item?: LineItem };
+/** `template` pre-fills a new item (name, category, business share, IVA) without editing an existing one. */
+type OpenArgs = { kind?: ListKind; month?: string; item?: LineItem; template?: Partial<LineItem> };
 const SheetContext = createContext<(args?: OpenArgs) => void>(() => {});
 /** Open the Add sheet: blank for a new item, or filled in to edit one. */
 export const useAddSheet = () => useContext(SheetContext);
@@ -63,19 +65,21 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
   const sourceMonth = args.month ?? currentMonth;
   const [month, setMonth] = useState(sourceMonth);
   const editing = args.item;
+  const tpl = editing ?? args.template;
   const originalKind: ListKind = args.kind ?? 'oneOffs';
 
   const [kind, setKind] = useState<ListKind>(originalKind);
   const [amount, setAmount] = useState(editing ? centsToKeypad(editing.amount) : '');
-  const [name, setName] = useState(editing?.name ?? '');
-  const [category, setCategory] = useState<string | undefined>(editing?.category);
+  const [name, setName] = useState(tpl?.name ?? '');
+  const [category, setCategory] = useState<string | undefined>(tpl?.category);
   const [paidFrom, setPaidFrom] = useState<string | undefined>(
     editing ? editing.paidFrom : originalKind === 'oneOffs' ? prefs.me : undefined,
   );
-  const [business, setBusiness] = useState<number | null>(editing?.deductiblePercent ?? null);
+  const [business, setBusiness] = useState<number | null>(tpl?.deductiblePercent ?? null);
   const [customPct, setCustomPct] = useState(
     editing?.deductiblePercent && ![100, 50, 30].includes(editing.deductiblePercent) ? String(editing.deductiblePercent) : '',
   );
+  const [ivaRate, setIvaRate] = useState<number | undefined>(tpl?.ivaRate);
   const [shake, setShake] = useState<string | null>(null);
 
   const record = data.months[month];
@@ -84,7 +88,8 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     (record?.incomes ?? []).forEach((i) => !names.includes(i.name) && names.push(i.name));
     return names;
   }, [record]);
-  const showBusiness = kind !== 'incomes' && (!!tax.autonomoIncome || !!editing?.deductiblePercent);
+  const showBusiness = kind !== 'incomes' && (!!tax.autonomoIncome || tax.incomeFrom === 'invoices' || !!editing?.deductiblePercent);
+  const showIva = showBusiness && (tax.ivaRegime ?? 'general') === 'general';
 
   const suggestions = useMemo(() => {
     const recent = recentItems(data, kind, 6).map((i) => ({
@@ -134,6 +139,8 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     if (kind !== 'incomes') {
       if (paidFrom && people.includes(paidFrom)) item.paidFrom = paidFrom;
       if (pct) item.deductiblePercent = pct;
+      if (pct && showIva) item.ivaRate = ivaRate ?? guessIvaRate(finalName);
+      else if (editing?.ivaRate !== undefined) item.ivaRate = editing.ivaRate;
       if (kind === 'oneOffs') item.date = dateIn(month, editing?.date, currentMonth);
     }
     const before = data;
@@ -143,8 +150,8 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     saveItem(month, kind, item);
     tap('success');
     onClose();
-    const where = month !== currentMonth ? ` to ${monthLabel(month)}` : '';
-    toast(`${editing ? 'Saved' : 'Added'} ${finalName} · ${formatEuro(cents)}${where}`, () => replaceData(before));
+    const where = month !== currentMonth ? ' ' + tr('to {m}', { m: monthLabel(month) }) : '';
+    toast(tr(editing ? 'Saved {name} · {x}' : 'Added {name} · {x}', { name: finalName, x: formatEuro(cents) }) + where, () => replaceData(before));
   };
 
   const remove = () => {
@@ -152,12 +159,12 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     const before = data;
     deleteItem(sourceMonth, originalKind, editing.id);
     onClose();
-    toast(`Deleted ${editing.name}`, () => replaceData(before));
+    toast(tr('Deleted {name}', { name: editing.name }), () => replaceData(before));
   };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,14,22,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,14,22,0.45)' }} onPress={onClose} accessibilityLabel={tr('Close')} />
       <View
         style={{
           backgroundColor: c.page,
@@ -178,12 +185,12 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
             }}
           />
           <Seg
-            options={(['oneOffs', 'expenses', 'incomes'] as ListKind[]).map((k) => ({ key: k, label: KIND_LABEL[k] }))}
+            options={(['oneOffs', 'expenses', 'incomes'] as ListKind[]).map((k) => ({ key: k, label: tr(KIND_LABEL[k]) }))}
             value={kind}
             onChange={setKind}
           />
           <T v="sub" style={{ textAlign: 'center' }}>
-            {KIND_HINT[kind]}
+            {tr(KIND_HINT[kind])}
             {month !== currentMonth ? ` · ${month}` : ''}
           </T>
 
@@ -205,15 +212,15 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                 cardShadow(c),
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Scan a receipt"
+              accessibilityLabel={tr('Scan a receipt')}
             >
               <Icon name="camera" color={c.accent} size={20} />
               <View style={{ flex: 1 }}>
                 <T v="bold" style={{ fontSize: 14 }}>
-                  Scan a receipt
+                  {tr('Scan a receipt')}
                 </T>
                 <T v="sub" style={{ fontSize: 12 }}>
-                  Fills in the shop, date, total and every line
+                  {tr('Fills in the shop, date, total and every line')}
                 </T>
               </View>
               <Icon name="chevronRight" color={c.muted} size={16} />
@@ -246,7 +253,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
           </View>
           {shake === 'Enter an amount' && (
             <T v="sub" color={c.danger} style={{ textAlign: 'center', marginTop: -8 }}>
-              Enter an amount
+              {tr('Enter an amount')}
             </T>
           )}
 
@@ -343,7 +350,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
           {kind !== 'incomes' && (
             <>
               <View style={{ gap: 6 }}>
-                <T v="label">Category</T>
+                <T v="label">{tr('Category')}</T>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
                   {CATEGORIES.map((cat) => {
                     const on = (category ?? (name ? guessCategory(name) : undefined)) === cat.id;
@@ -358,7 +365,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                         }}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
-                        accessibilityLabel={cat.label}
+                        accessibilityLabel={tr(cat.label)}
                       >
                         <View
                           style={{
@@ -370,7 +377,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                           <CategoryIcon id={cat.id} size={42} />
                         </View>
                         <T v="bold" style={{ fontSize: 11 }} color={on ? c.ink : c.muted}>
-                          {cat.label}
+                          {tr(cat.label)}
                         </T>
                       </Pressable>
                     );
@@ -380,9 +387,9 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
 
               {people.length > 0 && partnerOn(prefs, record) && (
                 <View style={{ gap: 6 }}>
-                  <T v="label">Paid by</T>
+                  <T v="label">{tr('Paid by')}</T>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    <Pill label="Shared" on={!paidFrom} onPress={() => setPaidFrom(undefined)} />
+                    <Pill label={tr('Shared')} on={!paidFrom} onPress={() => setPaidFrom(undefined)} />
                     {people.map((p, i) => (
                       <Pill key={p} label={p} on={paidFrom === p} color={personColor(c, i).solid} onPress={() => setPaidFrom(p)} />
                     ))}
@@ -396,11 +403,24 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
               {showBusiness && (
                 <>
                   <ToggleRow
-                    title="Business expense"
+                    title={tr('Business expense')}
                     sub={`Counts towards ${tax.autonomoIncome ?? 'your'}'s Modelo 130`}
                     value={business !== null}
-                    onChange={(v) => setBusiness(v ? 100 : null)}
+                    onChange={(v) => {
+                      setBusiness(v ? 100 : null);
+                      if (v && ivaRate === undefined) setIvaRate(guessIvaRate(name));
+                    }}
                   />
+                  {business !== null && showIva && (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                      <T v="sub" style={{ marginRight: 2 }}>
+                        {tr('IVA on the receipt')}
+                      </T>
+                      {[21, 10, 4, 0].map((r) => (
+                        <Pill key={r} label={`${r}%`} on={(ivaRate ?? guessIvaRate(name)) === r} onPress={() => setIvaRate(r)} />
+                      ))}
+                    </View>
+                  )}
                   {business !== null && (
                     <View
                       style={{
@@ -413,7 +433,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                       {[100, 50, 30].map((p) => (
                         <Pill key={p} label={`${p}%`} on={business === p} onPress={() => setBusiness(p)} />
                       ))}
-                      <Pill label="Custom" on={business === -1} onPress={() => setBusiness(-1)} />
+                      <Pill label={tr('Custom')} on={business === -1} onPress={() => setBusiness(-1)} />
                       {business === -1 && (
                         <TextInput
                           value={customPct}
@@ -430,7 +450,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                             fontFamily: fonts.bodyBold,
                             color: c.ink,
                           }}
-                          accessibilityLabel="Custom business percentage"
+                          accessibilityLabel={tr('Custom business percentage')}
                         />
                       )}
                     </View>
@@ -446,15 +466,15 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
             </T>
           )}
           <MonthPicker month={month} currentMonth={currentMonth} onChange={setMonth} />
-          <PrimaryButton label="Save" onPress={save} />
+          <PrimaryButton label={tr('Save')} onPress={save} />
           {editing ? (
             <Pressable onPress={remove} style={{ padding: 10, alignItems: 'center' }} accessibilityRole="button">
               <T v="bold" color={c.danger}>
-                Delete
+                {tr('Delete')}
               </T>
             </Pressable>
           ) : (
-            <PrimaryButton ghost label="Cancel" onPress={onClose} />
+            <PrimaryButton ghost label={tr('Cancel')} onPress={onClose} />
           )}
         </ScrollView>
       </View>
@@ -498,7 +518,7 @@ function MonthPicker({ month, currentMonth, onChange }: { month: string; current
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 8 }}>
-      <T v="label">Month</T>
+      <T v="label">{tr('Month')}</T>
       <MonthButton month={month} onPress={() => setOpen((o) => !o)} />
       {open && (
         <YearMonthGrid

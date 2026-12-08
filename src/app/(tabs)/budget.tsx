@@ -4,12 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
+import { tr } from '../../i18n';
+import { DEFAULT_BILLS } from '../../lib/onboarding';
 import { ListKind, budgetData, budgetRecord, history, partnerOn, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
 import { formatEuro, formatEuroShort } from '../../lib/money';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
 import { MonthButton, MonthMark, MonthSheet } from '../../ui/MonthGrid';
-import { Avatar, Card, OutlineButton, PrimaryButton, Ring, Screen, Seg, T } from '../../ui/kit';
+import { Avatar, Card, OutlineButton, Pill, PrimaryButton, Ring, Screen, Seg, T } from '../../ui/kit';
 import { useToast } from '../../ui/Toast';
 import { cardShadow, fonts, personColor, useTheme } from '../../ui/theme';
 
@@ -54,7 +56,7 @@ export default function Budget() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T v="title">Budget</T>
+        <T v="title">{tr('Budget')}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <MonthButton compact month={month} onPress={() => setPickerOpen(true)} />
           <Pressable
@@ -62,7 +64,7 @@ export default function Budget() {
             hitSlop={6}
             style={[{ backgroundColor: c.card, borderRadius: 99, padding: 9 }, cardShadow(c)]}
             accessibilityRole="button"
-            accessibilityLabel="History of all months"
+            accessibilityLabel={tr('History of all months')}
           >
             <Icon name="history" color={c.ink} size={16} />
           </Pressable>
@@ -77,8 +79,8 @@ export default function Budget() {
           </T>
           {!future && (
             <>
-              <PrimaryButton label="Copy incomes and bills" onPress={() => addMonth(month, 'copy')} />
-              <PrimaryButton ghost label="Start empty" onPress={() => addMonth(month, 'empty')} />
+              <PrimaryButton label={tr('Copy incomes and bills')} onPress={() => addMonth(month, 'copy')} />
+              <PrimaryButton ghost label={tr('Start empty')} onPress={() => addMonth(month, 'empty')} />
             </>
           )}
         </Card>
@@ -88,13 +90,13 @@ export default function Budget() {
           <View
             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 4, marginHorizontal: 2 }}
           >
-            <T v="label">Total</T>
+            <T v="label">{tr('Total')}</T>
             <T v="amount" style={{ fontSize: 20 }}>
               {formatEuro(sum(record[tab]))}
             </T>
           </View>
           <T v="sub" style={{ marginHorizontal: 2 }}>
-            {HINT[tab]}
+            {tr(HINT[tab])}
           </T>
           {list.length > 0 && (
             <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
@@ -136,13 +138,39 @@ export default function Budget() {
           )}
           {list.length > 0 && (
             <T v="sub" style={{ textAlign: 'center' }}>
-              Tap an item to edit or delete it
+              {tr('Tap an item to edit or delete it')}
             </T>
           )}
-          <OutlineButton label={ADD_LABEL[tab]} onPress={() => openSheet({ kind: tab, month })} />
+          <OutlineButton label={tr(ADD_LABEL[tab])} onPress={() => openSheet({ kind: tab, month })} />
+          {tab === 'expenses' && (() => {
+            const missing = DEFAULT_BILLS.filter((b) => !record[tab].some((e) => e.name.toLowerCase() === tr(b.name).toLowerCase()));
+            if (!missing.length) return null;
+            return (
+              <View style={{ gap: 8 }}>
+                <T v="label" style={{ marginHorizontal: 2 }}>
+                  {tr('Usual bills')}
+                </T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {missing.map((b) => (
+                    <Pill
+                      key={b.name}
+                      label={`+ ${tr(b.name)}`}
+                      onPress={() =>
+                        openSheet({
+                          kind: 'expenses',
+                          month,
+                          template: { name: tr(b.name), category: b.category, deductiblePercent: b.businessPercent, ivaRate: b.businessPercent ? b.ivaRate : undefined },
+                        })
+                      }
+                    />
+                  ))}
+                </View>
+              </View>
+            );
+          })()}
           {s && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 2, marginTop: 4 }}>
-              <T v="sub">Left to save in {monthLabel(month).split(' ')[0]}</T>
+              <T v="sub">{tr('Left to save in {m}', { m: monthLabel(month).split(' ')[0] })}</T>
               <T v="bold" color={s.leftover < 0 ? c.danger : c.save}>
                 {formatEuro(s.leftover)}
               </T>
@@ -163,7 +191,7 @@ export default function Budget() {
         onClose={() => setPickerOpen(false)}
         footer={
           <T v="sub" style={{ textAlign: 'center', fontSize: 12 }}>
-            Amounts show what was left to save that month.
+            {tr('Amounts show what was left to save that month.')}
           </T>
         }
       />
@@ -205,13 +233,13 @@ function HistorySheet({
   const remove = (m: string) => {
     const before = data;
     deleteMonth(m);
-    toast(m === currentMonth ? `${monthLabel(m)} cleared` : `${monthLabel(m)} deleted`, () => replaceData(before));
+    toast(tr(m === currentMonth ? '{m} cleared' : '{m} deleted', { m: monthLabel(m) }), () => replaceData(before));
     if (m === selected) onPick(currentMonth);
   };
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,20,18,0.45)' }} onPress={onClose} accessibilityLabel={tr('Close')} />
       <View
         style={{
           maxHeight: '82%',
@@ -226,20 +254,20 @@ function HistorySheet({
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <T v="title" style={{ fontSize: 24 }}>
-              History
+              {tr('History')}
             </T>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr('Close')}>
               <Icon name="close" color={c.muted} size={22} />
             </Pressable>
           </View>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1 }}>
-              <T v="label">Saved in total</T>
+              <T v="label">{tr('Saved in total')}</T>
               <T style={{ fontFamily: fonts.display, fontSize: 26, letterSpacing: -0.6 }} color={total < 0 ? c.danger : c.save}>
                 {formatEuro(total)}
               </T>
               <T v="sub">
-                Over {rows.length} month{rows.length === 1 ? '' : 's'}
+                {tr(rows.length === 1 ? 'Over 1 month' : 'Over {n} months', { n: rows.length })}
               </T>
             </View>
             <Ring size={56} track={c.line} parts={[[Math.max(total, 0), c.save]]} />
@@ -279,7 +307,7 @@ function HistorySheet({
                       />
                     </View>
                     <T v="sub" style={{ fontSize: 12 }}>
-                      In {formatEuro(r.income)} · bills {formatEuro(r.expenses)} · spending {formatEuro(r.oneOff)}
+                      {tr('In {i} · bills {b} · spending {s}', { i: formatEuro(r.income), b: formatEuro(r.expenses), s: formatEuro(r.oneOff) })}
                     </T>
                   </Pressable>
                   <Pressable
@@ -297,7 +325,7 @@ function HistorySheet({
           </Card>
           <OutlineButton label={`+ Add ${monthLabel(shiftMonth(earliest, -1))}`} onPress={() => onPick(shiftMonth(earliest, -1))} />
           <T v="sub" style={{ textAlign: 'center' }}>
-            To go further back, tap the month at the top and pick any year.
+            {tr('To go further back, tap the month at the top and pick any year.')}
           </T>
         </ScrollView>
       </View>

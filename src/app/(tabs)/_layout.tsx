@@ -10,6 +10,7 @@ import { Icon, LogoMark } from '../../ui/Icon';
 import { T } from '../../ui/kit';
 import { SIDEBAR_WIDTH, useWide } from '../../ui/layout';
 import { fonts, useTheme } from '../../ui/theme';
+import { tr } from '../../i18n';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -64,7 +65,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
                   elevation: 6,
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Add"
+                accessibilityLabel={tr('Add')}
               >
                 <Icon name="plus" color="#fff" size={26} strokeWidth={2.6} />
               </Pressable>
@@ -80,10 +81,10 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
             style={{ flex: 1, alignItems: 'center', gap: 3 }}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={meta.label}
+            accessibilityLabel={tr(meta.label)}
           >
             <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={23} />
-            <T style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: focused ? c.onBar : c.onBarMuted }}>{meta.label}</T>
+            <T style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
           </Pressable>
         );
       })}
@@ -97,11 +98,11 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
   const openSheet = useAddSheet();
   const sync = useSync();
   const syncText = {
-    unconfigured: 'Only on this device',
-    signedOut: 'Sign in to sync',
-    noHousehold: 'Finish sync setup',
-    locked: 'Unlock to sync',
-    ready: sync.error ? 'Not synced' : sync.syncing ? 'Syncing…' : 'Synced',
+    unconfigured: tr('Only on this device'),
+    signedOut: tr('Sign in to sync'),
+    noHousehold: tr('Finish sync setup'),
+    locked: tr('Unlock to sync'),
+    ready: tr(sync.error ? 'Not synced' : sync.syncing ? 'Syncing…' : 'Synced'),
   }[sync.status.kind];
   const syncOk = sync.status.kind === 'ready' && !sync.error;
   return (
@@ -127,7 +128,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
         accessibilityLabel="Add"
       >
         <Icon name="plus" color="#fff" size={20} strokeWidth={2.6} />
-        <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: '#fff' }}>Add</T>
+        <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: '#fff' }}>{tr('Add')}</T>
       </Pressable>
       {state.routes.map((route, index) => {
         const meta = TABS[route.name];
@@ -152,7 +153,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
             accessibilityLabel={meta.label}
           >
             <Icon name={meta.icon} color={focused ? c.accent : c.onBarMuted} size={21} />
-            <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: focused ? c.onBar : c.onBarMuted }}>{meta.label}</T>
+            <T style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: focused ? c.onBar : c.onBarMuted }}>{tr(meta.label)}</T>
           </Pressable>
         );
       })}
@@ -161,7 +162,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
         onPress={() => router.push('/account')}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: c.onBar + '0D' }}
         accessibilityRole="button"
-        accessibilityLabel={`Account and sync: ${syncText}`}
+        accessibilityLabel={`${tr('Account & sync')}: ${syncText}`}
       >
         <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: syncOk ? c.save : c.onBarMuted }} />
         <T style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: c.onBar, flex: 1 }}>{syncText}</T>
