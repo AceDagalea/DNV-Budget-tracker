@@ -9,7 +9,9 @@ import { getLanguage, tr } from '../../i18n';
 import { Prefs, emptyMonth, partnerOn } from '../../lib/budget';
 import { DEFAULT_REMINDERS, askPermission } from '../../lib/notify';
 import { isPremium } from '../../lib/premium';
+import { allDataSheets } from '../../lib/reports/dataExport';
 import { ScannerMode, loadScannerConfig } from '../../lib/scan/scanner';
+import { shareXlsx } from '../../lib/share';
 import { useBudget } from '../../state/BudgetContext';
 import { useSync } from '../../state/SyncContext';
 import { Icon } from '../../ui/Icon';
@@ -62,6 +64,10 @@ export default function Settings() {
 
   const exportData = () => {
     Share.share({ title: 'Cuenta backup', message: JSON.stringify(data, null, 2) }).catch(() => {});
+  };
+  const exportExcel = () => {
+    const day = new Date().toISOString().slice(0, 10);
+    shareXlsx(allDataSheets(data, getLanguage()), `Cuenta-${day}.xlsx`).catch(() => toast(tr('Couldn’t make the files')));
   };
   const reset = () => {
     if (!confirmReset) return setConfirmReset(true);
@@ -292,6 +298,12 @@ export default function Settings() {
           sub={tr('Your phone, your partner’s phone and the web app, with the same data. Encrypted on your device.')}
           value={syncLabel}
           onPress={() => router.push('/account')}
+        />
+        <Row
+          icon="sheet"
+          title={tr('Export to Excel')}
+          sub={tr('Your months, bills, spending, invoices and goals as a spreadsheet. Opens in Excel, Google Sheets and Numbers.')}
+          onPress={exportExcel}
         />
         <Row icon="shield" color="#0F9BB5" title={tr('Export a backup')} sub={tr('Share all your data as a text file.')} onPress={exportData} />
         <Row
