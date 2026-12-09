@@ -107,7 +107,11 @@ export type Prefs = {
   lock?: boolean;
   /** Privacy mode: show amounts as dots on this phone. */
   hideAmounts?: boolean;
+  /** Spreadsheets in the gestor pack: one Excel workbook (default) or CSV files. */
+  sheetFormat?: SheetFormat;
 };
+
+export type SheetFormat = 'xlsx' | 'csv';
 
 /** Whether the budget is shared with a partner: the setting if set, otherwise true once there are two incomes. */
 export function partnerOn(prefs: Prefs, record: MonthRecord | undefined): boolean {

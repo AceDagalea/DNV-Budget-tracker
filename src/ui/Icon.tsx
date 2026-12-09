@@ -48,6 +48,7 @@ const P: Record<string, string> = {
   share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   euro: '<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5"/><path d="M4 10.5h9M4 13.5h9"/>',
   text: '<path d="M3 19 8.5 6h1L15 19M5 15h8"/><path d="M15 12.5a3 3 0 0 1 6 0V19M21 15.5c-3.5-.5-6 .2-6 1.9 0 1 .8 1.6 2 1.6 2 0 4-1.3 4-3.5"/>',
+  sheet: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
 };
 
