@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleProp, StyleSheet, Switch, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Rect, SvgXml } from 'react-native-svg';
@@ -155,10 +155,13 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
  * Only ever at the top of a screen's main blue hero card (use <Hero strip>).
  */
 export function TileStrip() {
+  // Each strip needs its own pattern id: on the web, a screen pushed over another would otherwise
+  // point at the first screen's (hidden) pattern and show no tiles.
+  const id = `cuentaTile${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <Svg width="100%" height={24} accessible={false}>
       <Defs>
-        <Pattern id="cuentaTile" width={24} height={24} patternUnits="userSpaceOnUse">
+        <Pattern id={id} width={24} height={24} patternUnits="userSpaceOnUse">
           <Rect width={24} height={24} fill={cuenta.cobalt} />
           <Circle r={8.5} fill={cuenta.saffron} />
           <Circle cx={24} r={8.5} fill={cuenta.saffron} />
@@ -167,7 +170,7 @@ export function TileStrip() {
           <Circle cx={12} cy={12} r={4} fill={cuenta.cal} />
         </Pattern>
       </Defs>
-      <Rect width="100%" height={24} fill="url(#cuentaTile)" />
+      <Rect width="100%" height={24} fill={`url(#${id})`} />
     </Svg>
   );
 }

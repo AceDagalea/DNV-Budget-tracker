@@ -27,6 +27,13 @@ export type LineItem = {
    * and only the base counts as an expense on Modelo 130.
    */
   ivaRate?: number;
+  /**
+   * Bills only: a spending budget filled in with receipts during the month (e.g. Groceries).
+   * `amount` is the budget. Carries over to new months; its receipts don't.
+   */
+  tracked?: boolean;
+  /** Spending only: id of the tracked bill in the same month whose budget this receipt counts against. */
+  budget?: string;
 };
 
 export type ReceiptDetails = {
@@ -169,12 +176,45 @@ export function monthLabel(key: string): string {
 
 export const sum = (items: LineItem[]): Cents => items.reduce((t, i) => t + i.amount, 0);
 
+/** The tracked bill (spending budget) this one-off counts against, if it still exists in the month. */
+export function budgetOf(record: MonthRecord, item: LineItem): LineItem | undefined {
+  if (!item.budget) return undefined;
+  return record.expenses.find((e) => e.id === item.budget && e.tracked);
+}
+
+/** Receipts counted against a tracked bill, newest first. */
+export function budgetReceipts(record: MonthRecord, billId: string): LineItem[] {
+  return record.oneOffs
+    .filter((o) => o.budget === billId && budgetOf(record, o))
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+}
+
+export type BudgetProgress = { budget: Cents; spent: Cents; left: Cents; receipts: LineItem[] };
+
+/** How a tracked bill's budget is going: spent so far and what's left (negative when over). */
+export function budgetProgress(record: MonthRecord, bill: LineItem): BudgetProgress {
+  const receipts = budgetReceipts(record, bill.id);
+  const spent = sum(receipts);
+  return { budget: bill.amount, spent, left: bill.amount - spent, receipts };
+}
+
+/**
+ * What a bill costs this month. A tracked budget costs the budget, or what was spent if that's more,
+ * so receipts in it aren't counted twice and overspending still shows.
+ */
+export function billCost(record: MonthRecord, bill: LineItem): Cents {
+  return bill.tracked ? Math.max(bill.amount, budgetProgress(record, bill).spent) : bill.amount;
+}
+
+/** Spending that isn't inside a budget (receipts in a budget are counted by their bill). */
+export const looseSpending = (record: MonthRecord): LineItem[] => record.oneOffs.filter((o) => !budgetOf(record, o));
+
 export type MonthSummary = {
   month: string;
   income: Cents;
-  /** Fixed expenses only. */
+  /** Fixed expenses only. A tracked budget counts as its budget, or what was spent if more. */
   expenses: Cents;
-  /** One-off expenses this month. */
+  /** One-off expenses this month that aren't inside a budget. */
   oneOff: Cents;
   /** Income minus fixed and one-off expenses: what's left to save. */
   leftover: Cents;
@@ -184,8 +224,8 @@ export type MonthSummary = {
 
 export function summarize(record: MonthRecord): MonthSummary {
   const income = sum(record.incomes);
-  const expenses = sum(record.expenses);
-  const oneOff = sum(record.oneOffs);
+  const expenses = record.expenses.reduce((t, e) => t + billCost(record, e), 0);
+  const oneOff = sum(looseSpending(record));
   return {
     month: record.month,
     income,
@@ -216,7 +256,8 @@ export function perPerson(
   split: 'income' | 'equal' = 'income',
 ): { people: PersonBreakdown[]; shared: Cents } {
   const names = record.incomes.map((i) => i.name);
-  const all = [...record.expenses, ...record.oneOffs];
+  // A budget counts once, at its cost, and is paid like the bill; the receipts inside it don't count again.
+  const all = [...record.expenses.map((e) => ({ ...e, amount: billCost(record, e) })), ...looseSpending(record)];
   const isOwn = (e: LineItem) => e.paidFrom !== undefined && names.includes(e.paidFrom);
   const shared = sum(all.filter((e) => !isOwn(e)));
   const totalIncome = sum(record.incomes);

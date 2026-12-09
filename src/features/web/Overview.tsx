@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useAddSheet } from '../AddSheet';
+import { BudgetsCard } from '../BudgetBar';
 import { ItemRow, shortDate } from '../ItemRow';
 import { deadlineFor } from '../../lib/tax/deadlines';
 import { longDate, tr } from '../../i18n';
@@ -183,6 +184,13 @@ export function Overview() {
           <OutlineButton label={tr(done === steps.length ? 'See how it’s worked out' : 'Finish tax setup')} onPress={() => router.navigate('/tax')} />
         </Card>
       </Row>
+
+      {record.expenses.some((e) => e.tracked) && (
+        <View style={{ gap: 8 }}>
+          <T v="h3">{tr('Budgets')}</T>
+          <BudgetsCard record={record} />
+        </View>
+      )}
 
       <Row>
         <Card style={{ flexGrow: 1, flexBasis: 300, gap: 4 }}>

@@ -1,9 +1,9 @@
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-native';
 
-import { LineItem, monthKey, newId } from '../lib/budget';
+import { LineItem, budgetProgress, monthKey, newId } from '../lib/budget';
 import { CATEGORIES } from '../lib/categories';
 import { formatEuro, parseSignedAmount } from '../lib/money';
 import { isPremium } from '../lib/premium';
@@ -23,7 +23,7 @@ type Step =
   | { at: 'start' }
   | { at: 'scanning'; uri?: string }
   | { at: 'error'; message: string; uri?: string }
-  | { at: 'review'; uri?: string };
+  | { at: 'review'; uri?: string; sample?: boolean };
 
 type EditLine = { key: string; name: string; amount: string; unsure?: boolean };
 
@@ -35,24 +35,48 @@ const today = () => new Date().toISOString().slice(0, 10);
 /** A receipt line price as typed: "4,35", or "-1,50" for a discount. */
 const lineCents = parseSignedAmount;
 
-/** Scan a grocery receipt: take or pick a photo, check what was read, save it as spending. */
+/**
+ * Add a receipt: scan a photo or type it in, check it, and save it as spending, inside a budget
+ * (a bill tracked with receipts, like Groceries) when there is one. Also edits a saved receipt.
+ * Params: month + budget (the tracked bill's id) to add to a budget, manual=1 to type it in,
+ * edit=<id> (with month) to change a saved receipt.
+ */
 export default function ReceiptScreen() {
   const { c } = useTheme();
   const toast = useToast();
-  const { data, currentMonth, prefs, saveItem, replaceData } = useBudget();
+  const params = useLocalSearchParams<{ month?: string; budget?: string; manual?: string; edit?: string }>();
+  const { data, currentMonth, prefs, saveItem, deleteItem, replaceData } = useBudget();
   const [config, setConfig] = useState<ScannerConfig | null>(null);
   const mode = config ? effectiveMode(config, isPremium(prefs)) : null;
   const noOcr = mode === 'free' && !ocrAvailable();
-  const [step, setStep] = useState<Step>({ at: 'start' });
+
+  const fromMonth = params.month ?? currentMonth;
+  // Looked up once: the receipt being edited, and the budget it was opened from.
+  const [editing] = useState<LineItem | undefined>(() =>
+    params.edit ? data.months[fromMonth]?.oneOffs.find((o) => o.id === params.edit) : undefined,
+  );
+  const [openedBill] = useState(() => data.months[fromMonth]?.expenses.find((e) => e.id === params.budget && e.tracked));
+  const typing = !!editing || params.manual === '1';
+  const [step, setStep] = useState<Step>(typing ? { at: 'review' } : { at: 'start' });
 
   // Review fields
-  const [name, setName] = useState('Groceries');
-  const [shop, setShop] = useState('');
-  const [date, setDate] = useState(today());
-  const [total, setTotal] = useState<number | null>(null);
-  const [lines, setLines] = useState<EditLine[]>([]);
-  const [category, setCategory] = useState('food');
-  const [paidFrom, setPaidFrom] = useState<string | undefined>(prefs.me);
+  const [name, setName] = useState(editing?.name ?? openedBill?.name ?? tr('Groceries'));
+  const [shop, setShop] = useState(editing?.receipt?.shop ?? '');
+  const [date, setDate] = useState(editing?.date ?? (fromMonth === currentMonth ? today() : `${fromMonth}-01`));
+  const [total, setTotal] = useState<number | null>(editing?.amount ?? null);
+  const [lines, setLines] = useState<EditLine[]>(
+    (editing?.receipt?.lines ?? []).map((l, i) => ({ key: String(i), name: l.name, amount: (l.amount < 0 ? '-' : '') + toInput(Math.abs(l.amount)) })),
+  );
+  const [category, setCategory] = useState(editing?.category ?? openedBill?.category ?? 'food');
+  const [paidFrom, setPaidFrom] = useState<string | undefined>(editing ? editing.paidFrom : prefs.me);
+  /** The budget this receipt counts against: a tracked bill's id in the receipt's month, or none. */
+  const [budgetId, setBudgetId] = useState<string | undefined>(() => {
+    if (editing) return editing.budget;
+    if (openedBill) return openedBill.id;
+    // Scanning from the Add button: a food receipt goes into the food budget when there is one.
+    const tracked = data.months[fromMonth]?.expenses.filter((e) => e.tracked) ?? [];
+    return (tracked.find((e) => (e.category ?? 'food') === 'food') ?? tracked[0])?.id;
+  });
   const [problem, setProblem] = useState<string | null>(null);
   /** Fields the reader wasn't sure about; each one clears once it's edited. */
   const [unsure, setUnsure] = useState<ReceiptField[]>([]);
@@ -68,6 +92,13 @@ export default function ReceiptScreen() {
     return out;
   }, [data, currentMonth]);
 
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const targetMonth = validDate ? date.slice(0, 7) : fromMonth;
+  const targetRecord = data.months[targetMonth];
+  const budgets = (targetRecord?.expenses ?? []).filter((e) => e.tracked);
+  // The same budget in another month has another id: follow it by name when the date moves.
+  const budget = budgets.find((b) => b.id === budgetId) ?? (budgetId ? budgets.find((b) => b.name === nameOfBill(data, budgetId)) : undefined);
+
   const linesSum = linesTotal(lines.map((l) => ({ amount: lineCents(l.amount) ?? 0 })));
   const mismatch = total !== null && lines.length > 0 && linesSum !== total;
   // Once the lines add up, they no longer need a check.
@@ -75,7 +106,8 @@ export default function ReceiptScreen() {
 
   const fill = (r: ScannedReceipt) => {
     setShop(r.shop);
-    setName(r.shop ? `Groceries · ${r.shop}` : 'Groceries');
+    const base = openedBill?.name ?? tr('Groceries');
+    setName(r.shop ? `${base} · ${r.shop}` : base);
     setDate(r.date ?? today());
     setTotal(r.total);
     setLines(
@@ -110,7 +142,7 @@ export default function ReceiptScreen() {
     try {
       const receipt = await scanReceipt(uri ? { uri, pdf: false, width } : null, mode, config);
       fill(receipt);
-      setStep({ at: 'review', uri });
+      setStep({ at: 'review', uri, sample: !uri });
     } catch (e) {
       const message = e instanceof ScanError ? e.message : 'Something went wrong reading the receipt. Try again.';
       setStep({ at: 'error', message, uri });
@@ -119,9 +151,12 @@ export default function ReceiptScreen() {
 
   const save = () => {
     setProblem(null);
-    if (!total || total <= 0) return setProblem('Enter the total paid');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setProblem('Enter the date as YYYY-MM-DD');
-    const finalName = name.trim() || 'Groceries';
+    const paid = total ?? (linesSum > 0 ? linesSum : null);
+    if (!paid || paid <= 0) return setProblem(tr('Enter the total paid'));
+    if (!validDate) return setProblem(tr('Enter the date as YYYY-MM-DD'));
+    // Typed in with only the shop filled: name it like a scanned one, "Groceries · Dia".
+    const base = name.trim() || budget?.name || tr('Groceries');
+    const finalName = !editing && shop.trim() && !base.includes('·') && base === (openedBill?.name ?? tr('Groceries')) ? `${base} · ${shop.trim()}` : base;
     const receiptLines = lines
       .map((l) => {
         const cents = lineCents(l.amount);
@@ -129,29 +164,45 @@ export default function ReceiptScreen() {
       })
       .filter((l): l is { name: string; amount: number } => l !== null);
     const item: LineItem = {
-      id: newId(),
+      // Keep what else was set on an edited receipt (business share, IVA), then overwrite what's on this screen.
+      ...(editing ?? {}),
+      id: editing?.id ?? newId(),
       name: finalName,
-      amount: total,
+      amount: paid,
       category,
       date,
       receipt: { shop: shop.trim() || undefined, lines: receiptLines },
     };
+    delete item.paidFrom;
+    delete item.budget;
     if (paidFrom && people.includes(paidFrom)) item.paidFrom = paidFrom;
+    if (budget) item.budget = budget.id;
+    if (!item.receipt?.shop && !receiptLines.length) delete item.receipt;
     const [y, m, d] = date.split('-').map(Number);
     const month = monthKey(new Date(y, m - 1, d));
     const before = data;
+    if (editing && month !== fromMonth) deleteItem(fromMonth, 'oneOffs', editing.id);
     saveItem(month, 'oneOffs', item);
     router.back();
-    toast(tr('Added {name} · {x}', { name: finalName, x: formatEuro(total) }), () => replaceData(before));
+    const where = budget && !finalName.startsWith(budget.name) ? ` · ${budget.name}` : '';
+    toast(tr(editing ? 'Saved {name} · {x}' : 'Added {name} · {x}', { name: finalName, x: formatEuro(paid) }) + where, () => replaceData(before));
+  };
+
+  const remove = () => {
+    if (!editing) return;
+    const before = data;
+    deleteItem(fromMonth, 'oneOffs', editing.id);
+    router.back();
+    toast(tr('Deleted {name}', { name: editing.name }), () => replaceData(before));
   };
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <IconButton icon="chevronLeft" label={tr('Back')} onPress={() => router.back()} />
       <T v="title" style={{ flex: 1 }}>
-        {tr('Scan receipt')}
+        {tr(editing ? 'Edit receipt' : typing ? 'New receipt' : 'Scan receipt')}
       </T>
-      {mode && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={taxText(c)} bg={c.taxSoft} />}
+      {mode && !typing && <Chip label={mode === 'free' ? 'Free' : mode === 'sample' ? 'Practice' : 'AI reading'} color={taxText(c)} bg={c.taxSoft} />}
     </View>
   );
 
@@ -172,7 +223,7 @@ export default function ReceiptScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Icon name="receipt" color={c.icon} size={26} />
                 <T v="h3" style={{ flex: 1 }}>
-                  {tr('Add groceries from a photo')}
+                  {openedBill ? tr('Add a receipt to {name}', { name: openedBill.name }) : tr('Add groceries from a photo')}
                 </T>
               </View>
               <T v="sub">
@@ -204,6 +255,7 @@ export default function ReceiptScreen() {
             {!noOcr && <BigButton icon="camera" label={tr('Take a photo')} onPress={() => pick('camera')} />}
             {!noOcr && <BigButton icon="image" label={tr('Choose from photos')} onPress={() => pick('library')} />}
             {(mode === 'sample' || noOcr) && <OutlineButton label={tr('Try the sample receipt')} onPress={() => run(undefined)} />}
+            <OutlineButton label={tr('Type it in instead')} onPress={() => setStep({ at: 'review' })} />
           </>
         )}
       </Screen>
@@ -213,7 +265,9 @@ export default function ReceiptScreen() {
   return (
     <Screen>
       {header}
-      {!step.uri && <Chip label={tr('Sample receipt: not read from your photo')} color={taxText(c)} bg={c.taxSoft} />}
+      {step.sample && (
+        <Chip label={tr('Sample receipt: not read from your photo')} color={taxText(c)} bg={c.taxSoft} />
+      )}
       {mode === 'free' && step.uri && (
         <T v="sub">{tr('Read on your phone. Check the lines against the receipt and fix anything that came out wrong.')}</T>
       )}
@@ -237,7 +291,18 @@ export default function ReceiptScreen() {
             <T v="sub">{tr('These are marked below. Everything else was read with confidence.')}</T>
           </View>
         )}
-        <Field label={tr('Name')} help={unsure.includes('shop') ? 'The shop name is a guess. Check it.' : undefined}>
+        <Field label={tr('Shop')}>
+          <TextField
+            value={shop}
+            onChangeText={(t) => {
+              setShop(t);
+              sure('shop');
+            }}
+            label={tr('Shop')}
+            placeholder={tr('e.g. Mercadona')}
+          />
+        </Field>
+        <Field label={tr('Name')} help={unsure.includes('shop') ? tr('The shop name is a guess. Check it.') : undefined}>
           <TextField
             value={name}
             onChangeText={(t) => {
@@ -250,7 +315,7 @@ export default function ReceiptScreen() {
         </Field>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Field label={unsure.includes('total') ? 'Total · check' : 'Total'}>
+            <Field label={tr(unsure.includes('total') ? 'Total · check' : 'Total')}>
               <AmountField
                 value={total}
                 onChange={(v) => {
@@ -262,7 +327,7 @@ export default function ReceiptScreen() {
             </Field>
           </View>
           <View style={{ flex: 1 }}>
-            <Field label={unsure.includes('date') ? 'Date · check' : 'Date'}>
+            <Field label={tr(unsure.includes('date') ? 'Date · check' : 'Date')}>
               <TextField
                 value={date}
                 onChangeText={(t) => {
@@ -289,6 +354,19 @@ export default function ReceiptScreen() {
         )}
       </Card>
 
+      {budgets.length > 0 && (
+        <Card style={{ gap: 10 }}>
+          <T v="label">{tr('Counts against')}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {budgets.map((b) => (
+              <Pill key={b.id} label={b.name} on={budget?.id === b.id} onPress={() => setBudgetId(b.id)} />
+            ))}
+            <Pill label={tr('No budget')} on={!budget} onPress={() => setBudgetId(undefined)} />
+          </View>
+          {budget && targetRecord && <BudgetPreview record={targetRecord} bill={budget} editing={editing} amount={total ?? linesSum} />}
+        </Card>
+      )}
+
       <Card style={{ gap: 10 }}>
         <T v="label">{tr('Category')}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -314,15 +392,15 @@ export default function ReceiptScreen() {
       <Card style={{ gap: 2, paddingVertical: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
           <T v="label" style={{ flex: 1 }}>
-            {tr('Receipt lines')}
+            {tr(typing ? 'Items (optional)' : 'Receipt lines')}
           </T>
           <Pressable
             onPress={() => setLines((ls) => [...ls, { key: newId(), name: '', amount: '' }])}
             accessibilityRole="button"
-            hitSlop={8}
+            style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 }}
           >
             <T v="bold" color={c.accent} style={{ fontSize: 16 }}>
-              + Add line
+              {tr('+ Add item')}
             </T>
           </Pressable>
         </View>
@@ -344,8 +422,8 @@ export default function ReceiptScreen() {
               onChangeText={(t) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, name: t, unsure: false } : x)))}
               placeholder={tr('Item')}
               placeholderTextColor={c.muted}
-              style={{ flex: 1, paddingVertical: 10, fontFamily: fonts.bodySemi, fontSize: 14, color: c.ink }}
-              accessibilityLabel={`Line ${i + 1} name`}
+              style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, fontFamily: fonts.bodySemi, fontSize: 16, color: c.ink }}
+              accessibilityLabel={tr('Item {n} name', { n: i + 1 })}
             />
             <TextInput
               value={l.amount}
@@ -354,27 +432,32 @@ export default function ReceiptScreen() {
               placeholderTextColor={c.muted}
               keyboardType="numbers-and-punctuation"
               style={{
-                width: 76,
+                width: 84,
+                minHeight: 48,
                 textAlign: 'right',
                 paddingVertical: 10,
                 fontFamily: fonts.bodyBold,
-                fontSize: 14,
+                fontSize: 16,
                 color: l.amount.trim().startsWith('-') ? c.save : c.ink,
                 fontVariant: ['tabular-nums'],
               }}
-              accessibilityLabel={`Line ${i + 1} price`}
+              accessibilityLabel={tr('Item {n} price', { n: i + 1 })}
             />
             <Pressable
               onPress={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
-              hitSlop={8}
+              style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
               accessibilityRole="button"
-              accessibilityLabel={`Remove line ${i + 1}`}
+              accessibilityLabel={tr('Remove item {n}', { n: i + 1 })}
             >
-              <Icon name="close" color={c.muted} size={16} />
+              <Icon name="close" color={c.muted} size={18} />
             </Pressable>
           </View>
         ))}
-        {lines.length === 0 && <T v="sub">{tr('No lines were read. The total is still saved.')}</T>}
+        {lines.length === 0 && (
+          <T v="sub" style={{ paddingBottom: 8 }}>
+            {tr(typing ? 'Add what you bought to see it later under the receipt. The total is enough on its own.' : 'No lines were read. The total is still saved.')}
+          </T>
+        )}
       </Card>
 
       {problem && (
@@ -382,8 +465,22 @@ export default function ReceiptScreen() {
           {problem}
         </T>
       )}
-      <PrimaryButton label={tr('Save {x} as spending', { x: total ? formatEuro(total) : '' })} onPress={save} />
-      <PrimaryButton ghost label={tr('Scan another')} onPress={() => setStep({ at: 'start' })} />
+      <PrimaryButton
+        label={
+          budget
+            ? tr('Save {x} to {name}', { x: formatEuro(total ?? linesSum), name: budget.name })
+            : tr('Save {x} as spending', { x: formatEuro(total ?? linesSum) })
+        }
+        onPress={save}
+      />
+      {!typing && <PrimaryButton ghost label={tr('Scan another')} onPress={() => setStep({ at: 'start' })} />}
+      {editing && (
+        <Pressable onPress={remove} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button">
+          <T v="bold" color={c.danger}>
+            {tr('Delete this receipt')}
+          </T>
+        </Pressable>
+      )}
     </Screen>
   );
 }
@@ -411,5 +508,33 @@ function BigButton({ icon, label, onPress }: { icon: string; label: string; onPr
       </View>
       <T v="h3">{label}</T>
     </Pressable>
+  );
+}
+
+/** Name of a bill by id, in any month: to follow a budget when the receipt's date moves to another month. */
+function nameOfBill(data: { months: Record<string, { expenses: LineItem[] }> }, id: string): string | undefined {
+  for (const m of Object.values(data.months)) {
+    const b = m.expenses.find((e) => e.id === id);
+    if (b) return b.name;
+  }
+  return undefined;
+}
+
+/** "167,55 € left → 144,15 € left" for the budget this receipt goes into. */
+function BudgetPreview({ record, bill, editing, amount }: { record: Parameters<typeof budgetProgress>[0]; bill: LineItem; editing?: LineItem; amount: number }) {
+  const { c } = useTheme();
+  const p = budgetProgress(record, bill);
+  // An edited receipt that's already in this budget is in `spent`: take it out before adding the new amount.
+  const already = editing && p.receipts.some((r) => r.id === editing.id) ? editing.amount : 0;
+  const now = p.left + already;
+  const after = now - amount;
+  const text = (x: number) => (x < 0 ? tr('{x} over', { x: formatEuro(-x) }) : tr('{x} left', { x: formatEuro(x) }));
+  return (
+    <View style={{ backgroundColor: c.selectedBg, borderRadius: 14, padding: 12 }}>
+      <T v="bold">{tr('{name} budget', { name: bill.name })}</T>
+      <T v="body" color={after < 0 ? c.danger : c.ink}>
+        {text(now)} → {text(after)}
+      </T>
+    </View>
   );
 }
