@@ -16,6 +16,7 @@ import {
   budgetOf,
   budgetProgress,
   budgetRecord,
+  fundSpending,
   history,
   looseSpending,
   partnerOn,
@@ -26,6 +27,9 @@ import {
 } from '../../lib/budget';
 import { isBudgetName } from '../../lib/categories';
 import { BudgetBar } from '../../features/BudgetBar';
+import { FundsSection } from '../../features/Funds';
+import { monthSetAside } from '../../lib/funds';
+import { hasFeature } from '../../lib/premium';
 import { formatEuro, formatEuroShort } from '../../lib/money';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
@@ -118,11 +122,33 @@ export default function Budget() {
 
   const people: string[] = [];
   record?.incomes.forEach((i) => !people.includes(i.name) && people.push(i.name));
-  // Receipts inside a budget are shown under their bill, not as loose spending.
-  const list = record ? (tab === 'oneOffs' ? looseSpending(record) : [...record[tab]]) : [];
+  const fundsOn = hasFeature(prefs, 'sinkingFunds');
+  const fundName = (id?: string) => (data.funds ?? []).find((f) => f.id === id)?.name;
+  // Receipts inside a budget are shown under their bill, not as loose spending. Set-asides for
+  // sinking funds have their own section under Bills; spending paid from a fund is listed but not counted.
+  const list = record
+    ? tab === 'oneOffs'
+      ? [...looseSpending(record), ...fundSpending(record)]
+      : tab === 'expenses' && fundsOn
+        ? record.expenses.filter((e) => !e.fund)
+        : [...record[tab]]
+    : [];
   const inBudgets = record && tab === 'oneOffs' ? record.oneOffs.filter((o) => budgetOf(record, o)) : [];
   const tracked = record ? record.expenses.filter((e) => e.tracked) : [];
-  const listTotal = record ? (tab === 'expenses' ? record.expenses.reduce((t, e) => t + billCost(record, e), 0) : sum(list)) : 0;
+  const listTotal = record
+    ? tab === 'expenses'
+      ? list.reduce((t, e) => t + billCost(record, e), 0)
+      : tab === 'oneOffs'
+        ? sum(looseSpending(record))
+        : sum(list)
+    : 0;
+  const setAside = fundsOn ? monthSetAside(record) : 0;
+  const spendingSub = (item: LineItem) => {
+    const parts = [item.date ? shortDate(item.date, today) : undefined];
+    if (item.fromFund) parts.push(tr('Paid from {name}', { name: fundName(item.fromFund) ?? tr('a sinking fund') }));
+    else if (item.fund) parts.push(tr('Into {name}', { name: fundName(item.fund) ?? tr('a sinking fund') }));
+    return parts.filter(Boolean).join(' · ') || undefined;
+  };
   const openBudget = (bill: LineItem) => router.push({ pathname: '/budget-receipts', params: { month, id: bill.id } });
   const offerTracking = record && tab === 'expenses' && !tracked.length ? record.expenses.find((e) => isBudgetName(e.name)) : undefined;
   if (tab === 'oneOffs') list.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
@@ -160,7 +186,8 @@ export default function Budget() {
                   )}
                   <View style={{ marginTop: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, paddingHorizontal: 14 }}>
                     <HeroFigure label={tr('Income')} value={formatEuro(s.income)} first />
-                    <HeroFigure label={tr('Bills')} value={`−${formatEuro(s.expenses)}`} />
+                    <HeroFigure label={tr('Bills')} value={`−${formatEuro(s.expenses - setAside)}`} />
+                    {setAside > 0 && <HeroFigure label={tr('Sinking funds')} value={`−${formatEuro(setAside)}`} />}
                     <HeroFigure label={tr('Spending')} value={`−${formatEuro(s.oneOff)}`} />
                   </View>
                 </Hero>
@@ -261,7 +288,7 @@ export default function Budget() {
                         people={people}
                         showPayer={partnerOn(prefs, record)}
                         first={i === 0}
-                        sub={tab === 'oneOffs' && item.date ? shortDate(item.date, today) : undefined}
+                        sub={tab === 'oneOffs' ? spendingSub(item) : undefined}
                         onPress={() => openSheet({ kind: tab, month, item })}
                       />
                     ),
@@ -311,6 +338,7 @@ export default function Budget() {
                     </View>
                   );
                 })()}
+              {tab === 'expenses' && <FundsSection month={month} />}
             </>
           ) : null
         }

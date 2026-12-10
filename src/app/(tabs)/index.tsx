@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { useAddSheet } from '../../features/AddSheet';
 import { BudgetsCard } from '../../features/BudgetBar';
+import { FundsCard } from '../../features/Funds';
 import { ItemRow, shortDate } from '../../features/ItemRow';
 import { budgetData, budgetRecord, emptyMonth, monthLabel, partnerOn, perPerson, savingsTrend, sumDeductible, summarize } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
@@ -188,6 +189,8 @@ export default function Home() {
           <BudgetsCard record={record} />
         </>
       )}
+
+      <FundsCard month={currentMonth} />
 
       {(estimate || iva303) && (
         <>

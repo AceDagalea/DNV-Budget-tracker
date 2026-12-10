@@ -153,6 +153,9 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
       // A receipt keeps its lines, and stays in its budget while it stays in the same month.
       if (kind === 'oneOffs' && editing?.receipt) item.receipt = editing.receipt;
       if (kind === 'oneOffs' && editing?.budget && month === sourceMonth && originalKind === 'oneOffs') item.budget = editing.budget;
+      // Money in or out of a sinking fund stays linked to it.
+      if (kind === 'oneOffs' && originalKind === 'oneOffs' && editing?.fromFund) item.fromFund = editing.fromFund;
+      if (kind === originalKind && editing?.fund) item.fund = editing.fund;
     }
     const before = data;
     if (editing && (kind !== originalKind || month !== sourceMonth)) deleteItem(sourceMonth, originalKind, editing.id);

@@ -1,4 +1,5 @@
 import { getLanguage, monthName } from '../i18n';
+import { carryFundLines, type SinkingFund } from './funds';
 import type { Goal } from './goals';
 import type { BusinessProfile, Client, Invoice } from './invoices/types';
 import type { BillingRecord } from './invoices/verifactu';
@@ -34,6 +35,10 @@ export type LineItem = {
   tracked?: boolean;
   /** Spending only: id of the tracked bill in the same month whose budget this receipt counts against. */
   budget?: string;
+  /** Bills: the monthly set-aside for this sinking fund. Spending: extra money put into it. See ./funds. */
+  fund?: string;
+  /** Spending only: paid out of this sinking fund, so it doesn't count against the month again. */
+  fromFund?: string;
 };
 
 export type ReceiptDetails = {
@@ -84,6 +89,8 @@ export type BudgetData = {
   billingLog?: BillingRecord[];
   /** Savings goals. */
   goals?: Goal[];
+  /** Sinking funds (see ./funds). */
+  funds?: SinkingFund[];
 };
 
 export type Prefs = {
@@ -206,8 +213,14 @@ export function billCost(record: MonthRecord, bill: LineItem): Cents {
   return bill.tracked ? Math.max(bill.amount, budgetProgress(record, bill).spent) : bill.amount;
 }
 
-/** Spending that isn't inside a budget (receipts in a budget are counted by their bill). */
-export const looseSpending = (record: MonthRecord): LineItem[] => record.oneOffs.filter((o) => !budgetOf(record, o));
+/**
+ * Spending that counts against the month: not inside a budget (receipts in a budget are counted by
+ * their bill) and not paid from a sinking fund (that money was set aside in earlier months).
+ */
+export const looseSpending = (record: MonthRecord): LineItem[] => record.oneOffs.filter((o) => !budgetOf(record, o) && !o.fromFund);
+
+/** Spending paid out of a sinking fund this month. */
+export const fundSpending = (record: MonthRecord): LineItem[] => record.oneOffs.filter((o) => !!o.fromFund);
 
 export type MonthSummary = {
   month: string;
@@ -314,7 +327,7 @@ function withNewMonth(data: BudgetData, month: string, source?: MonthRecord): Bu
   const record: MonthRecord = {
     month,
     incomes: source ? copyItems(source.incomes, month) : [],
-    expenses: source ? copyItems(source.expenses, month) : [],
+    expenses: source ? carryFundLines(data, month, copyItems(source.expenses, month)) : [],
     oneOffs: [],
   };
   return { ...data, months: { ...data.months, [month]: record } };
@@ -430,7 +443,7 @@ export function parseStored(raw: string | null): BudgetData {
       if (parsed.tax) out.tax = parsed.tax;
       if (parsed.prefs) out.prefs = { ...defaultPrefs(), ...parsed.prefs };
       if (parsed.business && typeof parsed.business === 'object') out.business = parsed.business;
-      for (const key of ['clients', 'invoices', 'billingLog', 'goals'] as const)
+      for (const key of ['clients', 'invoices', 'billingLog', 'goals', 'funds'] as const)
         if (Array.isArray(parsed[key])) (out as Record<string, unknown>)[key] = parsed[key];
       return out;
     }
