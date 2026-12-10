@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { useAddSheet } from '../AddSheet';
 import { BudgetsCard } from '../BudgetBar';
+import { FundsCard } from '../Funds';
 import { ItemRow, shortDate } from '../ItemRow';
 import { deadlineFor } from '../../lib/tax/deadlines';
 import { longDate, tr } from '../../i18n';
@@ -191,6 +192,8 @@ export function Overview() {
           <BudgetsCard record={record} />
         </View>
       )}
+
+      <FundsCard month={currentMonth} />
 
       <Row>
         <Card style={{ flexGrow: 1, flexBasis: 300, gap: 4 }}>

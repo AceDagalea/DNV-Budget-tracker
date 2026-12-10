@@ -1,10 +1,10 @@
 /**
- * Pure updates for the lists kept at the top of BudgetData (clients, invoices, goals).
+ * Pure updates for the lists kept at the top of BudgetData (clients, invoices, goals, funds).
  * Each list holds objects with a stable `id`, so sync can merge them item by item.
  */
 import type { BudgetData } from '../lib/budget';
 
-type ListKey = 'clients' | 'invoices' | 'goals';
+type ListKey = 'clients' | 'invoices' | 'goals' | 'funds';
 type Item<K extends ListKey> = NonNullable<BudgetData[K]>[number];
 
 export function upsert<K extends ListKey>(d: BudgetData, key: K, item: Item<K>): BudgetData {
