@@ -8,11 +8,12 @@ import type { Cents } from './money';
  * phone and internet as a common starting point for a line shared with private use (change it to your
  * real share). Amounts start empty; only bills with an amount are added.
  */
-export type DefaultBill = { name: string; category: string; businessPercent?: number; ivaRate?: number };
+/** `tracked`: offered as a spending budget filled in with receipts (see LineItem.tracked). */
+export type DefaultBill = { name: string; category: string; businessPercent?: number; ivaRate?: number; tracked?: boolean };
 
 export const DEFAULT_BILLS: DefaultBill[] = [
   { name: 'Rent or mortgage', category: 'home' },
-  { name: 'Groceries', category: 'food' },
+  { name: 'Groceries', category: 'food', tracked: true },
   { name: 'Electricity', category: 'home' },
   { name: 'Water', category: 'home' },
   { name: 'Phone and internet', category: 'bills', businessPercent: 50, ivaRate: 21 },
@@ -57,6 +58,7 @@ export function applyOnboarding(data: BudgetData, month: string, answers: Onboar
       category: known?.category ?? guessCategory(b.name),
       deductiblePercent: pct,
       ivaRate: pct ? (known?.ivaRate ?? guessIvaRate(b.name)) : undefined,
+      ...(known?.tracked ? { tracked: true } : {}),
     });
   });
   return next;

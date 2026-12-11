@@ -11,10 +11,13 @@ export type ScannedReceipt = {
   date?: string;
   total: Cents;
   /** Each line as printed, after quantity; discounts are negative. */
-  lines: { name: string; amount: Cents; unsure?: boolean }[];
+  lines: ReceiptLine[];
   /** Fields the reader isn't sure about, to point out on the review screen. */
   unsure?: ReceiptField[];
 };
+
+/** A product line. `qty` (when more than 1) and `kg` (sold by weight) are kept when the receipt prints them. */
+export type ReceiptLine = { name: string; amount: Cents; qty?: number; kg?: number; unsure?: boolean };
 
 export type ReceiptField = 'shop' | 'date' | 'total' | 'lines';
 

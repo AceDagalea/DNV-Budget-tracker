@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +7,25 @@ import { useAddSheet } from '../../features/AddSheet';
 import { ItemRow, shortDate } from '../../features/ItemRow';
 import { tr } from '../../i18n';
 import { DEFAULT_BILLS } from '../../lib/onboarding';
-import { ListKind, budgetData, budgetRecord, history, partnerOn, monthLabel, shiftMonth, sum, summarize } from '../../lib/budget';
+import {
+  LineItem,
+  ListKind,
+  MonthRecord,
+  billCost,
+  budgetData,
+  budgetOf,
+  budgetProgress,
+  budgetRecord,
+  history,
+  looseSpending,
+  partnerOn,
+  monthLabel,
+  shiftMonth,
+  sum,
+  summarize,
+} from '../../lib/budget';
+import { isBudgetName } from '../../lib/categories';
+import { BudgetBar } from '../../features/BudgetBar';
 import { formatEuro, formatEuroShort } from '../../lib/money';
 import { useBudget } from '../../state/BudgetContext';
 import { Icon } from '../../ui/Icon';
@@ -15,6 +34,8 @@ import { MonthButton, MonthMark, MonthSheet } from '../../ui/MonthGrid';
 import {
   Avatar,
   Card,
+  CategoryIcon,
+  Chip,
   CloseButton,
   Columns,
   Hero,
@@ -97,7 +118,13 @@ export default function Budget() {
 
   const people: string[] = [];
   record?.incomes.forEach((i) => !people.includes(i.name) && people.push(i.name));
-  const list = record ? [...record[tab]] : [];
+  // Receipts inside a budget are shown under their bill, not as loose spending.
+  const list = record ? (tab === 'oneOffs' ? looseSpending(record) : [...record[tab]]) : [];
+  const inBudgets = record && tab === 'oneOffs' ? record.oneOffs.filter((o) => budgetOf(record, o)) : [];
+  const tracked = record ? record.expenses.filter((e) => e.tracked) : [];
+  const listTotal = record ? (tab === 'expenses' ? record.expenses.reduce((t, e) => t + billCost(record, e), 0) : sum(list)) : 0;
+  const openBudget = (bill: LineItem) => router.push({ pathname: '/budget-receipts', params: { month, id: bill.id } });
+  const offerTracking = record && tab === 'expenses' && !tracked.length ? record.expenses.find((e) => isBudgetName(e.name)) : undefined;
   if (tab === 'oneOffs') list.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
   const s = record ? summarize(budgetRecord(prefs, record)) : null;
   const monthName = monthLabel(month).split(' ')[0];
@@ -169,14 +196,32 @@ export default function Budget() {
                 <T
                   v="amount"
                   style={{ fontFamily: fonts.display, fontSize: 22 }}
-                  accessibilityLabel={`${tr('Total')} ${formatEuro(sum(record[tab]))}`}
+                  accessibilityLabel={`${tr('Total')} ${formatEuro(listTotal)}`}
                 >
-                  {formatEuro(sum(record[tab]))}
+                  {formatEuro(listTotal)}
                 </T>
               </View>
               <T v="sub" style={{ marginHorizontal: 2 }}>
                 {tr(HINT[tab])}
               </T>
+              {inBudgets.length > 0 && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                  <T v="sub">{tr('Receipts in a budget are under Bills:')}</T>
+                  {tracked.map((b) => (
+                    <Pill key={b.id} label={`${b.name} · ${budgetProgress(record, b).receipts.length}`} onPress={() => openBudget(b)} />
+                  ))}
+                </View>
+              )}
+              {offerTracking && (
+                <Card style={{ gap: 10 }}>
+                  <T v="bold">{tr('Track {name} with receipts?', { name: offerTracking.name })}</T>
+                  <T v="sub">{tr('Use the bill as your budget for the month, add each receipt to it and see what’s left.')}</T>
+                  <OutlineButton
+                    label={tr('Turn it on')}
+                    onPress={() => openSheet({ kind: 'expenses', month, item: { ...offerTracking, tracked: true } })}
+                  />
+                </Card>
+              )}
               {list.length === 0 && (
                 <Card style={{ gap: 12 }}>
                   <T v="body">{tr(EMPTY[tab], { m: monthName })}</T>
@@ -207,6 +252,8 @@ export default function Budget() {
                         </T>
                         <T v="amount">{formatEuro(item.amount)}</T>
                       </Pressable>
+                    ) : tab === 'expenses' && item.tracked ? (
+                      <BudgetRow key={item.id} record={record} bill={item} first={i === 0} onPress={() => openBudget(item)} />
                     ) : (
                       <ItemRow
                         key={item.id}
@@ -254,6 +301,7 @@ export default function Budget() {
                                   category: b.category,
                                   deductiblePercent: b.businessPercent,
                                   ivaRate: b.businessPercent ? b.ivaRate : undefined,
+                                  tracked: b.tracked,
                                 },
                               })
                             }
@@ -295,6 +343,50 @@ export default function Budget() {
         onClose={() => setHistoryOpen(false)}
       />
     </Screen>
+  );
+}
+
+/** A bill tracked with receipts: spent of budget, a bar, and what's left. Opens its receipts. */
+function BudgetRow({ record, bill, first, onPress }: { record: MonthRecord; bill: LineItem; first?: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  const p = budgetProgress(record, bill);
+  const over = p.left < 0;
+  const n = p.receipts.length;
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{ gap: 8, minHeight: 64, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.divider }}
+      accessibilityRole="button"
+      accessibilityLabel={tr('{name} budget: {spent} spent of {budget}, {left}. Open receipts', {
+        name: bill.name,
+        spent: formatEuro(p.spent),
+        budget: formatEuro(p.budget),
+        left: over ? tr('{x} over', { x: formatEuro(-p.left) }) : tr('{x} left', { x: formatEuro(p.left) }),
+      })}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <CategoryIcon id={bill.category ?? 'food'} />
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <T v="bold" numberOfLines={2}>
+            {bill.name}
+          </T>
+          <View style={{ flexDirection: 'row' }}>
+            <Chip label={tr(n === 1 ? 'Budget · 1 receipt' : 'Budget · {n} receipts', { n })} color={c.selected} bg={c.selectedBg} />
+          </View>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <T v="amount">{formatEuro(p.spent)}</T>
+          <T v="sub">{tr('of {x}', { x: formatEuro(p.budget) })}</T>
+        </View>
+        <Icon name="chevronRight" color={c.muted} size={18} />
+      </View>
+      <View style={{ marginLeft: 56, gap: 4 }}>
+        <BudgetBar spent={p.spent} budget={p.budget} />
+        <T v="bold" style={{ fontSize: 16 }} color={over ? c.danger : c.save}>
+          {over ? tr('{x} over', { x: formatEuro(-p.left) }) : tr('{x} left', { x: formatEuro(p.left) })}
+        </T>
+      </View>
+    </Pressable>
   );
 }
 

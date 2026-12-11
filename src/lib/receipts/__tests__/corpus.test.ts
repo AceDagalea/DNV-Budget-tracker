@@ -11,7 +11,7 @@ describe.each(CORPUS)('$name', (sample) => {
     expect(r.total).toBe(sample.expect.total);
     expect(r.lines).toHaveLength(sample.expect.count);
     expect(sum(r.lines)).toBe(r.total);
-    for (const item of sample.expect.some ?? []) expect(r.lines).toContainEqual(item);
+    for (const item of sample.expect.some ?? []) expect(r.lines).toContainEqual(expect.objectContaining(item));
     // Everything adds up, so only an unknown shop is worth a second look.
     expect(r.unsure?.filter((f) => f !== 'shop')).toEqual([]);
   };

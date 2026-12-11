@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { useAddSheet } from '../../features/AddSheet';
+import { BudgetsCard } from '../../features/BudgetBar';
 import { ItemRow, shortDate } from '../../features/ItemRow';
 import { budgetData, budgetRecord, emptyMonth, monthLabel, partnerOn, perPerson, savingsTrend, sumDeductible, summarize } from '../../lib/budget';
 import { formatEuro } from '../../lib/money';
@@ -179,6 +180,13 @@ export default function Home() {
             );
           })}
         </View>
+      )}
+
+      {record.expenses.some((e) => e.tracked) && (
+        <>
+          <SectionHead title={tr('Budgets')} action={tr('See all')} onAction={() => router.navigate('/budget')} />
+          <BudgetsCard record={record} />
+        </>
       )}
 
       {(estimate || iva303) && (

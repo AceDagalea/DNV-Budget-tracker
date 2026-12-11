@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LineItem, ListKind, ReceiptDetails, monthKey, monthLabel, newId, partnerOn, parsePercent, recentItems } from '../lib/budget';
-import { CATEGORIES, SUGGESTIONS, guessCategory, guessIvaRate } from '../lib/categories';
+import { CATEGORIES, SUGGESTIONS, guessCategory, guessIvaRate, isBudgetName } from '../lib/categories';
 import { centsToKeypad, formatEuro, keypadDisplay, parseAmount } from '../lib/money';
 import { tr } from '../i18n';
 import { recoversInputTax } from '../lib/tax/iva';
@@ -81,6 +81,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     editing?.deductiblePercent && ![100, 50, 30].includes(editing.deductiblePercent) ? String(editing.deductiblePercent) : '',
   );
   const [ivaRate, setIvaRate] = useState<number | undefined>(tpl?.ivaRate);
+  const [tracked, setTracked] = useState(!!tpl?.tracked);
   const [shake, setShake] = useState<string | null>(null);
 
   const record = data.months[month];
@@ -89,7 +90,8 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
     (record?.incomes ?? []).forEach((i) => !names.includes(i.name) && names.push(i.name));
     return names;
   }, [record]);
-  const showBusiness = kind !== 'incomes' && (!!tax.autonomoIncome || tax.incomeFrom === 'invoices' || !!editing?.deductiblePercent);
+  const budgetBill = kind === 'expenses' && tracked;
+  const showBusiness = kind !== 'incomes' && !budgetBill && (!!tax.autonomoIncome || tax.incomeFrom === 'invoices' || !!editing?.deductiblePercent);
   const showIva = showBusiness && recoversInputTax(tax.ivaRegime ?? 'general');
 
   const suggestions = useMemo(() => {
@@ -143,6 +145,14 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
       if (pct && showIva) item.ivaRate = ivaRate ?? guessIvaRate(finalName);
       else if (editing?.ivaRate !== undefined) item.ivaRate = editing.ivaRate;
       if (kind === 'oneOffs') item.date = dateIn(month, editing?.date, currentMonth);
+      if (budgetBill) {
+        item.tracked = true;
+        delete item.deductiblePercent;
+        delete item.ivaRate;
+      }
+      // A receipt keeps its lines, and stays in its budget while it stays in the same month.
+      if (kind === 'oneOffs' && editing?.receipt) item.receipt = editing.receipt;
+      if (kind === 'oneOffs' && editing?.budget && month === sourceMonth && originalKind === 'oneOffs') item.budget = editing.budget;
     }
     const before = data;
     if (editing && (kind !== originalKind || month !== sourceMonth)) deleteItem(sourceMonth, originalKind, editing.id);
@@ -229,6 +239,16 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
           )}
 
           {editing?.receipt && editing.receipt.lines.length > 0 && <ReceiptLines receipt={editing.receipt} />}
+          {editing && originalKind === 'oneOffs' && (editing.receipt || editing.budget) && (
+            <PrimaryButton
+              ghost
+              label={tr('Edit the receipt and its items')}
+              onPress={() => {
+                onClose();
+                router.push({ pathname: '/receipt', params: { edit: editing.id, month: sourceMonth } });
+              }}
+            />
+          )}
 
           <View
             style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: 4, paddingVertical: 4 }}
@@ -329,6 +349,7 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                     onPress={() => {
                       setName(s.name);
                       setCategory(s.category);
+                      if (kind === 'expenses' && !editing && isBudgetName(s.name)) setTracked(true);
                       if ('paidFrom' in s && s.paidFrom) setPaidFrom(s.paidFrom as string);
                       if (s.businessPercent) {
                         setBusiness([100, 50, 30].includes(s.businessPercent) ? s.businessPercent : -1);
@@ -399,6 +420,16 @@ function Sheet({ args, onClose }: { args: OpenArgs; onClose: () => void }) {
                     <T v="sub">Shared costs are split {prefs.split === 'equal' ? 'equally' : 'in proportion to each income'}.</T>
                   )}
                 </View>
+              )}
+
+              {kind === 'expenses' && (
+                <ToggleRow
+                  card
+                  title={tr('Track with receipts')}
+                  sub={tr('The amount is your budget for the month. Add receipts to it and see what’s left.')}
+                  value={tracked}
+                  onChange={setTracked}
+                />
               )}
 
               {showBusiness && (

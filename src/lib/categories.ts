@@ -78,3 +78,6 @@ export function guessIvaRate(name: string): number {
   if (/libro|book|peri[oó]dico|newspaper/.test(n)) return 4;
   return 21;
 }
+
+/** Bills that are usually a spending budget filled in with receipts: groceries and the supermarket. */
+export const isBudgetName = (name: string): boolean => /grocer|supermerc|compra|alimentaci|comida de casa/i.test(name);

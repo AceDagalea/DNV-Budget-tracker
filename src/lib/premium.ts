@@ -4,13 +4,17 @@ import type { Prefs } from './budget';
  * Paid features. Each one is checked with `hasFeature`, so a paywall can be added later
  * in one place without touching the screens that use them.
  */
-export type PremiumFeature = 'aiScan';
+export type PremiumFeature = 'aiScan' | 'priceCompare';
 
 export const PREMIUM_FEATURES: Record<PremiumFeature, { title: string; blurb: string }> = {
   aiScan: {
     title: 'AI reading',
     blurb:
       'Receipts and Modelo 130 forms are read for free on your phone. AI reading is the upgrade: it copes with crumpled receipts, odd layouts and scanned forms, and tidies up product names.',
+  },
+  priceCompare: {
+    title: 'Price comparison',
+    blurb: 'See which shop is cheapest for everything you buy, built from your scanned receipts. Free shows your top 3 products.',
   },
 };
 

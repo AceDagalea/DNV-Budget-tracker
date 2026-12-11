@@ -47,12 +47,20 @@ describe('receiptFromLines', () => {
     expect(r.total).toBe(1279);
     expect(r.lines).toEqual([
       { name: 'Leche entera', amount: 95 },
-      { name: 'Pan de molde', amount: 270 },
-      { name: 'Platano', amount: 169 },
+      { name: 'Pan de molde', amount: 270, qty: 2 },
+      { name: 'Platano', amount: 169, kg: 0.85 },
       { name: 'Aceite oliva virgen', amount: 845 },
       { name: 'Descuento oferta', amount: -100 },
     ]);
     expect(r.lines.reduce((t, l) => t + l.amount, 0)).toBe(r.total);
+  });
+
+  it('keeps a quantity only when it multiplies out to the price', () => {
+    const r = receiptFromLines(['Dia', '3 AGUA 0,40 1,30', '2 LECHE 0,90 1,80', 'TOTAL 3,10'].map((text) => ({ text })));
+    expect(r.lines).toEqual([
+      { name: 'Agua', amount: 130 },
+      { name: 'Leche', amount: 180, qty: 2 },
+    ]);
   });
 
   it('works on plain lines with no positions', () => {

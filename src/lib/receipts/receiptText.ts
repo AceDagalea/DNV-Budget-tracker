@@ -251,7 +251,27 @@ function totalCandidates(rows: string[]): Candidate[] {
 
 // ── Items ───────────────────────────────────────────────────────────────────
 
-type Item = { name: string; amount: Cents; unsure: boolean };
+type Item = { name: string; amount: Cents; unsure: boolean; qty?: number; kg?: number };
+
+/** How many, or how heavy, from a row like "2 PAN 1,35 2,70", "2 x 0,79 1,58" or "0,850 kg 1,99 €/kg 1,69". */
+function measureOf(text: string, amount: Cents): { qty?: number; kg?: number } {
+  const kg = /(\d+[.,]\d{1,3})\s*kg\b/i.exec(text);
+  if (kg) {
+    const w = Number(kg[1].replace(',', '.'));
+    if (w > 0 && w < 50) return { kg: w };
+  }
+  const q = /^\s*(\d{1,2})(?:\s*[x×])?\s+/i.exec(text);
+  if (!q) return {};
+  const qty = Number(q[1]);
+  if (qty < 2 || qty > 50) return {};
+  // With a unit price on the row too, the quantity must multiply out to the amount.
+  const prices = text.match(new RegExp(PRICE, 'g')) ?? [];
+  if (prices.length >= 2) {
+    const unit = centsOf(prices[prices.length - 2]);
+    if (Math.abs(unit * qty - amount) > 1) return {};
+  }
+  return { qty };
+}
 
 function itemsOf(rows: string[], start: number, end: number): Item[] {
   const items: Item[] = [];
@@ -272,6 +292,7 @@ function itemsOf(rows: string[], start: number, end: number): Item[] {
     let amount = centsOf(m[1]);
     let name = row.slice(0, m.index).trim();
     let unsure = false;
+    const measure = measureOf(row, amount);
     if (DETAIL_ROW.test(name) || letters(name) < 2) {
       // "0,850 kg x 1,99 €/kg 1,69" or "2 x 0,79 1,58": the price of the name above.
       if (pendingName) {
@@ -280,6 +301,7 @@ function itemsOf(rows: string[], start: number, end: number): Item[] {
         // A detail row after its product (Lidl, Carrefour): the product's row already has the price.
         const last = items[items.length - 1];
         if (last.amount !== amount) last.unsure = true;
+        else Object.assign(last, measureOf(row.slice(0, m.index), amount));
         continue;
       } else {
         continue;
@@ -297,7 +319,7 @@ function itemsOf(rows: string[], start: number, end: number): Item[] {
       .trim();
     if (DISCOUNT.test(name) && amount > 0) amount = -amount;
     if (letters(name) < 3 || /[^\w\sáéíóúüñç%.,/()&'ªº+-]/i.test(name)) unsure = true;
-    items.push({ name: sentence(name), amount, unsure });
+    items.push({ name: sentence(name), amount, unsure, ...measure });
   }
   return items;
 }
@@ -355,7 +377,13 @@ export function receiptFromLines(lines: OcrLine[], today: Date = new Date()): Sc
     date: date.date,
     total,
     // When everything adds up, the lines are right even if a name looks odd.
-    lines: items.map((l) => (l.unsure && !adds ? { name: l.name, amount: l.amount, unsure: true } : { name: l.name, amount: l.amount })),
+    lines: items.map((l) => ({
+      name: l.name,
+      amount: l.amount,
+      ...(l.qty ? { qty: l.qty } : {}),
+      ...(l.kg ? { kg: l.kg } : {}),
+      ...(l.unsure && !adds ? { unsure: true } : {}),
+    })),
     unsure,
   };
 }

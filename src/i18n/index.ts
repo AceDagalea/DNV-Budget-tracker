@@ -4,6 +4,7 @@
  * Placeholders: tr('Due {date}', { date }) .
  */
 import { ES } from './es';
+import { ES_BUDGETS } from './es-budgets';
 import { ES_SYNC } from './es-sync';
 
 export type Lang = 'es' | 'en';
@@ -30,7 +31,7 @@ export function setLanguage(lang: Lang) {
 export const getLanguage = (): Lang => current;
 
 export function tr(text: string, vars?: Record<string, string | number>): string {
-  const s = current === 'es' ? ES[text] ?? ES_SYNC[text] ?? text : text;
+  const s = current === 'es' ? ES[text] ?? ES_SYNC[text] ?? ES_BUDGETS[text] ?? text : text;
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 }
 
