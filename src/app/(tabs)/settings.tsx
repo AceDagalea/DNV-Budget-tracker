@@ -258,6 +258,13 @@ export default function Settings() {
           onPress={() => router.push('/receipt')}
         />
         <Row
+          icon="receipt"
+          color={c.tax}
+          title={tr('Compare prices')}
+          sub={tr('Which shop is cheapest, from your scanned receipts.')}
+          onPress={() => router.push('/prices')}
+        />
+        <Row
           icon="tabTax"
           color={c.tax}
           title={tr('Import filed Modelo 130')}

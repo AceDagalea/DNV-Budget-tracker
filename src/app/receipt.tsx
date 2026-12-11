@@ -25,7 +25,8 @@ type Step =
   | { at: 'error'; message: string; uri?: string }
   | { at: 'review'; uri?: string; sample?: boolean };
 
-type EditLine = { key: string; name: string; amount: string; unsure?: boolean };
+/** A line being edited. qty and kg ride along from the scan, for price comparison. */
+type EditLine = { key: string; name: string; amount: string; unsure?: boolean; qty?: number; kg?: number };
 
 const CHECK = 'Not sure this was read right. Check it against the receipt.';
 
@@ -65,7 +66,13 @@ export default function ReceiptScreen() {
   const [date, setDate] = useState(editing?.date ?? (fromMonth === currentMonth ? today() : `${fromMonth}-01`));
   const [total, setTotal] = useState<number | null>(editing?.amount ?? null);
   const [lines, setLines] = useState<EditLine[]>(
-    (editing?.receipt?.lines ?? []).map((l, i) => ({ key: String(i), name: l.name, amount: (l.amount < 0 ? '-' : '') + toInput(Math.abs(l.amount)) })),
+    (editing?.receipt?.lines ?? []).map((l, i) => ({
+      key: String(i),
+      name: l.name,
+      amount: (l.amount < 0 ? '-' : '') + toInput(Math.abs(l.amount)),
+      qty: l.qty,
+      kg: l.kg,
+    })),
   );
   const [category, setCategory] = useState(editing?.category ?? openedBill?.category ?? 'food');
   const [paidFrom, setPaidFrom] = useState<string | undefined>(editing ? editing.paidFrom : prefs.me);
@@ -111,7 +118,14 @@ export default function ReceiptScreen() {
     setDate(r.date ?? today());
     setTotal(r.total);
     setLines(
-      r.lines.map((l, i) => ({ key: String(i), name: l.name, amount: (l.amount < 0 ? '-' : '') + toInput(Math.abs(l.amount)), unsure: l.unsure })),
+      r.lines.map((l, i) => ({
+        key: String(i),
+        name: l.name,
+        amount: (l.amount < 0 ? '-' : '') + toInput(Math.abs(l.amount)),
+        unsure: l.unsure,
+        qty: l.qty,
+        kg: l.kg,
+      })),
     );
     setUnsure(r.unsure ?? []);
   };
@@ -160,9 +174,13 @@ export default function ReceiptScreen() {
     const receiptLines = lines
       .map((l) => {
         const cents = lineCents(l.amount);
-        return cents === null || !l.name.trim() ? null : { name: l.name.trim(), amount: cents };
+        if (cents === null || !l.name.trim()) return null;
+        const line: { name: string; amount: number; qty?: number; kg?: number } = { name: l.name.trim(), amount: cents };
+        if (l.qty) line.qty = l.qty;
+        if (l.kg) line.kg = l.kg;
+        return line;
       })
-      .filter((l): l is { name: string; amount: number } => l !== null);
+      .filter((l) => l !== null);
     const item: LineItem = {
       // Keep what else was set on an edited receipt (business share, IVA), then overwrite what's on this screen.
       ...(editing ?? {}),

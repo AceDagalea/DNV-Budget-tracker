@@ -1,5 +1,6 @@
 import { getLanguage, monthName } from '../i18n';
 import type { Goal } from './goals';
+import type { PriceLink } from './prices';
 import type { BusinessProfile, Client, Invoice } from './invoices/types';
 import type { BillingRecord } from './invoices/verifactu';
 import type { Cents } from './money';
@@ -38,8 +39,8 @@ export type LineItem = {
 
 export type ReceiptDetails = {
   shop?: string;
-  /** Lines as printed; discounts are negative. */
-  lines: { name: string; amount: Cents }[];
+  /** Lines as printed; discounts are negative. `qty` (more than 1) and `kg` when the receipt prints them, for price comparison. */
+  lines: { name: string; amount: Cents; qty?: number; kg?: number }[];
 };
 
 /** The tax-deductible part of an item, in cents (rounded half up). */
@@ -84,6 +85,8 @@ export type BudgetData = {
   billingLog?: BillingRecord[];
   /** Savings goals. */
   goals?: Goal[];
+  /** Answers to "same product?" for price comparison (see ./prices). */
+  priceLinks?: PriceLink[];
 };
 
 export type Prefs = {
@@ -430,7 +433,7 @@ export function parseStored(raw: string | null): BudgetData {
       if (parsed.tax) out.tax = parsed.tax;
       if (parsed.prefs) out.prefs = { ...defaultPrefs(), ...parsed.prefs };
       if (parsed.business && typeof parsed.business === 'object') out.business = parsed.business;
-      for (const key of ['clients', 'invoices', 'billingLog', 'goals'] as const)
+      for (const key of ['clients', 'invoices', 'billingLog', 'goals', 'priceLinks'] as const)
         if (Array.isArray(parsed[key])) (out as Record<string, unknown>)[key] = parsed[key];
       return out;
     }

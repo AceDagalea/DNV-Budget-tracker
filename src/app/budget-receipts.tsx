@@ -89,6 +89,7 @@ export default function BudgetReceipts() {
         </Card>
       )}
 
+      <OutlineButton label={tr('Compare prices across shops')} onPress={() => router.push('/prices')} />
       <PrimaryButton ghost label={tr('Change the budget')} onPress={() => openSheet({ kind: 'expenses', month, item: bill })} />
     </Screen>
   );
